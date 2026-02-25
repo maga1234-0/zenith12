@@ -206,7 +206,7 @@ export default function ReservationsPage() {
                               )}
                             </div>
                           </TooltipTrigger>
-                          <TooltipContent side="top" className="bg-popover border-muted p-6 shadow-[0_32px_64px_-12px_rgba(0,0,0,0.5)] min-w-[320px] rounded-[2rem] border-2">
+                          <TooltipContent side="top" className="bg-popover border-muted p-8 shadow-[0_32px_64px_-12px_rgba(0,0,0,0.5)] min-w-[360px] rounded-[2rem] border-2">
                             <div className="space-y-6">
                               <div className="flex justify-between items-start">
                                 <div>
@@ -240,14 +240,14 @@ export default function ReservationsPage() {
                                 <p className="text-xs italic text-accent-foreground/80 leading-relaxed">"Guest prefers high floor and sparkling water on arrival. Allergic to down feathers."</p>
                               </div>
 
-                              <div className="flex items-center justify-between pt-4 border-t border-muted">
+                              <div className="flex items-center justify-between pt-6 border-t border-muted">
                                 <div className="flex flex-col">
-                                  <span className="text-[8px] font-black text-muted-foreground uppercase">Estimated Value</span>
-                                  <span className="text-lg font-headline font-black text-primary">€1,420.00</span>
+                                  <span className="text-[8px] font-black text-muted-foreground uppercase tracking-[0.15em]">Estimated Value</span>
+                                  <span className="text-xl font-headline font-black text-primary">€1,420.00</span>
                                 </div>
-                                <div className="flex gap-2">
-                                  <Button variant="outline" size="sm" className="h-9 text-[10px] font-black rounded-xl px-4 uppercase tracking-widest">Edit</Button>
-                                  <Button size="sm" className="h-9 text-[10px] font-black rounded-xl px-4 uppercase tracking-widest bg-primary">Open Folio</Button>
+                                <div className="flex gap-3">
+                                  <Button variant="ghost" size="sm" className="h-10 text-[10px] font-black rounded-full px-5 uppercase tracking-widest hover:bg-muted">Edit</Button>
+                                  <Button size="sm" className="h-10 text-[10px] font-black rounded-full px-6 uppercase tracking-widest bg-primary hover:bg-primary/90 shadow-lg shadow-primary/20">Open Folio</Button>
                                 </div>
                               </div>
                             </div>
