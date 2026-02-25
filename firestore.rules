@@ -227,11 +227,10 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      allow get: if isOwner(userId);
-      allow list: if false;
-      allow create: if isOwner(userId) && request.resource.data.id == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
-      allow delete: if isExistingOwner(userId);
+      allow get: if isOwner(userId) || (resource != null && isStaffOf(resource.data.hotelId));
+      allow list: if isSignedIn() && isStaffOf(getUserData().hotelId);
+      allow create: if isOwner(userId) || (isSignedIn() && isStaffOf(request.resource.data.hotelId));
+      allow update, delete: if isOwner(userId) || (resource != null && isStaffOf(resource.data.hotelId));
 
       match /alerts/{alertId} {
         allow get, list: if isOwner(userId);
