@@ -86,10 +86,10 @@ export default function GuestCRMPage() {
                         </Avatar>
                         <div>
                           <p className="font-headline font-bold">{guest.name}</p>
-                          <p className="text-xs text-muted-foreground flex items-center gap-2">
+                          <div className="text-xs text-muted-foreground flex items-center gap-2">
                             <Badge variant="outline" className="text-[8px] h-4 px-1 border-accent text-accent">{guest.loyalty}</Badge>
                             <span>{guest.stays} stays in record</span>
-                          </p>
+                          </div>
                         </div>
                       </div>
                       <div className="text-right">
