@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Sidebar } from "@/components/layout/sidebar";
@@ -11,7 +10,8 @@ import {
   Wrench, 
   Search, 
   Map as MapIcon,
-  Settings2
+  Settings2,
+  Plus
 } from "lucide-react";
 import { useState } from "react";
 import {
@@ -66,6 +66,15 @@ export default function InventoryPage() {
   const [rooms, setRooms] = useState<Room[]>(initialInventory);
   const [editingRoom, setEditingRoom] = useState<Room | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [newRoom, setNewRoom] = useState<Partial<Room>>({
+    num: '',
+    type: 'Standard',
+    status: 'available',
+    floor: 1
+  });
+
   const { toast } = useToast();
 
   const handleEditClick = (room: Room) => {
@@ -86,6 +95,36 @@ export default function InventoryPage() {
     });
   };
 
+  const handleAddRoom = () => {
+    if (!newRoom.num) {
+      toast({
+        variant: "destructive",
+        title: "Missing Information",
+        description: "Please provide a room number.",
+      });
+      return;
+    }
+
+    const roomToAdd: Room = {
+      id: Math.random().toString(36).substr(2, 9),
+      num: newRoom.num,
+      type: newRoom.type || 'Standard',
+      status: (newRoom.status as RoomStatus) || 'available',
+      floor: Number(newRoom.floor) || 1
+    };
+
+    setRooms(prev => [...prev, roomToAdd]);
+    setIsAddDialogOpen(false);
+    setNewRoom({ num: '', type: 'Standard', status: 'available', floor: 1 });
+
+    toast({
+      title: "Room Added",
+      description: `Room ${roomToAdd.num} has been added to the inventory.`,
+    });
+  };
+
+  const floors = Array.from(new Set(rooms.map(r => r.floor))).sort((a, b) => a - b);
+
   return (
     <div className="flex min-h-screen bg-background">
       <Sidebar />
@@ -93,7 +132,7 @@ export default function InventoryPage() {
         <header className="h-16 border-b bg-card/30 backdrop-blur-md px-8 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <h1 className="text-xl font-headline font-bold">Room Inventory</h1>
-            <Badge variant="secondary" className="ml-2">128 Total Rooms</Badge>
+            <Badge variant="secondary" className="ml-2">{rooms.length} Total Rooms</Badge>
           </div>
           <div className="flex items-center gap-3">
             <div className="relative">
@@ -103,12 +142,14 @@ export default function InventoryPage() {
                 className="bg-muted/50 border-muted rounded-full pl-10 pr-4 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-primary"
               />
             </div>
+            <Button variant="outline" size="sm" className="gap-2" onClick={() => setIsAddDialogOpen(true)}>
+              <Plus className="w-4 h-4" /> Add Unit
+            </Button>
             <Button variant="outline" size="sm" className="gap-2"><MapIcon className="w-4 h-4" /> Floor View</Button>
           </div>
         </header>
 
         <div className="flex-1 p-8 space-y-8 overflow-y-auto no-scrollbar">
-          {/* Legend */}
           <div className="flex gap-6 p-4 bg-card border border-muted rounded-xl justify-center shadow-sm">
             <div className="flex items-center gap-2 text-xs font-medium"><div className="w-3 h-3 rounded-full bg-primary" /> Available</div>
             <div className="flex items-center gap-2 text-xs font-medium"><div className="w-3 h-3 rounded-full bg-accent" /> Occupied</div>
@@ -116,7 +157,7 @@ export default function InventoryPage() {
             <div className="flex items-center gap-2 text-xs font-medium"><div className="w-3 h-3 rounded-full bg-muted" /> Maintenance</div>
           </div>
 
-          {[1, 2].map(floor => (
+          {floors.map(floor => (
             <section key={floor} className="space-y-4">
               <div className="flex items-center gap-2">
                 <h2 className="text-lg font-headline font-bold uppercase tracking-widest text-muted-foreground">Floor {floor}</h2>
@@ -155,6 +196,7 @@ export default function InventoryPage() {
         </div>
       </main>
 
+      {/* Edit Room Dialog */}
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
         <DialogContent className="sm:max-w-[425px] bg-card border-muted">
           <DialogHeader>
@@ -166,16 +208,16 @@ export default function InventoryPage() {
           {editingRoom && (
             <div className="grid gap-4 py-4">
               <div className="grid gap-2">
-                <Label htmlFor="type" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Room Type</Label>
+                <Label htmlFor="edit-type" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Room Type</Label>
                 <Input 
-                  id="type" 
+                  id="edit-type" 
                   value={editingRoom.type} 
                   onChange={(e) => setEditingRoom({...editingRoom, type: e.target.value})}
                   className="bg-muted/30 border-muted"
                 />
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="status" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Current Status</Label>
+                <Label htmlFor="edit-status" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Current Status</Label>
                 <Select 
                   value={editingRoom.status} 
                   onValueChange={(val: RoomStatus) => setEditingRoom({...editingRoom, status: val})}
@@ -196,6 +238,78 @@ export default function InventoryPage() {
           <DialogFooter>
             <Button variant="ghost" onClick={() => setIsEditDialogOpen(false)}>Cancel</Button>
             <Button onClick={handleSaveRoom} className="bg-primary">Save Changes</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Add Room Dialog */}
+      <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+        <DialogContent className="sm:max-w-[425px] bg-card border-muted">
+          <DialogHeader>
+            <DialogTitle className="font-headline font-bold">Add New Unit</DialogTitle>
+            <DialogDescription>
+              Create a new room entry in the establishment inventory.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid gap-2">
+              <Label htmlFor="add-num" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Room Number</Label>
+              <Input 
+                id="add-num" 
+                placeholder="e.g. 301"
+                value={newRoom.num} 
+                onChange={(e) => setNewRoom({...newRoom, num: e.target.value})}
+                className="bg-muted/30 border-muted"
+              />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="add-floor" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Floor</Label>
+              <Input 
+                id="add-floor" 
+                type="number"
+                value={newRoom.floor} 
+                onChange={(e) => setNewRoom({...newRoom, floor: parseInt(e.target.value)})}
+                className="bg-muted/30 border-muted"
+              />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="add-type" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Room Type</Label>
+              <Select 
+                value={newRoom.type} 
+                onValueChange={(val) => setNewRoom({...newRoom, type: val})}
+              >
+                <SelectTrigger className="bg-muted/30 border-muted">
+                  <SelectValue placeholder="Select type" />
+                </SelectTrigger>
+                <SelectContent className="bg-popover border-muted">
+                  <SelectItem value="Standard">Standard</SelectItem>
+                  <SelectItem value="Deluxe">Deluxe</SelectItem>
+                  <SelectItem value="Suite">Suite</SelectItem>
+                  <SelectItem value="Executive">Executive</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="add-status" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Initial Status</Label>
+              <Select 
+                value={newRoom.status} 
+                onValueChange={(val: RoomStatus) => setNewRoom({...newRoom, status: val})}
+              >
+                <SelectTrigger className="bg-muted/30 border-muted">
+                  <SelectValue placeholder="Select status" />
+                </SelectTrigger>
+                <SelectContent className="bg-popover border-muted">
+                  <SelectItem value="available">Available</SelectItem>
+                  <SelectItem value="occupied">Occupied</SelectItem>
+                  <SelectItem value="dirty">Dirty</SelectItem>
+                  <SelectItem value="maintenance">Maintenance</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setIsAddDialogOpen(false)}>Cancel</Button>
+            <Button onClick={handleAddRoom} className="bg-primary">Add Room</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
