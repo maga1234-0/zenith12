@@ -75,7 +75,7 @@ export default function InventoryPage() {
     type: 'Standard',
     status: 'available',
     floor: 1,
-    price: 0
+    price: undefined
   });
 
   const { toast } = useToast();
@@ -119,7 +119,7 @@ export default function InventoryPage() {
 
     setRooms(prev => [...prev, roomToAdd]);
     setIsAddDialogOpen(false);
-    setNewRoom({ num: '', type: 'Standard', status: 'available', floor: 1, price: 0 });
+    setNewRoom({ num: '', type: 'Standard', status: 'available', floor: 1, price: undefined });
 
     toast({
       title: "Room Added",
@@ -314,8 +314,11 @@ export default function InventoryPage() {
                 id="add-price" 
                 type="number"
                 placeholder="0"
-                value={newRoom.price} 
-                onChange={(e) => setNewRoom({...newRoom, price: parseInt(e.target.value) || 0})}
+                value={newRoom.price === undefined ? '' : newRoom.price} 
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setNewRoom({...newRoom, price: val === '' ? undefined : parseInt(val)})
+                }}
                 className="bg-muted/30 border-muted"
               />
             </div>
