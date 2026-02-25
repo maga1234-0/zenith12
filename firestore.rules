@@ -1,0 +1,280 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * PROPERTY MANAGEMENT SYSTEM (PMS) SECURITY RULES
+     * 
+     * Core Philosophy:
+     * This ruleset implements a multi-tenant isolation model centered around the 'Hotel' entity.
+     * Access is strictly partitioned by 'hotelId'. Authorization is determined by the
+     * association between a User document and a specific Hotel.
+     * 
+     * Data Structure:
+     * - /hotels/{hotelId}: Root for all property-specific data (rooms, reservations, etc.).
+     * - /users/{userId}: Global user profiles containing 'hotelId' and 'role' associations.
+     * - /users/{userId}/alerts: User-specific private notifications.
+     * 
+     * Key Security Decisions:
+     * - Authorization Independence: Every document in a hotel subcollection denormalizes 
+     *   the 'hotelId' to allow for atomic authorization checks.
+     * - Multi-Tenancy: Users can only access data belonging to the hotel assigned to 
+     *   their user profile.
+     * - Prototyping Flexibility: Data types and schema shapes are not enforced, 
+     *   focusing exclusively on relational integrity (hotelId/userId consistency).
+     * - Auditability: Updates and deletions require the document to exist and 
+     *   relational links (like hotelId) to remain immutable.
+     */
+
+    // --- Helper Functions ---
+
+    /** @description Checks if the request is from an authenticated user. */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /** @description Checks if the authenticated user matches the provided userId. */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /** @description Combined ownership and existence check for write operations. */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
+    }
+
+    /** @description Retrieves the user's profile data for hotel/role lookup. */
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    /** @description Verifies if the authenticated user belongs to the specified hotel. */
+    function isStaffOf(hotelId) {
+      return isSignedIn() && getUserData().hotelId == hotelId;
+    }
+
+    /** @description Ensures relational integrity for hotel-scoped data on creation. */
+    function isValidHotelData(hotelId) {
+      return request.resource.data.hotelId == hotelId;
+    }
+
+    /** @description Ensures the hotelId remains immutable during updates. */
+    function isHotelLinkImmutable() {
+      return request.resource.data.hotelId == resource.data.hotelId;
+    }
+
+    // --- Collection Rules ---
+
+    /**
+     * @description Rules for the root Hotel configuration.
+     * @path /hotels/{hotelId}
+     * @allow (get) Any staff member of this hotel.
+     * @deny (write) Users not associated with this hotelId.
+     * @principle Multi-tenant isolation based on user-to-hotel mapping.
+     */
+    match /hotels/{hotelId} {
+      allow get, list: if isStaffOf(hotelId);
+      allow create: if isSignedIn() && isValidHotelData(hotelId);
+      allow update: if isStaffOf(hotelId) && resource != null && isHotelLinkImmutable();
+      allow delete: if isStaffOf(hotelId) && resource != null;
+
+      // --- Hotel Resources (Standard Staff Access) ---
+      
+      match /roomTypes/{roomTypeId} {
+        allow get, list: if isStaffOf(hotelId);
+        allow create: if isStaffOf(hotelId) && isValidHotelData(hotelId);
+        allow update: if isStaffOf(hotelId) && resource != null && isHotelLinkImmutable();
+        allow delete: if isStaffOf(hotelId) && resource != null;
+      }
+
+      match /amenities/{amenityId} {
+        allow get, list: if isStaffOf(hotelId);
+        allow create: if isStaffOf(hotelId) && isValidHotelData(hotelId);
+        allow update: if isStaffOf(hotelId) && resource != null && isHotelLinkImmutable();
+        allow delete: if isStaffOf(hotelId) && resource != null;
+      }
+
+      match /rooms/{roomId} {
+        allow get, list: if isStaffOf(hotelId);
+        allow create: if isStaffOf(hotelId) && isValidHotelData(hotelId);
+        allow update: if isStaffOf(hotelId) && resource != null && isHotelLinkImmutable();
+        allow delete: if isStaffOf(hotelId) && resource != null;
+      }
+
+      match /guests/{guestId} {
+        allow get, list: if isStaffOf(hotelId);
+        allow create: if isStaffOf(hotelId) && isValidHotelData(hotelId);
+        allow update: if isStaffOf(hotelId) && resource != null && isHotelLinkImmutable();
+        allow delete: if isStaffOf(hotelId) && resource != null;
+
+        match /documents/{documentId} {
+          allow get, list: if isStaffOf(hotelId);
+          allow create: if isStaffOf(hotelId) && isValidHotelData(hotelId) && request.resource.data.guestId == guestId;
+          allow update: if isStaffOf(hotelId) && resource != null && isHotelLinkImmutable() && request.resource.data.guestId == resource.data.guestId;
+          allow delete: if isStaffOf(hotelId) && resource != null;
+        }
+      }
+
+      match /ratePlans/{ratePlanId} {
+        allow get, list: if isStaffOf(hotelId);
+        allow create: if isStaffOf(hotelId) && isValidHotelData(hotelId);
+        allow update: if isStaffOf(hotelId) && resource != null && isHotelLinkImmutable();
+        allow delete: if isStaffOf(hotelId) && resource != null;
+      }
+
+      match /reservations/{reservationId} {
+        allow get, list: if isStaffOf(hotelId);
+        allow create: if isStaffOf(hotelId) && isValidHotelData(hotelId);
+        allow update: if isStaffOf(hotelId) && resource != null && isHotelLinkImmutable();
+        allow delete: if isStaffOf(hotelId) && resource != null;
+      }
+
+      match /groupBookings/{groupBookingId} {
+        allow get, list: if isStaffOf(hotelId);
+        allow create: if isStaffOf(hotelId) && isValidHotelData(hotelId);
+        allow update: if isStaffOf(hotelId) && resource != null && isHotelLinkImmutable();
+        allow delete: if isStaffOf(hotelId) && resource != null;
+      }
+
+      match /channelManagerMappings/{mappingId} {
+        allow get, list: if isStaffOf(hotelId);
+        allow create: if isStaffOf(hotelId) && isValidHotelData(hotelId);
+        allow update: if isStaffOf(hotelId) && resource != null && isHotelLinkImmutable();
+        allow delete: if isStaffOf(hotelId) && resource != null;
+      }
+
+      match /synchronizationLogs/{logId} {
+        allow get, list: if isStaffOf(hotelId);
+        allow create: if isStaffOf(hotelId) && isValidHotelData(hotelId);
+        allow update: if isStaffOf(hotelId) && resource != null && isHotelLinkImmutable();
+        allow delete: if isStaffOf(hotelId) && resource != null;
+      }
+
+      match /housekeepingTasks/{taskId} {
+        allow get, list: if isStaffOf(hotelId);
+        allow create: if isStaffOf(hotelId) && isValidHotelData(hotelId);
+        allow update: if isStaffOf(hotelId) && resource != null && isHotelLinkImmutable();
+        allow delete: if isStaffOf(hotelId) && resource != null;
+      }
+
+      match /checklistItems/{itemId} {
+        allow get, list: if isStaffOf(hotelId);
+        allow create: if isStaffOf(hotelId) && isValidHotelData(hotelId);
+        allow update: if isStaffOf(hotelId) && resource != null && isHotelLinkImmutable();
+        allow delete: if isStaffOf(hotelId) && resource != null;
+      }
+
+      match /maintenanceTickets/{ticketId} {
+        allow get, list: if isStaffOf(hotelId);
+        allow create: if isStaffOf(hotelId) && isValidHotelData(hotelId);
+        allow update: if isStaffOf(hotelId) && resource != null && isHotelLinkImmutable();
+        allow delete: if isStaffOf(hotelId) && resource != null;
+      }
+
+      match /serviceItems/{itemId} {
+        allow get, list: if isStaffOf(hotelId);
+        allow create: if isStaffOf(hotelId) && isValidHotelData(hotelId);
+        allow update: if isStaffOf(hotelId) && resource != null && isHotelLinkImmutable();
+        allow delete: if isStaffOf(hotelId) && resource != null;
+      }
+
+      match /serviceOrders/{orderId} {
+        allow get, list: if isStaffOf(hotelId);
+        allow create: if isStaffOf(hotelId) && isValidHotelData(hotelId);
+        allow update: if isStaffOf(hotelId) && resource != null && isHotelLinkImmutable();
+        allow delete: if isStaffOf(hotelId) && resource != null;
+      }
+
+      match /taxes/{taxId} {
+        allow get, list: if isStaffOf(hotelId);
+        allow create: if isStaffOf(hotelId) && isValidHotelData(hotelId);
+        allow update: if isStaffOf(hotelId) && resource != null && isHotelLinkImmutable();
+        allow delete: if isStaffOf(hotelId) && resource != null;
+      }
+
+      match /payments/{paymentId} {
+        allow get, list: if isStaffOf(hotelId);
+        allow create: if isStaffOf(hotelId) && isValidHotelData(hotelId);
+        allow update: if isStaffOf(hotelId) && resource != null && isHotelLinkImmutable();
+        allow delete: if isStaffOf(hotelId) && resource != null;
+      }
+
+      match /deposits/{depositId} {
+        allow get, list: if isStaffOf(hotelId);
+        allow create: if isStaffOf(hotelId) && isValidHotelData(hotelId);
+        allow update: if isStaffOf(hotelId) && resource != null && isHotelLinkImmutable();
+        allow delete: if isStaffOf(hotelId) && resource != null;
+      }
+
+      match /invoices/{invoiceId} {
+        allow get, list: if isStaffOf(hotelId);
+        allow create: if isStaffOf(hotelId) && isValidHotelData(hotelId);
+        allow update: if isStaffOf(hotelId) && resource != null && isHotelLinkImmutable();
+        allow delete: if isStaffOf(hotelId) && resource != null;
+
+        match /lineItems/{lineItemId} {
+          allow get, list: if isStaffOf(hotelId);
+          allow create: if isStaffOf(hotelId) && isValidHotelData(hotelId) && request.resource.data.invoiceId == invoiceId;
+          allow update: if isStaffOf(hotelId) && resource != null && isHotelLinkImmutable() && request.resource.data.invoiceId == resource.data.invoiceId;
+          allow delete: if isStaffOf(hotelId) && resource != null;
+        }
+      }
+
+      match /costCenters/{costCenterId} {
+        allow get, list: if isStaffOf(hotelId);
+        allow create: if isStaffOf(hotelId) && isValidHotelData(hotelId);
+        allow update: if isStaffOf(hotelId) && resource != null && isHotelLinkImmutable();
+        allow delete: if isStaffOf(hotelId) && resource != null;
+      }
+
+      match /auditLogs/{logId} {
+        allow get, list: if isStaffOf(hotelId);
+        allow create: if isStaffOf(hotelId) && isValidHotelData(hotelId);
+        allow update, delete: if false; // Audit logs should be immutable
+      }
+
+      match /reports/{reportId} {
+        allow get, list: if isStaffOf(hotelId);
+        allow create: if isStaffOf(hotelId) && isValidHotelData(hotelId);
+        allow update: if isStaffOf(hotelId) && resource != null && isHotelLinkImmutable();
+        allow delete: if isStaffOf(hotelId) && resource != null;
+      }
+
+      match /automationRules/{ruleId} {
+        allow get, list: if isStaffOf(hotelId);
+        allow create: if isStaffOf(hotelId) && isValidHotelData(hotelId);
+        allow update: if isStaffOf(hotelId) && resource != null && isHotelLinkImmutable();
+        allow delete: if isStaffOf(hotelId) && resource != null;
+      }
+    }
+
+    /**
+     * @description Rules for User profiles.
+     * @path /users/{userId}
+     * @allow (create) Authenticated user creating their own profile.
+     * @allow (get) The user themselves.
+     * @deny (list) Broad listing of users is disallowed.
+     * @principle Self-ownership model for core user profiles.
+     */
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
+
+      /**
+       * @description User-specific private alerts and notifications.
+       * @path /users/{userId}/alerts/{alertId}
+       * @allow (all) Access restricted to the specific recipient user.
+       * @principle Ownership-based access for private data trees.
+       */
+      match /alerts/{alertId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && request.resource.data.recipientUserId == userId;
+        allow update: if isExistingOwner(userId) && request.resource.data.recipientUserId == resource.data.recipientUserId;
+        allow delete: if isExistingOwner(userId);
+      }
+    }
+  }
+}
