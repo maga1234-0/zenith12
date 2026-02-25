@@ -6,9 +6,27 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Settings as SettingsIcon, Bell, Shield, Languages, Save } from "lucide-react";
+import { Settings as SettingsIcon, Bell, Shield, Languages, Save, Loader2 } from "lucide-react";
+import { useState } from "react";
+import { useToast } from "@/hooks/use-toast";
 
 export default function SettingsPage() {
+  const [isSaving, setIsSaving] = useState(false);
+  const { toast } = useToast();
+
+  const handleSave = async () => {
+    setIsSaving(true);
+    
+    // Simulate API call
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    
+    setIsSaving(false);
+    toast({
+      title: "Settings updated",
+      description: "Your configuration changes have been saved successfully.",
+    });
+  };
+
   return (
     <div className="flex min-h-screen bg-background">
       <Sidebar />
@@ -18,8 +36,17 @@ export default function SettingsPage() {
             <SettingsIcon className="w-5 h-5 text-muted-foreground" />
             <h1 className="text-xl font-headline font-bold">System Configuration</h1>
           </div>
-          <Button className="bg-primary gap-2">
-            <Save className="w-4 h-4" /> Save Changes
+          <Button 
+            onClick={handleSave} 
+            disabled={isSaving}
+            className="bg-primary gap-2"
+          >
+            {isSaving ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Save className="w-4 h-4" />
+            )}
+            {isSaving ? "Saving..." : "Save Changes"}
           </Button>
         </header>
 
