@@ -227,7 +227,7 @@ service cloud.firestore {
     match /users/{userId} {
       allow get: if isOwner(userId) || (isSignedIn() && isStaffOf(resource.data.hotelId));
       
-      // Fixed list rule: use resource.data.hotelId to enforce mandatory filtering by hotel
+      // FIXED list rule: Queries must include a filter on hotelId
       allow list: if isSignedIn() && isStaffOf(resource.data.hotelId);
 
       allow create: if isOwner(userId) || (isSignedIn() && isStaffOf(request.resource.data.hotelId));
