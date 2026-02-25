@@ -1,10 +1,38 @@
+
 "use client";
 
 import { Sidebar } from "@/components/layout/sidebar";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Bed, CheckCircle2, AlertCircle, Droplets, Wrench, Search, Map as MapIcon } from "lucide-react";
+import { 
+  CheckCircle2, 
+  Droplets, 
+  Wrench, 
+  Search, 
+  Map as MapIcon,
+  Settings2
+} from "lucide-react";
+import { useState } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
 
 const roomStatusStyles = {
   available: "bg-primary/20 text-primary border-primary/30",
@@ -13,7 +41,17 @@ const roomStatusStyles = {
   maintenance: "bg-muted text-muted-foreground border-border",
 };
 
-const inventory = [
+type RoomStatus = 'available' | 'occupied' | 'dirty' | 'maintenance';
+
+interface Room {
+  id: string;
+  num: string;
+  type: string;
+  status: RoomStatus;
+  floor: number;
+}
+
+const initialInventory: Room[] = [
   { id: '101', num: '101', type: 'Suite', status: 'occupied', floor: 1 },
   { id: '102', num: '102', type: 'Suite', status: 'available', floor: 1 },
   { id: '103', num: '103', type: 'Deluxe', status: 'dirty', floor: 1 },
@@ -25,6 +63,29 @@ const inventory = [
 ];
 
 export default function InventoryPage() {
+  const [rooms, setRooms] = useState<Room[]>(initialInventory);
+  const [editingRoom, setEditingRoom] = useState<Room | null>(null);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const { toast } = useToast();
+
+  const handleEditClick = (room: Room) => {
+    setEditingRoom({ ...room });
+    setIsEditDialogOpen(true);
+  };
+
+  const handleSaveRoom = () => {
+    if (!editingRoom) return;
+
+    setRooms(prev => prev.map(r => r.id === editingRoom.id ? editingRoom : r));
+    setIsEditDialogOpen(false);
+    setEditingRoom(null);
+
+    toast({
+      title: "Room Updated",
+      description: `Room ${editingRoom.num} has been successfully updated.`,
+    });
+  };
+
   return (
     <div className="flex min-h-screen bg-background">
       <Sidebar />
@@ -62,14 +123,18 @@ export default function InventoryPage() {
                 <div className="h-[1px] flex-1 bg-muted" />
               </div>
               <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
-                {inventory.filter(r => r.floor === floor).map(room => (
+                {rooms.filter(r => r.floor === floor).map(room => (
                   <Card 
                     key={room.id} 
+                    onClick={() => handleEditClick(room)}
                     className={cn(
-                      "transition-all cursor-pointer hover:scale-105 hover:shadow-lg border-2",
-                      roomStatusStyles[room.status as keyof typeof roomStatusStyles]
+                      "transition-all cursor-pointer hover:scale-105 hover:shadow-lg border-2 relative group",
+                      roomStatusStyles[room.status]
                     )}
                   >
+                    <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <Settings2 className="w-3 h-3 text-muted-foreground" />
+                    </div>
                     <CardContent className="p-4 space-y-3">
                       <div className="flex justify-between items-start">
                         <span className="text-2xl font-headline font-bold">{room.num}</span>
@@ -89,10 +154,51 @@ export default function InventoryPage() {
           ))}
         </div>
       </main>
+
+      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+        <DialogContent className="sm:max-w-[425px] bg-card border-muted">
+          <DialogHeader>
+            <DialogTitle className="font-headline font-bold">Edit Room {editingRoom?.num}</DialogTitle>
+            <DialogDescription>
+              Update room status and configuration for the selected unit.
+            </DialogDescription>
+          </DialogHeader>
+          {editingRoom && (
+            <div className="grid gap-4 py-4">
+              <div className="grid gap-2">
+                <Label htmlFor="type" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Room Type</Label>
+                <Input 
+                  id="type" 
+                  value={editingRoom.type} 
+                  onChange={(e) => setEditingRoom({...editingRoom, type: e.target.value})}
+                  className="bg-muted/30 border-muted"
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="status" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Current Status</Label>
+                <Select 
+                  value={editingRoom.status} 
+                  onValueChange={(val: RoomStatus) => setEditingRoom({...editingRoom, status: val})}
+                >
+                  <SelectTrigger className="bg-muted/30 border-muted">
+                    <SelectValue placeholder="Select status" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-popover border-muted">
+                    <SelectItem value="available">Available</SelectItem>
+                    <SelectItem value="occupied">Occupied</SelectItem>
+                    <SelectItem value="dirty">Dirty</SelectItem>
+                    <SelectItem value="maintenance">Maintenance</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setIsEditDialogOpen(false)}>Cancel</Button>
+            <Button onClick={handleSaveRoom} className="bg-primary">Save Changes</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
-}
-
-function cn(...classes: any[]) {
-  return classes.filter(Boolean).join(' ');
 }
