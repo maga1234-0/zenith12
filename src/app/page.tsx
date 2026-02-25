@@ -5,8 +5,7 @@ import { StatsGrid } from "@/components/dashboard/stats-grid";
 import { RecentActivity } from "@/components/dashboard/recent-activity";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Plus, Search, Bell, UserCircle } from "lucide-react";
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
+import { Search, Bell, UserCircle } from "lucide-react";
 import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from "recharts";
 
 const chartData = [
@@ -49,10 +48,6 @@ export default function Dashboard() {
               </div>
               <UserCircle className="w-8 h-8 text-muted-foreground" />
             </div>
-            <Button className="bg-primary hover:bg-primary/90 text-primary-foreground flex items-center gap-2 rounded-full px-6">
-              <Plus className="w-4 h-4" />
-              <span className="font-medium text-sm">New Booking</span>
-            </Button>
           </div>
         </header>
 
