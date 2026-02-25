@@ -12,7 +12,6 @@ import {
   Map as MapIcon,
   Settings2,
   Plus,
-  Euro,
   CalendarCheck
 } from "lucide-react";
 import { useState, useMemo } from "react";
@@ -35,6 +34,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { useSettings } from "@/context/settings-context";
 
 const roomStatusStyles = {
   available: "bg-primary/20 text-primary border-primary/30",
@@ -70,6 +70,7 @@ export default function InventoryPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [editingRoom, setEditingRoom] = useState<Room | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const { currencySymbol } = useSettings();
   
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [newRoom, setNewRoom] = useState<Partial<Room>>({
@@ -227,7 +228,7 @@ export default function InventoryPage() {
                         <p className="text-[10px] uppercase font-bold tracking-tighter opacity-70">{room.type}</p>
                         <p className="text-[10px] uppercase tracking-widest opacity-90">{room.status}</p>
                         <div className="flex items-center gap-1 text-sm font-bold mt-2">
-                          <Euro className="w-3 h-3" />
+                          <span className="text-xs font-medium">{currencySymbol}</span>
                           <span>{room.price}</span>
                           <span className="text-[10px] font-normal opacity-60">/ night</span>
                         </div>
@@ -275,7 +276,7 @@ export default function InventoryPage() {
                 />
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="edit-price" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Price per Night (€)</Label>
+                <Label htmlFor="edit-price" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Price per Night ({currencySymbol})</Label>
                 <Input 
                   id="edit-price" 
                   type="number"
@@ -370,7 +371,7 @@ export default function InventoryPage() {
               </Select>
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="add-price" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Base Price per Night (€)</Label>
+              <Label htmlFor="add-price" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Base Price per Night ({currencySymbol})</Label>
               <Input 
                 id="add-price" 
                 type="number"

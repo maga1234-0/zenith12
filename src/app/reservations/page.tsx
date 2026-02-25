@@ -9,7 +9,8 @@ import {
   Plus, 
   Building2,
   MoreHorizontal,
-  Calendar
+  Calendar,
+  Settings
 } from "lucide-react";
 import {
   Table,
@@ -22,17 +23,20 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
+import { useSettings } from "@/context/settings-context";
+import Link from "next/link";
 
 const reservations = [
-  { id: "RES-8821", guest: "Jean-Luc Picard", room: "101", roomType: "Suite", checkIn: "2024-05-24", checkOut: "2024-05-28", price: "€1,000.00", status: "Confirmed" },
-  { id: "RES-9932", guest: "Sarah Connor", room: "203", roomType: "Standard", checkIn: "2024-05-25", checkOut: "2024-05-26", price: "€120.00", status: "In Progress" },
-  { id: "RES-1123", guest: "Ellen Ripley", room: "104", roomType: "Deluxe", checkIn: "2024-05-26", checkOut: "2024-06-02", price: "€1,260.00", status: "Arrived" },
-  { id: "RES-4451", guest: "Marty McFly", room: "102", roomType: "Suite", checkIn: "2024-05-20", checkOut: "2024-05-21", price: "€250.00", status: "Completed" },
-  { id: "RES-7762", guest: "Leia Organa", room: "201", roomType: "Standard", checkIn: "2024-06-10", checkOut: "2024-06-15", price: "€600.00", status: "Confirmed" },
+  { id: "RES-8821", guest: "Jean-Luc Picard", room: "101", roomType: "Suite", checkIn: "2024-05-24", checkOut: "2024-05-28", amount: 1000, status: "Confirmed" },
+  { id: "RES-9932", guest: "Sarah Connor", room: "203", roomType: "Standard", checkIn: "2024-05-25", checkOut: "2024-05-26", amount: 120, status: "In Progress" },
+  { id: "RES-1123", guest: "Ellen Ripley", room: "104", roomType: "Deluxe", checkIn: "2024-05-26", checkOut: "2024-06-02", amount: 1260, status: "Arrived" },
+  { id: "RES-4451", guest: "Marty McFly", room: "102", roomType: "Suite", checkIn: "2024-05-20", checkOut: "2024-05-21", amount: 250, status: "Completed" },
+  { id: "RES-7762", guest: "Leia Organa", room: "201", roomType: "Standard", checkIn: "2024-06-10", checkOut: "2024-06-15", amount: 600, status: "Confirmed" },
 ];
 
 export default function ReservationsPage() {
   const [mounted, setMounted] = useState(false);
+  const { localeCode, currencySymbol } = useSettings();
 
   useEffect(() => {
     setMounted(true);
@@ -40,14 +44,17 @@ export default function ReservationsPage() {
 
   const formatDate = (dateStr: string) => {
     if (!mounted) return dateStr;
-    return new Date(dateStr).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    return new Date(dateStr).toLocaleDateString(localeCode, { day: '2-digit', month: 'short', year: 'numeric' });
+  };
+
+  const formatCurrency = (amount: number) => {
+    return `${currencySymbol}${amount.toLocaleString()}`;
   };
 
   return (
     <div className="flex min-h-screen bg-background">
       <Sidebar />
       <main className="flex-1 flex flex-col overflow-hidden">
-        {/* Header Section */}
         <header className="h-16 border-b bg-card/30 backdrop-blur-md px-8 flex items-center justify-between sticky top-0 z-40">
           <div className="flex items-center gap-4">
             <div className="p-2 bg-primary/10 rounded-lg">
@@ -55,13 +62,19 @@ export default function ReservationsPage() {
             </div>
             <h1 className="text-xl font-headline font-bold">Booking Engine</h1>
           </div>
-          <Button className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-full px-6 gap-2">
-            <Plus className="w-4 h-4" />
-            <span className="font-medium text-sm">New Booking</span>
-          </Button>
+          <div className="flex items-center gap-3">
+            <Link href="/inventory">
+              <Button variant="outline" size="sm" className="rounded-full gap-2 text-xs">
+                <Settings className="w-4 h-4" /> Manage Units
+              </Button>
+            </Link>
+            <Button className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-full px-6 gap-2">
+              <Plus className="w-4 h-4" />
+              <span className="font-medium text-sm">New Booking</span>
+            </Button>
+          </div>
         </header>
 
-        {/* Main Content Area */}
         <div className="flex-1 p-8 overflow-y-auto no-scrollbar space-y-6">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="relative w-full max-w-sm">
@@ -71,12 +84,9 @@ export default function ReservationsPage() {
                 className="pl-12 bg-card/30 border-muted rounded-full focus-visible:ring-primary/50"
               />
             </div>
-            <div className="flex items-center gap-3 w-full sm:w-auto">
-              <Button variant="outline" className="flex-1 sm:flex-none gap-2 bg-card/30 border-muted rounded-full text-xs">
-                <Calendar className="w-4 h-4" />
-                Filter by Date
-              </Button>
-            </div>
+            <Button variant="outline" className="gap-2 bg-card/30 border-muted rounded-full text-xs">
+              <Calendar className="w-4 h-4" /> Filter by Date
+            </Button>
           </div>
 
           <Card className="rounded-2xl border-muted bg-card/30 overflow-hidden shadow-sm">
@@ -114,7 +124,7 @@ export default function ReservationsPage() {
                         </div>
                       </TableCell>
                       <TableCell className="py-5">
-                        <span className="font-bold text-sm text-foreground">{res.price}</span>
+                        <span className="font-bold text-sm text-foreground">{formatCurrency(res.amount)}</span>
                       </TableCell>
                       <TableCell className="py-5">
                         <Badge 

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { createContext, useContext, useState, useEffect, useMemo } from "react";
 
 interface SystemSettings {
   systemName: string;
@@ -12,6 +12,8 @@ interface SystemSettings {
 interface SettingsContextType {
   settings: SystemSettings;
   updateSettings: (newSettings: Partial<SystemSettings>) => void;
+  currencySymbol: string;
+  localeCode: string;
 }
 
 const SettingsContext = createContext<SettingsContextType | undefined>(undefined);
@@ -41,8 +43,21 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem("zenith_settings", JSON.stringify(updated));
   };
 
+  const currencySymbol = useMemo(() => {
+    if (settings.currency.includes("USD")) return "$";
+    if (settings.currency.includes("GBP")) return "£";
+    return "€";
+  }, [settings.currency]);
+
+  const localeCode = useMemo(() => {
+    if (settings.language.includes("French")) return "fr-FR";
+    if (settings.language.includes("German")) return "de-DE";
+    if (settings.language.includes("US")) return "en-US";
+    return "en-GB";
+  }, [settings.language]);
+
   return (
-    <SettingsContext.Provider value={{ settings, updateSettings }}>
+    <SettingsContext.Provider value={{ settings, updateSettings, currencySymbol, localeCode }}>
       {children}
     </SettingsContext.Provider>
   );
