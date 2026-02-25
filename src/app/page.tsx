@@ -5,8 +5,11 @@ import { StatsGrid } from "@/components/dashboard/stats-grid";
 import { RecentActivity } from "@/components/dashboard/recent-activity";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Search, Bell, UserCircle } from "lucide-react";
+import { Search, Bell, UserCircle, Check, Info, AlertTriangle, ShieldAlert } from "lucide-react";
 import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from "recharts";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useState } from "react";
+import { cn } from "@/lib/utils";
 
 const chartData = [
   { name: "Mon", rev: 4500, occ: 80 },
@@ -18,7 +21,52 @@ const chartData = [
   { name: "Sun", rev: 5900, occ: 90 },
 ];
 
+const mockAlerts = [
+  {
+    id: "alt-1",
+    title: "Urgent Maintenance",
+    message: "AC failure reported in Room 102 (Occupied).",
+    type: "maintenance_urgent",
+    severity: "error",
+    time: "5m ago",
+    read: false,
+  },
+  {
+    id: "alt-2",
+    title: "New VIP Booking",
+    message: "David Guetta confirmed for 3 nights in Presidential Suite.",
+    type: "info",
+    severity: "info",
+    time: "20m ago",
+    read: false,
+  },
+  {
+    id: "alt-3",
+    title: "Security Warning",
+    message: "Multiple failed login attempts from IP 45.122.9.231.",
+    type: "system_error",
+    severity: "warning",
+    time: "1h ago",
+    read: true,
+  }
+];
+
 export default function Dashboard() {
+  const [alerts, setAlerts] = useState(mockAlerts);
+  const unreadCount = alerts.filter(a => !a.read).length;
+
+  const markAsRead = (id: string) => {
+    setAlerts(prev => prev.map(a => a.id === id ? { ...a, read: true } : a));
+  };
+
+  const getAlertIcon = (severity: string) => {
+    switch (severity) {
+      case 'error': return <ShieldAlert className="w-4 h-4 text-destructive" />;
+      case 'warning': return <AlertTriangle className="w-4 h-4 text-accent" />;
+      default: return <Info className="w-4 h-4 text-primary" />;
+    }
+  };
+
   return (
     <div className="flex min-h-screen bg-background">
       <Sidebar />
@@ -36,10 +84,64 @@ export default function Dashboard() {
           </div>
           
           <div className="flex items-center gap-4">
-            <Button variant="ghost" size="icon" className="relative">
-              <Bell className="w-5 h-5" />
-              <span className="absolute top-2 right-2 w-2 h-2 bg-accent rounded-full border-2 border-background" />
-            </Button>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="ghost" size="icon" className="relative group">
+                  <Bell className="w-5 h-5 group-hover:text-primary transition-colors" />
+                  {unreadCount > 0 && (
+                    <span className="absolute top-2 right-2 w-2 h-2 bg-accent rounded-full border-2 border-background animate-pulse" />
+                  )}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-80 p-0 bg-card border-muted shadow-2xl mr-4" align="end">
+                <div className="p-4 border-b flex justify-between items-center bg-muted/20">
+                  <h3 className="font-headline font-bold text-sm">Notifications</h3>
+                  <span className="text-[10px] bg-primary/20 text-primary px-2 py-0.5 rounded-full font-bold uppercase tracking-widest">
+                    {unreadCount} Unread
+                  </span>
+                </div>
+                <div className="max-h-[400px] overflow-y-auto no-scrollbar">
+                  {alerts.length > 0 ? (
+                    alerts.map((alert) => (
+                      <div 
+                        key={alert.id} 
+                        onClick={() => markAsRead(alert.id)}
+                        className={cn(
+                          "p-4 border-b border-muted/50 cursor-pointer hover:bg-muted/10 transition-colors flex gap-3",
+                          !alert.read && "bg-primary/5"
+                        )}
+                      >
+                        <div className="mt-1">{getAlertIcon(alert.severity)}</div>
+                        <div className="flex-1 space-y-1">
+                          <div className="flex justify-between items-center">
+                            <p className="text-xs font-bold">{alert.title}</p>
+                            <span className="text-[10px] text-muted-foreground">{alert.time}</span>
+                          </div>
+                          <p className="text-[11px] text-muted-foreground leading-tight">{alert.message}</p>
+                        </div>
+                        {!alert.read && (
+                          <div className="mt-1">
+                            <div className="w-1.5 h-1.5 rounded-full bg-accent" />
+                          </div>
+                        )}
+                      </div>
+                    ))
+                  ) : (
+                    <div className="p-8 text-center space-y-2">
+                      <Check className="w-8 h-8 text-muted-foreground mx-auto" />
+                      <p className="text-sm font-medium">All caught up!</p>
+                      <p className="text-xs text-muted-foreground">No new operational alerts.</p>
+                    </div>
+                  )}
+                </div>
+                <div className="p-2 border-t text-center">
+                  <Button variant="ghost" size="sm" className="w-full text-[10px] uppercase font-bold tracking-widest text-muted-foreground hover:text-primary">
+                    View All Activity
+                  </Button>
+                </div>
+              </PopoverContent>
+            </Popover>
+
             <div className="h-8 w-[1px] bg-muted mx-2" />
             <div className="flex items-center gap-3">
               <div className="text-right">
