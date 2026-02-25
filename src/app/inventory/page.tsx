@@ -11,7 +11,8 @@ import {
   Search, 
   Map as MapIcon,
   Settings2,
-  Plus
+  Plus,
+  Euro
 } from "lucide-react";
 import { useState } from "react";
 import {
@@ -49,17 +50,18 @@ interface Room {
   type: string;
   status: RoomStatus;
   floor: number;
+  price: number;
 }
 
 const initialInventory: Room[] = [
-  { id: '101', num: '101', type: 'Suite', status: 'occupied', floor: 1 },
-  { id: '102', num: '102', type: 'Suite', status: 'available', floor: 1 },
-  { id: '103', num: '103', type: 'Deluxe', status: 'dirty', floor: 1 },
-  { id: '104', num: '104', type: 'Deluxe', status: 'available', floor: 1 },
-  { id: '201', num: '201', type: 'Standard', status: 'maintenance', floor: 2 },
-  { id: '202', num: '202', type: 'Standard', status: 'occupied', floor: 2 },
-  { id: '203', num: '203', type: 'Standard', status: 'available', floor: 2 },
-  { id: '204', num: '204', type: 'Standard', status: 'available', floor: 2 },
+  { id: '101', num: '101', type: 'Suite', status: 'occupied', floor: 1, price: 250 },
+  { id: '102', num: '102', type: 'Suite', status: 'available', floor: 1, price: 250 },
+  { id: '103', num: '103', type: 'Deluxe', status: 'dirty', floor: 1, price: 180 },
+  { id: '104', num: '104', type: 'Deluxe', status: 'available', floor: 1, price: 180 },
+  { id: '201', num: '201', type: 'Standard', status: 'maintenance', floor: 2, price: 120 },
+  { id: '202', num: '202', type: 'Standard', status: 'occupied', floor: 2, price: 120 },
+  { id: '203', num: '203', type: 'Standard', status: 'available', floor: 2, price: 120 },
+  { id: '204', num: '204', type: 'Standard', status: 'available', floor: 2, price: 120 },
 ];
 
 export default function InventoryPage() {
@@ -72,7 +74,8 @@ export default function InventoryPage() {
     num: '',
     type: 'Standard',
     status: 'available',
-    floor: 1
+    floor: 1,
+    price: 0
   });
 
   const { toast } = useToast();
@@ -110,12 +113,13 @@ export default function InventoryPage() {
       num: newRoom.num,
       type: newRoom.type || 'Standard',
       status: (newRoom.status as RoomStatus) || 'available',
-      floor: Number(newRoom.floor) || 1
+      floor: Number(newRoom.floor) || 1,
+      price: Number(newRoom.price) || 0
     };
 
     setRooms(prev => [...prev, roomToAdd]);
     setIsAddDialogOpen(false);
-    setNewRoom({ num: '', type: 'Standard', status: 'available', floor: 1 });
+    setNewRoom({ num: '', type: 'Standard', status: 'available', floor: 1, price: 0 });
 
     toast({
       title: "Room Added",
@@ -183,9 +187,14 @@ export default function InventoryPage() {
                         {room.status === 'maintenance' && <Wrench className="w-4 h-4" />}
                         {room.status === 'available' && <CheckCircle2 className="w-4 h-4" />}
                       </div>
-                      <div>
+                      <div className="space-y-1">
                         <p className="text-[10px] uppercase font-bold tracking-tighter opacity-70">{room.type}</p>
-                        <p className="text-[10px] uppercase tracking-widest mt-1 opacity-90">{room.status}</p>
+                        <p className="text-[10px] uppercase tracking-widest opacity-90">{room.status}</p>
+                        <div className="flex items-center gap-1 text-sm font-bold mt-2">
+                          <Euro className="w-3 h-3" />
+                          <span>{room.price}</span>
+                          <span className="text-[10px] font-normal opacity-60">/ night</span>
+                        </div>
                       </div>
                     </CardContent>
                   </Card>
@@ -202,7 +211,7 @@ export default function InventoryPage() {
           <DialogHeader>
             <DialogTitle className="font-headline font-bold">Edit Room {editingRoom?.num}</DialogTitle>
             <DialogDescription>
-              Update room status and configuration for the selected unit.
+              Update room status, configuration, and pricing.
             </DialogDescription>
           </DialogHeader>
           {editingRoom && (
@@ -213,6 +222,16 @@ export default function InventoryPage() {
                   id="edit-type" 
                   value={editingRoom.type} 
                   onChange={(e) => setEditingRoom({...editingRoom, type: e.target.value})}
+                  className="bg-muted/30 border-muted"
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="edit-price" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Price per Night (€)</Label>
+                <Input 
+                  id="edit-price" 
+                  type="number"
+                  value={editingRoom.price} 
+                  onChange={(e) => setEditingRoom({...editingRoom, price: parseInt(e.target.value) || 0})}
                   className="bg-muted/30 border-muted"
                 />
               </div>
@@ -288,6 +307,17 @@ export default function InventoryPage() {
                   <SelectItem value="Executive">Executive</SelectItem>
                 </SelectContent>
               </Select>
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="add-price" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Base Price per Night (€)</Label>
+              <Input 
+                id="add-price" 
+                type="number"
+                placeholder="0"
+                value={newRoom.price} 
+                onChange={(e) => setNewRoom({...newRoom, price: parseInt(e.target.value) || 0})}
+                className="bg-muted/30 border-muted"
+              />
             </div>
             <div className="grid gap-2">
               <Label htmlFor="add-status" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Initial Status</Label>
