@@ -1,18 +1,20 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useUser, useFirestore, useDoc, useMemoFirebase, setDocumentNonBlocking, initiateAnonymousSignIn, useAuth } from '@/firebase';
+import { useUser, useFirestore, useDoc, useMemoFirebase, setDocumentNonBlocking, useAuth } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { Loader2 } from 'lucide-react';
+import { useRouter, usePathname } from 'next/navigation';
 
 /**
  * AuthGate ensures the user is authenticated and has a valid profile document.
- * This is required to satisfy the "isStaffOf" security rules.
+ * It redirects to /login if the user is unauthenticated.
  */
 export function AuthGate({ children }: { children: React.ReactNode }) {
   const { user, isUserLoading } = useUser();
-  const auth = useAuth();
   const db = useFirestore();
+  const router = useRouter();
+  const pathname = usePathname();
   const [isProvisioning, setIsProvisioning] = useState(false);
 
   // Reference to the user profile document
@@ -23,12 +25,14 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
 
   const { data: profile, isLoading: isProfileLoading } = useDoc(userDocRef);
 
-  // Trigger anonymous sign-in if not logged in
+  // Handle redirection to login if not authenticated
   useEffect(() => {
-    if (!isUserLoading && !user && auth) {
-      initiateAnonymousSignIn(auth);
+    if (!isUserLoading && !user && pathname !== '/login') {
+      router.push('/login');
+    } else if (user && pathname === '/login') {
+      router.push('/');
     }
-  }, [user, isUserLoading, auth]);
+  }, [user, isUserLoading, pathname, router]);
 
   // Provision user profile if it doesn't exist
   useEffect(() => {
@@ -37,9 +41,9 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
       const userProfile = {
         id: user.uid,
         hotelId: 'zenith-01',
-        firstName: 'Admin',
+        firstName: user.isAnonymous ? 'Guest' : 'Admin',
         lastName: 'User',
-        email: user.email || 'admin@zenith.com',
+        email: user.email || 'guest@zenith.com',
         role: 'admin',
         isActive: true,
         createdAt: new Date().toISOString(),
@@ -47,13 +51,17 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
       
       setDocumentNonBlocking(doc(db, 'users', user.uid), userProfile, { merge: true });
       
-      // Artificial delay to allow server-side rule index to catch up
       const timer = setTimeout(() => {
         setIsProvisioning(false);
       }, 1000);
       return () => clearTimeout(timer);
     }
   }, [user, isProfileLoading, profile, db, isProvisioning]);
+
+  // If we are on the login page, just render children (no need to gate the login page)
+  if (pathname === '/login') {
+    return <>{children}</>;
+  }
 
   // Show loading state while auth or profile is being established
   const showLoading = isUserLoading || (user && isProfileLoading) || (user && !profile) || isProvisioning;
@@ -75,7 +83,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // If we have no user and aren't loading, something is wrong with auth (should be handled by useEffect)
+  // If no user and not loading, we've already handled the redirect via useEffect
   if (!user) return null;
 
   return <>{children}</>;
