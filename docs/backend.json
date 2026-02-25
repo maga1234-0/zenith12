@@ -111,6 +111,14 @@
           "description": "The email address of the user, used for login and communication.",
           "format": "email"
         },
+        "phone": {
+          "type": "string",
+          "description": "The contact phone number of the staff member."
+        },
+        "password": {
+          "type": "string",
+          "description": "The password for the staff member account."
+        },
         "role": {
           "type": "string",
           "description": "The primary role of the user (e.g., 'admin', 'manager', 'reception', 'housekeeping', 'maintenance'), determining their permissions."
@@ -136,6 +144,8 @@
         "firstName",
         "lastName",
         "email",
+        "phone",
+        "password",
         "role",
         "isActive",
         "createdAt"

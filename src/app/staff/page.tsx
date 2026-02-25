@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { UserPlus, Search, Shield, ShieldAlert, ShieldCheck, Mail, Loader2, MoreHorizontal } from "lucide-react";
+import { UserPlus, Search, Shield, ShieldAlert, ShieldCheck, Mail, Loader2, MoreHorizontal, Phone, Lock } from "lucide-react";
 import { useState } from "react";
 import { 
   useCollection, 
@@ -47,6 +47,8 @@ export default function StaffManagementPage() {
     firstName: "",
     lastName: "",
     email: "",
+    phone: "",
+    password: "",
     role: "reception",
   });
 
@@ -61,7 +63,14 @@ export default function StaffManagementPage() {
   const { data: staff, isLoading } = useCollection(staffQuery);
 
   const handleAddStaff = () => {
-    if (!db || !newStaff.firstName || !newStaff.email) return;
+    if (!db || !newStaff.firstName || !newStaff.email || !newStaff.phone || !newStaff.password) {
+      toast({
+        variant: "destructive",
+        title: "Missing Information",
+        description: "Please fill in all mandatory fields including phone and password.",
+      });
+      return;
+    }
 
     const staffId = `staff-${Math.random().toString(36).substr(2, 9)}`;
     const staffData = {
@@ -70,6 +79,8 @@ export default function StaffManagementPage() {
       firstName: newStaff.firstName,
       lastName: newStaff.lastName,
       email: newStaff.email,
+      phone: newStaff.phone,
+      password: newStaff.password,
       role: newStaff.role,
       isActive: true,
       createdAt: new Date().toISOString(),
@@ -79,7 +90,7 @@ export default function StaffManagementPage() {
     setDocumentNonBlocking(doc(db, "users", staffId), staffData, { merge: true });
 
     setIsAddStaffOpen(false);
-    setNewStaff({ firstName: "", lastName: "", email: "", role: "reception" });
+    setNewStaff({ firstName: "", lastName: "", email: "", phone: "", password: "", role: "reception" });
     
     toast({
       title: "Staff Added",
@@ -125,6 +136,7 @@ export default function StaffManagementPage() {
                       value={newStaff.firstName} 
                       onChange={(e) => setNewStaff({...newStaff, firstName: e.target.value})} 
                       className="bg-muted/30 border-muted"
+                      placeholder="Jane"
                     />
                   </div>
                   <div className="space-y-2">
@@ -134,17 +146,47 @@ export default function StaffManagementPage() {
                       value={newStaff.lastName} 
                       onChange={(e) => setNewStaff({...newStaff, lastName: e.target.value})} 
                       className="bg-muted/30 border-muted"
+                      placeholder="Doe"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="email" className="text-xs font-bold uppercase text-muted-foreground">Email Address</Label>
+                    <Input 
+                      id="email" 
+                      type="email" 
+                      value={newStaff.email} 
+                      onChange={(e) => setNewStaff({...newStaff, email: e.target.value})} 
+                      className="bg-muted/30 border-muted"
+                      placeholder="jane@hotel.com"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="phone" className="text-xs font-bold uppercase text-muted-foreground flex items-center gap-1">
+                      <Phone className="w-3 h-3" /> Phone Number
+                    </Label>
+                    <Input 
+                      id="phone" 
+                      type="tel" 
+                      value={newStaff.phone} 
+                      onChange={(e) => setNewStaff({...newStaff, phone: e.target.value})} 
+                      className="bg-muted/30 border-muted"
+                      placeholder="+33 1 23 45 67 89"
                     />
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="email" className="text-xs font-bold uppercase text-muted-foreground">Email Address</Label>
+                  <Label htmlFor="password" className="text-xs font-bold uppercase text-muted-foreground flex items-center gap-1">
+                    <Lock className="w-3 h-3" /> Initial Password
+                  </Label>
                   <Input 
-                    id="email" 
-                    type="email" 
-                    value={newStaff.email} 
-                    onChange={(e) => setNewStaff({...newStaff, email: e.target.value})} 
+                    id="password" 
+                    type="password" 
+                    value={newStaff.password} 
+                    onChange={(e) => setNewStaff({...newStaff, password: e.target.value})} 
                     className="bg-muted/30 border-muted"
+                    placeholder="••••••••"
                   />
                 </div>
                 <div className="space-y-2">
@@ -218,9 +260,17 @@ export default function StaffManagementPage() {
                           </div>
                         </TableCell>
                         <TableCell className="py-5">
-                          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                            <Mail className="w-3 h-3 opacity-50" />
-                            {member.email}
+                          <div className="flex flex-col gap-1">
+                            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                              <Mail className="w-3 h-3 opacity-50" />
+                              {member.email}
+                            </div>
+                            {member.phone && (
+                              <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
+                                <Phone className="w-2.5 h-2.5 opacity-50" />
+                                {member.phone}
+                              </div>
+                            )}
                           </div>
                         </TableCell>
                         <TableCell className="py-5">
