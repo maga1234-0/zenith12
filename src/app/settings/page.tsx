@@ -1,24 +1,33 @@
 "use client";
 
 import { Sidebar } from "@/components/layout/sidebar";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Settings as SettingsIcon, Bell, Shield, Languages, Save, Loader2 } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
+import { useSettings } from "@/context/settings-context";
 
 export default function SettingsPage() {
+  const { settings, updateSettings } = useSettings();
   const [isSaving, setIsSaving] = useState(false);
+  const [localName, setLocalName] = useState(settings.systemName);
   const { toast } = useToast();
+
+  useEffect(() => {
+    setLocalName(settings.systemName);
+  }, [settings.systemName]);
 
   const handleSave = async () => {
     setIsSaving(true);
     
     // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1500));
+    await new Promise(resolve => setTimeout(resolve, 800));
+    
+    updateSettings({ systemName: localName });
     
     setIsSaving(false);
     toast({
@@ -59,14 +68,22 @@ export default function SettingsPage() {
               <CardContent className="space-y-6 pt-6">
                 <div className="grid gap-2">
                   <Label htmlFor="system-name">System Display Name</Label>
-                  <Input id="system-name" defaultValue="Zenith Stay PMS - Region Europe" className="bg-muted/30 border-muted" />
+                  <Input 
+                    id="system-name" 
+                    value={localName} 
+                    onChange={(e) => setLocalName(e.target.value)}
+                    className="bg-muted/30 border-muted" 
+                  />
                 </div>
                 <div className="flex items-center justify-between">
                   <div className="space-y-1">
                     <p className="text-sm font-medium">Automatic Backups</p>
                     <p className="text-xs text-muted-foreground">Perform daily database backups at 03:00 AM</p>
                   </div>
-                  <Switch defaultChecked />
+                  <Switch 
+                    checked={settings.autoBackups} 
+                    onCheckedChange={(checked) => updateSettings({ autoBackups: checked })} 
+                  />
                 </div>
               </CardContent>
             </Card>
@@ -105,7 +122,11 @@ export default function SettingsPage() {
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label>Default Currency</Label>
-                    <select className="w-full h-10 bg-muted/30 border border-muted rounded-md px-3 text-sm focus:outline-none">
+                    <select 
+                      value={settings.currency}
+                      onChange={(e) => updateSettings({ currency: e.target.value })}
+                      className="w-full h-10 bg-muted/30 border border-muted rounded-md px-3 text-sm focus:outline-none"
+                    >
                       <option>Euro (EUR)</option>
                       <option>US Dollar (USD)</option>
                       <option>British Pound (GBP)</option>
@@ -113,7 +134,11 @@ export default function SettingsPage() {
                   </div>
                   <div className="space-y-2">
                     <Label>System Language</Label>
-                    <select className="w-full h-10 bg-muted/30 border border-muted rounded-md px-3 text-sm focus:outline-none">
+                    <select 
+                      value={settings.language}
+                      onChange={(e) => updateSettings({ language: e.target.value })}
+                      className="w-full h-10 bg-muted/30 border border-muted rounded-md px-3 text-sm focus:outline-none"
+                    >
                       <option>English (UK)</option>
                       <option>French (FR)</option>
                       <option>German (DE)</option>

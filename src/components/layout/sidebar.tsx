@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { useSettings } from "@/context/settings-context";
 import { 
   LayoutDashboard, 
   CalendarDays, 
@@ -32,15 +33,18 @@ const navItems = [
 
 export function Sidebar() {
   const pathname = usePathname();
+  const { settings } = useSettings();
 
   return (
     <aside className="w-64 bg-card border-r flex flex-col h-screen sticky top-0">
       <div className="p-6 border-b flex items-center gap-3">
         <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center">
-          <span className="text-primary-foreground font-headline font-bold text-xl">Z</span>
+          <span className="text-primary-foreground font-headline font-bold text-xl">
+            {settings.systemName[0]}
+          </span>
         </div>
-        <div>
-          <h1 className="font-headline font-bold text-lg leading-none">Zenith Stay</h1>
+        <div className="overflow-hidden">
+          <h1 className="font-headline font-bold text-lg leading-none truncate">{settings.systemName}</h1>
           <p className="text-[10px] text-muted-foreground uppercase tracking-widest mt-1">PMS Generation II</p>
         </div>
       </div>
