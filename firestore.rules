@@ -28,9 +28,7 @@ service cloud.firestore {
       return isOwner(userId) && resource != null;
     }
 
-    /** @description Retrieves the user's profile data for hotel/role lookup. 
-     *  Uses a safe get() check to prevent evaluation errors if the document is in flux.
-     */
+    /** @description Retrieves the user's profile data for hotel/role lookup. */
     function getUserData() {
       let path = /databases/$(database)/documents/users/$(request.auth.uid);
       return exists(path) ? get(path).data : null;
@@ -227,10 +225,10 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      allow get: if isOwner(userId) || (resource != null && isStaffOf(resource.data.hotelId));
-      allow list: if isSignedIn() && isStaffOf(getUserData().hotelId);
+      allow get: if isOwner(userId) || (isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.hotelId == resource.data.hotelId);
+      allow list: if isSignedIn() && request.query.filters.hotelId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.hotelId;
       allow create: if isOwner(userId) || (isSignedIn() && isStaffOf(request.resource.data.hotelId));
-      allow update, delete: if isOwner(userId) || (resource != null && isStaffOf(resource.data.hotelId));
+      allow update, delete: if isOwner(userId) || (isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.hotelId == resource.data.hotelId);
 
       match /alerts/{alertId} {
         allow get, list: if isOwner(userId);
