@@ -30,7 +30,8 @@ import {
   useCollection, 
   useFirestore, 
   useMemoFirebase, 
-  addDocumentNonBlocking 
+  addDocumentNonBlocking,
+  useUser
 } from "@/firebase";
 import { collection, serverTimestamp, query, orderBy } from "firebase/firestore";
 import {
@@ -57,6 +58,7 @@ const HOTEL_ID = "zenith-01";
 export default function ReservationsPage() {
   const [mounted, setMounted] = useState(false);
   const { localeCode, currencySymbol } = useSettings();
+  const { user } = useUser();
   const db = useFirestore();
   const { toast } = useToast();
 
@@ -71,13 +73,14 @@ export default function ReservationsPage() {
     checkOutDate: "",
   });
 
+  // Only run query if we have a user and a database instance
   const reservationsQuery = useMemoFirebase(() => {
-    if (!db) return null;
+    if (!db || !user) return null;
     return query(
       collection(db, "hotels", HOTEL_ID, "reservations"),
       orderBy("createdAt", "desc")
     );
-  }, [db]);
+  }, [db, user]);
 
   const { data: reservations, isLoading } = useCollection(reservationsQuery);
 
@@ -155,7 +158,7 @@ export default function ReservationsPage() {
                   <span className="font-medium text-sm">New Booking</span>
                 </Button>
               </DialogTrigger>
-              <DialogContent className="sm:max-w-[500px] bg-card border-muted">
+              <DialogContent className="sm:max-w-[500px] bg-card border-muted text-card-foreground">
                 <DialogHeader>
                   <DialogTitle className="font-headline font-bold text-xl">Create New Reservation</DialogTitle>
                   <DialogDescription>
@@ -203,7 +206,7 @@ export default function ReservationsPage() {
                         <SelectTrigger className="bg-muted/30 border-muted">
                           <SelectValue placeholder="Select type" />
                         </SelectTrigger>
-                        <SelectContent className="bg-popover border-muted">
+                        <SelectContent className="bg-popover border-muted text-popover-foreground">
                           <SelectItem value="Standard">Standard</SelectItem>
                           <SelectItem value="Deluxe">Deluxe</SelectItem>
                           <SelectItem value="Suite">Suite</SelectItem>
@@ -274,8 +277,10 @@ export default function ReservationsPage() {
                   {isLoading ? (
                     <TableRow>
                       <TableCell colSpan={6} className="h-48 text-center">
-                        <Loader2 className="w-8 h-8 animate-spin mx-auto text-primary opacity-50" />
-                        <p className="text-xs text-muted-foreground mt-4 font-headline uppercase tracking-widest">Accessing records...</p>
+                        <div className="flex flex-col items-center gap-4">
+                          <Loader2 className="w-8 h-8 animate-spin text-primary opacity-50" />
+                          <p className="text-xs text-muted-foreground font-headline uppercase tracking-widest">Accessing records...</p>
+                        </div>
                       </TableCell>
                     </TableRow>
                   ) : reservations && reservations.length > 0 ? (

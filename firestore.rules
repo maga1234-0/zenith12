@@ -9,21 +9,6 @@ service cloud.firestore {
      * This ruleset implements a multi-tenant isolation model centered around the 'Hotel' entity.
      * Access is strictly partitioned by 'hotelId'. Authorization is determined by the
      * association between a User document and a specific Hotel.
-     * 
-     * Data Structure:
-     * - /hotels/{hotelId}: Root for all property-specific data (rooms, reservations, etc.).
-     * - /users/{userId}: Global user profiles containing 'hotelId' and 'role' associations.
-     * - /users/{userId}/alerts: User-specific private notifications.
-     * 
-     * Key Security Decisions:
-     * - Authorization Independence: Every document in a hotel subcollection denormalizes 
-     *   the 'hotelId' to allow for atomic authorization checks.
-     * - Multi-Tenancy: Users can only access data belonging to the hotel assigned to 
-     *   their user profile.
-     * - Prototyping Flexibility: Data types and schema shapes are not enforced, 
-     *   focusing exclusively on relational integrity (hotelId/userId consistency).
-     * - Auditability: Updates and deletions require the document to exist and 
-     *   relational links (like hotelId) to remain immutable.
      */
 
     // --- Helper Functions ---
@@ -43,14 +28,18 @@ service cloud.firestore {
       return isOwner(userId) && resource != null;
     }
 
-    /** @description Retrieves the user's profile data for hotel/role lookup. */
+    /** @description Retrieves the user's profile data for hotel/role lookup. 
+     *  Uses a safe get() check to prevent evaluation errors if the document is in flux.
+     */
     function getUserData() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      let path = /databases/$(database)/documents/users/$(request.auth.uid);
+      return exists(path) ? get(path).data : null;
     }
 
     /** @description Verifies if the authenticated user belongs to the specified hotel. */
     function isStaffOf(hotelId) {
-      return isSignedIn() && getUserData().hotelId == hotelId;
+      let data = getUserData();
+      return isSignedIn() && data != null && data.hotelId == hotelId;
     }
 
     /** @description Ensures relational integrity for hotel-scoped data on creation. */
@@ -65,21 +54,12 @@ service cloud.firestore {
 
     // --- Collection Rules ---
 
-    /**
-     * @description Rules for the root Hotel configuration.
-     * @path /hotels/{hotelId}
-     * @allow (get) Any staff member of this hotel.
-     * @deny (write) Users not associated with this hotelId.
-     * @principle Multi-tenant isolation based on user-to-hotel mapping.
-     */
     match /hotels/{hotelId} {
       allow get, list: if isStaffOf(hotelId);
       allow create: if isSignedIn() && isValidHotelData(hotelId);
       allow update: if isStaffOf(hotelId) && resource != null && isHotelLinkImmutable();
       allow delete: if isStaffOf(hotelId) && resource != null;
 
-      // --- Hotel Resources (Standard Staff Access) ---
-      
       match /roomTypes/{roomTypeId} {
         allow get, list: if isStaffOf(hotelId);
         allow create: if isStaffOf(hotelId) && isValidHotelData(hotelId);
@@ -146,8 +126,7 @@ service cloud.firestore {
       match /synchronizationLogs/{logId} {
         allow get, list: if isStaffOf(hotelId);
         allow create: if isStaffOf(hotelId) && isValidHotelData(hotelId);
-        allow update: if isStaffOf(hotelId) && resource != null && isHotelLinkImmutable();
-        allow delete: if isStaffOf(hotelId) && resource != null;
+        allow update, delete: if false;
       }
 
       match /housekeepingTasks/{taskId} {
@@ -195,8 +174,7 @@ service cloud.firestore {
       match /payments/{paymentId} {
         allow get, list: if isStaffOf(hotelId);
         allow create: if isStaffOf(hotelId) && isValidHotelData(hotelId);
-        allow update: if isStaffOf(hotelId) && resource != null && isHotelLinkImmutable();
-        allow delete: if isStaffOf(hotelId) && resource != null;
+        allow update, delete: if false;
       }
 
       match /deposits/{depositId} {
@@ -230,7 +208,7 @@ service cloud.firestore {
       match /auditLogs/{logId} {
         allow get, list: if isStaffOf(hotelId);
         allow create: if isStaffOf(hotelId) && isValidHotelData(hotelId);
-        allow update, delete: if false; // Audit logs should be immutable
+        allow update, delete: if false;
       }
 
       match /reports/{reportId} {
@@ -248,14 +226,6 @@ service cloud.firestore {
       }
     }
 
-    /**
-     * @description Rules for User profiles.
-     * @path /users/{userId}
-     * @allow (create) Authenticated user creating their own profile.
-     * @allow (get) The user themselves.
-     * @deny (list) Broad listing of users is disallowed.
-     * @principle Self-ownership model for core user profiles.
-     */
     match /users/{userId} {
       allow get: if isOwner(userId);
       allow list: if false;
@@ -263,12 +233,6 @@ service cloud.firestore {
       allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
       allow delete: if isExistingOwner(userId);
 
-      /**
-       * @description User-specific private alerts and notifications.
-       * @path /users/{userId}/alerts/{alertId}
-       * @allow (all) Access restricted to the specific recipient user.
-       * @principle Ownership-based access for private data trees.
-       */
       match /alerts/{alertId} {
         allow get, list: if isOwner(userId);
         allow create: if isOwner(userId) && request.resource.data.recipientUserId == userId;

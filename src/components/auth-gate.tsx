@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useUser, useFirestore, useDoc, useMemoFirebase, setDocumentNonBlocking, initiateAnonymousSignIn, useAuth } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { Loader2 } from 'lucide-react';
@@ -13,6 +13,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
   const db = useFirestore();
+  const [isProvisioning, setIsProvisioning] = useState(false);
 
   // Reference to the user profile document
   const userDocRef = useMemoFirebase(() => {
@@ -31,7 +32,8 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
 
   // Provision user profile if it doesn't exist
   useEffect(() => {
-    if (user && !isProfileLoading && !profile && db) {
+    if (user && !isProfileLoading && !profile && db && !isProvisioning) {
+      setIsProvisioning(true);
       const userProfile = {
         id: user.uid,
         hotelId: 'zenith-01',
@@ -43,21 +45,30 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
         createdAt: new Date().toISOString(),
       };
       
-      // We use setDocumentNonBlocking to create the profile.
-      // Firestore's local cache will make this document available to listeners immediately.
       setDocumentNonBlocking(doc(db, 'users', user.uid), userProfile, { merge: true });
+      
+      // Artificial delay to allow server-side rule index to catch up
+      const timer = setTimeout(() => {
+        setIsProvisioning(false);
+      }, 1000);
+      return () => clearTimeout(timer);
     }
-  }, [user, isProfileLoading, profile, db]);
+  }, [user, isProfileLoading, profile, db, isProvisioning]);
 
   // Show loading state while auth or profile is being established
-  if (isUserLoading || (user && isProfileLoading) || (user && !profile)) {
+  const showLoading = isUserLoading || (user && isProfileLoading) || (user && !profile) || isProvisioning;
+
+  if (showLoading) {
     return (
-      <div className="flex h-screen w-full items-center justify-center bg-background">
-        <div className="text-center space-y-4">
-          <Loader2 className="w-10 h-10 animate-spin text-primary mx-auto" />
-          <div className="space-y-1">
-            <h2 className="text-sm font-headline font-bold uppercase tracking-[0.2em] text-foreground">Zenith Stay</h2>
-            <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Synchronizing credentials...</p>
+      <div className="flex h-screen w-full items-center justify-center bg-background text-foreground">
+        <div className="text-center space-y-6">
+          <div className="relative mx-auto w-16 h-16">
+            <div className="absolute inset-0 rounded-full border-4 border-primary/20" />
+            <Loader2 className="absolute inset-0 w-16 h-16 animate-spin text-primary" />
+          </div>
+          <div className="space-y-2">
+            <h2 className="text-sm font-headline font-bold uppercase tracking-[0.3em] text-foreground">Zenith Stay</h2>
+            <p className="text-[10px] uppercase tracking-widest text-muted-foreground animate-pulse">Authenticating secure session...</p>
           </div>
         </div>
       </div>
