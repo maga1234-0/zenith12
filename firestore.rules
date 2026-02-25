@@ -225,10 +225,13 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      allow get: if isOwner(userId) || (isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.hotelId == resource.data.hotelId);
-      allow list: if isSignedIn() && request.query.filters.hotelId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.hotelId;
+      allow get: if isOwner(userId) || (isSignedIn() && isStaffOf(resource.data.hotelId));
+      
+      // Fixed list rule: use resource.data.hotelId to enforce mandatory filtering by hotel
+      allow list: if isSignedIn() && isStaffOf(resource.data.hotelId);
+
       allow create: if isOwner(userId) || (isSignedIn() && isStaffOf(request.resource.data.hotelId));
-      allow update, delete: if isOwner(userId) || (isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.hotelId == resource.data.hotelId);
+      allow update, delete: if isOwner(userId) || (isSignedIn() && isStaffOf(resource.data.hotelId));
 
       match /alerts/{alertId} {
         allow get, list: if isOwner(userId);
