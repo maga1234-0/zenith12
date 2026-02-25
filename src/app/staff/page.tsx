@@ -5,13 +5,29 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { UserPlus, Search, Shield, ShieldAlert, ShieldCheck, Mail, Loader2, MoreHorizontal, Phone, Lock } from "lucide-react";
+import { 
+  UserPlus, 
+  Search, 
+  Shield, 
+  ShieldAlert, 
+  ShieldCheck, 
+  Mail, 
+  Loader2, 
+  MoreHorizontal, 
+  Phone, 
+  Lock,
+  UserMinus,
+  UserCog,
+  Power
+} from "lucide-react";
 import { useState } from "react";
 import { 
   useCollection, 
   useFirestore, 
   useMemoFirebase, 
   setDocumentNonBlocking, 
+  deleteDocumentNonBlocking,
+  updateDocumentNonBlocking,
   useUser 
 } from "@/firebase";
 import { collection, query, where, doc } from "firebase/firestore";
@@ -33,6 +49,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
@@ -95,6 +119,27 @@ export default function StaffManagementPage() {
     toast({
       title: "Staff Added",
       description: `${newStaff.firstName} ${newStaff.lastName} has been added to the team.`,
+    });
+  };
+
+  const handleToggleStatus = (memberId: string, currentStatus: boolean) => {
+    if (!db) return;
+    updateDocumentNonBlocking(doc(db, "users", memberId), {
+      isActive: !currentStatus,
+      updatedAt: new Date().toISOString()
+    });
+    toast({
+      title: "Status Updated",
+      description: `Staff member is now ${!currentStatus ? 'active' : 'inactive'}.`,
+    });
+  };
+
+  const handleDeleteStaff = (memberId: string, name: string) => {
+    if (!db) return;
+    deleteDocumentNonBlocking(doc(db, "users", memberId));
+    toast({
+      title: "Member Removed",
+      description: `${name} has been removed from the roster.`,
     });
   };
 
@@ -285,9 +330,36 @@ export default function StaffManagementPage() {
                           </Badge>
                         </TableCell>
                         <TableCell className="py-5 pr-8 text-right">
-                          <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground group-hover:text-primary transition-colors">
-                            <MoreHorizontal className="w-4 h-4" />
-                          </Button>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground group-hover:text-primary transition-colors">
+                                <MoreHorizontal className="w-4 h-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="bg-popover border-muted">
+                              <DropdownMenuLabel className="text-[10px] uppercase font-bold text-muted-foreground">Manage Staff</DropdownMenuLabel>
+                              <DropdownMenuSeparator className="bg-muted" />
+                              <DropdownMenuItem 
+                                className="text-xs cursor-pointer gap-2"
+                                onClick={() => handleToggleStatus(member.id, member.isActive)}
+                              >
+                                <Power className="w-3.5 h-3.5" />
+                                {member.isActive ? 'Deactivate' : 'Activate'}
+                              </DropdownMenuItem>
+                              <DropdownMenuItem className="text-xs cursor-pointer gap-2">
+                                <UserCog className="w-3.5 h-3.5" />
+                                Edit Permissions
+                              </DropdownMenuItem>
+                              <DropdownMenuSeparator className="bg-muted" />
+                              <DropdownMenuItem 
+                                className="text-xs cursor-pointer text-destructive focus:text-destructive gap-2"
+                                onClick={() => handleDeleteStaff(member.id, `${member.firstName} ${member.lastName}`)}
+                              >
+                                <UserMinus className="w-3.5 h-3.5" />
+                                Remove from Property
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                         </TableCell>
                       </TableRow>
                     ))
