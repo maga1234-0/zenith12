@@ -28,10 +28,11 @@ service cloud.firestore {
       return isOwner(userId) && resource != null;
     }
 
-    /** @description Retrieves the user's profile data for hotel/role lookup. */
+    /** @description Retrieves the user's profile data for hotel/role lookup. 
+     * Uses a direct path to avoid recursion issues.
+     */
     function getUserData() {
-      let path = /databases/$(database)/documents/users/$(request.auth.uid);
-      return exists(path) ? get(path).data : null;
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
 
     /** @description Verifies if the authenticated user belongs to the specified hotel. */
@@ -227,7 +228,7 @@ service cloud.firestore {
     match /users/{userId} {
       allow get: if isOwner(userId) || (isSignedIn() && isStaffOf(resource.data.hotelId));
       
-      // FIXED list rule: Queries must include a filter on hotelId
+      // Allow listing users if query is filtered by hotelId
       allow list: if isSignedIn() && isStaffOf(resource.data.hotelId);
 
       allow create: if isOwner(userId) || (isSignedIn() && isStaffOf(request.resource.data.hotelId));

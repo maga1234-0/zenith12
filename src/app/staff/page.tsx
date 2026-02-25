@@ -21,7 +21,7 @@ import {
   Power,
   Pencil
 } from "lucide-react";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { 
   useCollection, 
   useFirestore, 
@@ -70,6 +70,7 @@ export default function StaffManagementPage() {
   const [isAddStaffOpen, setIsAddStaffOpen] = useState(false);
   const [isEditStaffOpen, setIsEditStaffOpen] = useState(false);
   const [editingStaff, setEditingStaff] = useState<any>(null);
+  const [searchQuery, setSearchQuery] = useState("");
   
   const [newStaff, setNewStaff] = useState({
     firstName: "",
@@ -89,6 +90,15 @@ export default function StaffManagementPage() {
   }, [db, user]);
 
   const { data: staff, isLoading } = useCollection(staffQuery);
+
+  const filteredStaff = useMemo(() => {
+    if (!staff) return [];
+    return staff.filter(member => 
+      `${member.firstName} ${member.lastName} ${member.email} ${member.role}`
+        .toLowerCase()
+        .includes(searchQuery.toLowerCase())
+    );
+  }, [staff, searchQuery]);
 
   const handleAddStaff = () => {
     if (!db || !newStaff.firstName || !newStaff.email || !newStaff.phone || !newStaff.password) {
@@ -285,8 +295,10 @@ export default function StaffManagementPage() {
         <div className="flex-1 p-8 space-y-6 overflow-y-auto no-scrollbar">
           <div className="relative max-w-md">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <input 
+            <Input 
               placeholder="Filter by name, email or role..." 
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full bg-card/30 border-muted rounded-xl pl-10 pr-4 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-primary shadow-sm"
             />
           </div>
@@ -313,8 +325,8 @@ export default function StaffManagementPage() {
                         </div>
                       </TableCell>
                     </TableRow>
-                  ) : staff && staff.length > 0 ? (
-                    staff.map((member) => (
+                  ) : filteredStaff.length > 0 ? (
+                    filteredStaff.map((member) => (
                       <TableRow key={member.id} className="border-muted hover:bg-muted/10 transition-colors group">
                         <TableCell className="py-5 pl-8">
                           <div className="flex flex-col gap-0.5">
@@ -398,8 +410,8 @@ export default function StaffManagementPage() {
                       <TableCell colSpan={5} className="h-48 text-center text-muted-foreground">
                         <div className="flex flex-col items-center gap-2 opacity-50">
                           <Shield className="w-10 h-10" />
-                          <p className="text-sm font-medium">No team members found</p>
-                          <p className="text-[10px] uppercase tracking-widest">Add your first staff member to begin</p>
+                          <p className="text-sm font-medium">{searchQuery ? "No matching team members" : "No team members found"}</p>
+                          <p className="text-[10px] uppercase tracking-widest">{searchQuery ? "Try a different search term" : "Add your first staff member to begin"}</p>
                         </div>
                       </TableCell>
                     </TableRow>
