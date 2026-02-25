@@ -14,7 +14,7 @@ import {
   Plus,
   Euro
 } from "lucide-react";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import {
   Dialog,
   DialogContent,
@@ -66,6 +66,7 @@ const initialInventory: Room[] = [
 
 export default function InventoryPage() {
   const [rooms, setRooms] = useState<Room[]>(initialInventory);
+  const [searchQuery, setSearchQuery] = useState("");
   const [editingRoom, setEditingRoom] = useState<Room | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   
@@ -79,6 +80,17 @@ export default function InventoryPage() {
   });
 
   const { toast } = useToast();
+
+  const filteredRooms = useMemo(() => {
+    return rooms.filter(room => 
+      room.num.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      room.type.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+  }, [rooms, searchQuery]);
+
+  const floors = useMemo(() => {
+    return Array.from(new Set(filteredRooms.map(r => r.floor))).sort((a, b) => a - b);
+  }, [filteredRooms]);
 
   const handleEditClick = (room: Room) => {
     setEditingRoom({ ...room });
@@ -127,8 +139,6 @@ export default function InventoryPage() {
     });
   };
 
-  const floors = Array.from(new Set(rooms.map(r => r.floor))).sort((a, b) => a - b);
-
   return (
     <div className="flex min-h-screen bg-background">
       <Sidebar />
@@ -143,6 +153,8 @@ export default function InventoryPage() {
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <input 
                 placeholder="Find room..." 
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
                 className="bg-muted/50 border-muted rounded-full pl-10 pr-4 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-primary"
               />
             </div>
@@ -161,6 +173,13 @@ export default function InventoryPage() {
             <div className="flex items-center gap-2 text-xs font-medium"><div className="w-3 h-3 rounded-full bg-muted" /> Maintenance</div>
           </div>
 
+          {floors.length === 0 && searchQuery && (
+            <div className="py-20 text-center">
+              <p className="text-muted-foreground">No rooms match your search query.</p>
+              <Button variant="link" onClick={() => setSearchQuery("")}>Clear search</Button>
+            </div>
+          )}
+
           {floors.map(floor => (
             <section key={floor} className="space-y-4">
               <div className="flex items-center gap-2">
@@ -168,7 +187,7 @@ export default function InventoryPage() {
                 <div className="h-[1px] flex-1 bg-muted" />
               </div>
               <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
-                {rooms.filter(r => r.floor === floor).map(room => (
+                {filteredRooms.filter(r => r.floor === floor).map(room => (
                   <Card 
                     key={room.id} 
                     onClick={() => handleEditClick(room)}
