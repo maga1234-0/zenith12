@@ -15,7 +15,8 @@ import {
   Settings, 
   ShieldCheck,
   CreditCard,
-  Building2
+  Building2,
+  ListRestart
 } from "lucide-react";
 
 const navItems = [
@@ -25,6 +26,7 @@ const navItems = [
   { icon: Users, label: "Guest CRM", href: "/crm" },
   { icon: Wand2, label: "AI Insights", href: "/ai-insights" },
   { icon: ClipboardList, label: "Housekeeping", href: "/housekeeping" },
+  { icon: ListRestart, label: "Operations Log", href: "/activity" },
   { icon: CreditCard, label: "Finance", href: "/finance" },
   { icon: BarChart3, label: "Analytics", href: "/analytics" },
   { icon: Building2, label: "Establishments", href: "/hotels" },

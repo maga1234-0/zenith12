@@ -10,6 +10,7 @@ import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from "recha
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+import Link from "next/link";
 
 const chartData = [
   { name: "Mon", rev: 4500, occ: 80 },
@@ -135,9 +136,11 @@ export default function Dashboard() {
                   )}
                 </div>
                 <div className="p-2 border-t text-center">
-                  <Button variant="ghost" size="sm" className="w-full text-[10px] uppercase font-bold tracking-widest text-muted-foreground hover:text-primary">
-                    View All Activity
-                  </Button>
+                  <Link href="/activity" className="w-full">
+                    <Button variant="ghost" size="sm" className="w-full text-[10px] uppercase font-bold tracking-widest text-muted-foreground hover:text-primary">
+                      View All Activity
+                    </Button>
+                  </Link>
                 </div>
               </PopoverContent>
             </Popover>
