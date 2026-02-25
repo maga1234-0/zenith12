@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Sidebar } from "@/components/layout/sidebar";
@@ -22,6 +21,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { useState, useEffect } from "react";
+import { cn } from "@/lib/utils";
 
 const reservations = [
   { id: "RES-8821", guest: "Jean-Luc Picard", room: "101", roomType: "Suite", checkIn: "2024-05-24", checkOut: "2024-05-28", price: "€1,000.00", status: "Confirmé" },
@@ -32,6 +33,17 @@ const reservations = [
 ];
 
 export default function ReservationsPage() {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const formatDate = (dateStr: string) => {
+    if (!mounted) return dateStr;
+    return new Date(dateStr).toLocaleDateString();
+  };
+
   return (
     <div className="flex min-h-screen bg-[#F0F4F8]">
       <Sidebar />
@@ -106,8 +118,8 @@ export default function ReservationsPage() {
                         </TableCell>
                         <TableCell className="py-6">
                           <div className="flex flex-col">
-                            <span className="text-sm text-slate-600">{new Date(res.checkIn).toLocaleDateString()}</span>
-                            <span className="text-[10px] text-slate-400">au {new Date(res.checkOut).toLocaleDateString()}</span>
+                            <span className="text-sm text-slate-600">{formatDate(res.checkIn)}</span>
+                            <span className="text-[10px] text-slate-400">au {formatDate(res.checkOut)}</span>
                           </div>
                         </TableCell>
                         <TableCell className="py-6 font-bold text-slate-700">{res.price}</TableCell>
@@ -141,8 +153,4 @@ export default function ReservationsPage() {
       </main>
     </div>
   );
-}
-
-function cn(...classes: any[]) {
-  return classes.filter(Boolean).join(' ');
 }

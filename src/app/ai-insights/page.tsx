@@ -4,14 +4,19 @@ import { Sidebar } from "@/components/layout/sidebar";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Wand2, TrendingUp, AlertCircle, CheckCircle2, RefreshCw } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { intelligentPricingOptimization, type IntelligentPricingOptimizationOutput } from "@/ai/flows/intelligent-pricing-optimization";
 import { useToast } from "@/hooks/use-toast";
 
 export default function AIInsightsPage() {
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState<IntelligentPricingOptimizationOutput | null>(null);
+  const [mounted, setMounted] = useState(false);
   const { toast } = useToast();
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const handleRunAnalysis = async () => {
     setLoading(true);
@@ -39,6 +44,11 @@ export default function AIInsightsPage() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const formatDate = (dateStr: string) => {
+    if (!mounted) return dateStr;
+    return new Date(dateStr).toLocaleDateString('en-US', { day: 'numeric', month: 'short' });
   };
 
   return (
@@ -93,7 +103,7 @@ export default function AIInsightsPage() {
                           <div className="flex items-center gap-4">
                             <div className="text-center min-w-[60px]">
                               <p className="text-[10px] uppercase text-muted-foreground">Date</p>
-                              <p className="font-bold text-sm">{new Date(suggestion.date).toLocaleDateString('en-US', { day: 'numeric', month: 'short' })}</p>
+                              <p className="font-bold text-sm">{formatDate(suggestion.date)}</p>
                             </div>
                             <div className="h-8 w-[1px] bg-muted" />
                             <div>
@@ -135,7 +145,7 @@ export default function AIInsightsPage() {
                       {data.occupancyForecast.map((forecast, idx) => (
                         <div key={idx} className="space-y-1">
                           <div className="flex justify-between text-xs">
-                            <span>{new Date(forecast.date).toLocaleDateString()}</span>
+                            <span>{mounted ? new Date(forecast.date).toLocaleDateString() : forecast.date}</span>
                             <span className="font-bold">{forecast.forecastedOccupancyPercentage}%</span>
                           </div>
                           <div className="h-2 bg-muted rounded-full overflow-hidden">
