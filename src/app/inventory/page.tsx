@@ -12,7 +12,8 @@ import {
   Map as MapIcon,
   Settings2,
   Plus,
-  Euro
+  Euro,
+  CalendarCheck
 } from "lucide-react";
 import { useState, useMemo } from "react";
 import {
@@ -108,6 +109,22 @@ export default function InventoryPage() {
       title: "Room Updated",
       description: `Room ${editingRoom.num} has been successfully updated.`,
     });
+  };
+
+  const handleBookRoom = (roomId: string) => {
+    const room = rooms.find(r => r.id === roomId);
+    if (!room || room.status !== 'available') return;
+
+    setRooms(prev => prev.map(r => r.id === roomId ? { ...r, status: 'occupied' } : r));
+    
+    toast({
+      title: "Room Booked",
+      description: `Room ${room.num} has been successfully booked and is now occupied.`,
+    });
+
+    if (isEditDialogOpen) {
+      setIsEditDialogOpen(false);
+    }
   };
 
   const handleAddRoom = () => {
@@ -215,6 +232,19 @@ export default function InventoryPage() {
                           <span className="text-[10px] font-normal opacity-60">/ night</span>
                         </div>
                       </div>
+                      {room.status === 'available' && (
+                        <Button 
+                          size="sm" 
+                          className="w-full mt-2 bg-primary hover:bg-primary/90 text-[10px] h-8 gap-2 font-bold uppercase tracking-wider"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleBookRoom(room.id);
+                          }}
+                        >
+                          <CalendarCheck className="w-3 h-3" />
+                          Book Unit
+                        </Button>
+                      )}
                     </CardContent>
                   </Card>
                 ))}
@@ -273,9 +303,21 @@ export default function InventoryPage() {
               </div>
             </div>
           )}
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setIsEditDialogOpen(false)}>Cancel</Button>
-            <Button onClick={handleSaveRoom} className="bg-primary">Save Changes</Button>
+          <DialogFooter className="gap-2 sm:gap-0">
+            {editingRoom?.status === 'available' && (
+              <Button 
+                variant="outline" 
+                className="bg-primary/10 border-primary text-primary hover:bg-primary/20 gap-2"
+                onClick={() => handleBookRoom(editingRoom.id)}
+              >
+                <CalendarCheck className="w-4 h-4" />
+                Quick Book
+              </Button>
+            )}
+            <div className="flex gap-2">
+              <Button variant="ghost" onClick={() => setIsEditDialogOpen(false)}>Cancel</Button>
+              <Button onClick={handleSaveRoom} className="bg-primary">Save Changes</Button>
+            </div>
           </DialogFooter>
         </DialogContent>
       </Dialog>
