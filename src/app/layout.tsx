@@ -3,6 +3,7 @@ import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
 import { SettingsProvider } from "@/context/settings-context";
 import { FirebaseClientProvider } from "@/firebase";
+import { AuthGate } from "@/components/auth-gate";
 
 export const metadata: Metadata = {
   title: 'Zenith Stay PMS',
@@ -24,7 +25,9 @@ export default function RootLayout({
       <body className="font-body antialiased min-h-screen bg-background">
         <FirebaseClientProvider>
           <SettingsProvider>
-            {children}
+            <AuthGate>
+              {children}
+            </AuthGate>
             <Toaster />
           </SettingsProvider>
         </FirebaseClientProvider>
