@@ -18,7 +18,8 @@ import {
   Lock,
   UserMinus,
   UserCog,
-  Power
+  Power,
+  Pencil
 } from "lucide-react";
 import { useState } from "react";
 import { 
@@ -67,6 +68,9 @@ export default function StaffManagementPage() {
   const db = useFirestore();
   const { toast } = useToast();
   const [isAddStaffOpen, setIsAddStaffOpen] = useState(false);
+  const [isEditStaffOpen, setIsEditStaffOpen] = useState(false);
+  const [editingStaff, setEditingStaff] = useState<any>(null);
+  
   const [newStaff, setNewStaff] = useState({
     firstName: "",
     lastName: "",
@@ -119,6 +123,26 @@ export default function StaffManagementPage() {
     toast({
       title: "Staff Added",
       description: `${newStaff.firstName} ${newStaff.lastName} has been added to the team.`,
+    });
+  };
+
+  const handleUpdateStaff = () => {
+    if (!db || !editingStaff) return;
+
+    updateDocumentNonBlocking(doc(db, "users", editingStaff.id), {
+      firstName: editingStaff.firstName,
+      lastName: editingStaff.lastName,
+      phone: editingStaff.phone,
+      role: editingStaff.role,
+      updatedAt: new Date().toISOString()
+    });
+
+    setIsEditStaffOpen(false);
+    setEditingStaff(null);
+    
+    toast({
+      title: "Staff Updated",
+      description: "Member permissions and details have been updated successfully.",
     });
   };
 
@@ -341,14 +365,20 @@ export default function StaffManagementPage() {
                               <DropdownMenuSeparator className="bg-muted" />
                               <DropdownMenuItem 
                                 className="text-xs cursor-pointer gap-2"
+                                onClick={() => {
+                                  setEditingStaff({...member});
+                                  setIsEditStaffOpen(true);
+                                }}
+                              >
+                                <UserCog className="w-3.5 h-3.5" />
+                                Edit Permissions
+                              </DropdownMenuItem>
+                              <DropdownMenuItem 
+                                className="text-xs cursor-pointer gap-2"
                                 onClick={() => handleToggleStatus(member.id, member.isActive)}
                               >
                                 <Power className="w-3.5 h-3.5" />
                                 {member.isActive ? 'Deactivate' : 'Activate'}
-                              </DropdownMenuItem>
-                              <DropdownMenuItem className="text-xs cursor-pointer gap-2">
-                                <UserCog className="w-3.5 h-3.5" />
-                                Edit Permissions
                               </DropdownMenuItem>
                               <DropdownMenuSeparator className="bg-muted" />
                               <DropdownMenuItem 
@@ -380,6 +410,75 @@ export default function StaffManagementPage() {
           </Card>
         </div>
       </main>
+
+      {/* Edit Staff Dialog */}
+      <Dialog open={isEditStaffOpen} onOpenChange={setIsEditStaffOpen}>
+        <DialogContent className="sm:max-w-[425px] bg-card border-muted text-card-foreground">
+          <DialogHeader>
+            <DialogTitle className="font-headline font-bold text-xl flex items-center gap-2">
+              <Pencil className="w-5 h-5 text-primary" /> Edit Staff Member
+            </DialogTitle>
+            <DialogDescription>
+              Update role and contact information for this team member.
+            </DialogDescription>
+          </DialogHeader>
+          {editingStaff && (
+            <div className="grid gap-4 py-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="edit-firstName" className="text-xs font-bold uppercase text-muted-foreground">First Name</Label>
+                  <Input 
+                    id="edit-firstName" 
+                    value={editingStaff.firstName} 
+                    onChange={(e) => setEditingStaff({...editingStaff, firstName: e.target.value})} 
+                    className="bg-muted/30 border-muted"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="edit-lastName" className="text-xs font-bold uppercase text-muted-foreground">Last Name</Label>
+                  <Input 
+                    id="edit-lastName" 
+                    value={editingStaff.lastName} 
+                    onChange={(e) => setEditingStaff({...editingStaff, lastName: e.target.value})} 
+                    className="bg-muted/30 border-muted"
+                  />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-phone" className="text-xs font-bold uppercase text-muted-foreground">Phone Number</Label>
+                <Input 
+                  id="edit-phone" 
+                  value={editingStaff.phone} 
+                  onChange={(e) => setEditingStaff({...editingStaff, phone: e.target.value})} 
+                  className="bg-muted/30 border-muted"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-role" className="text-xs font-bold uppercase text-muted-foreground">System Role (Permissions)</Label>
+                <Select value={editingStaff.role} onValueChange={(val) => setEditingStaff({...editingStaff, role: val})}>
+                  <SelectTrigger className="bg-muted/30 border-muted">
+                    <SelectValue placeholder="Select role" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-popover border-muted text-popover-foreground">
+                    <SelectItem value="admin">Administrator</SelectItem>
+                    <SelectItem value="manager">Hotel Manager</SelectItem>
+                    <SelectItem value="reception">Front Desk</SelectItem>
+                    <SelectItem value="housekeeping">Housekeeping</SelectItem>
+                    <SelectItem value="maintenance">Maintenance</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => {
+              setIsEditStaffOpen(false);
+              setEditingStaff(null);
+            }}>Cancel</Button>
+            <Button onClick={handleUpdateStaff} className="bg-primary px-6">Save Changes</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
