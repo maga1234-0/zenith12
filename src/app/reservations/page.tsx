@@ -10,7 +10,8 @@ import {
   Building2,
   MoreHorizontal,
   Calendar,
-  Settings
+  Settings,
+  Loader2
 } from "lucide-react";
 import {
   Table,
@@ -25,30 +26,108 @@ import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
 import { useSettings } from "@/context/settings-context";
 import Link from "next/link";
+import { 
+  useCollection, 
+  useFirestore, 
+  useMemoFirebase, 
+  addDocumentNonBlocking 
+} from "@/firebase";
+import { collection, serverTimestamp, query, orderBy } from "firebase/firestore";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogDescription,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useToast } from "@/hooks/use-toast";
 
-const reservations = [
-  { id: "RES-8821", guest: "Jean-Luc Picard", room: "101", roomType: "Suite", checkIn: "2024-05-24", checkOut: "2024-05-28", amount: 1000, status: "Confirmed" },
-  { id: "RES-9932", guest: "Sarah Connor", room: "203", roomType: "Standard", checkIn: "2024-05-25", checkOut: "2024-05-26", amount: 120, status: "In Progress" },
-  { id: "RES-1123", guest: "Ellen Ripley", room: "104", roomType: "Deluxe", checkIn: "2024-05-26", checkOut: "2024-06-02", amount: 1260, status: "Arrived" },
-  { id: "RES-4451", guest: "Marty McFly", room: "102", roomType: "Suite", checkIn: "2024-05-20", checkOut: "2024-05-21", amount: 250, status: "Completed" },
-  { id: "RES-7762", guest: "Leia Organa", room: "201", roomType: "Standard", checkIn: "2024-06-10", checkOut: "2024-06-15", amount: 600, status: "Confirmed" },
-];
+const HOTEL_ID = "zenith-01";
 
 export default function ReservationsPage() {
   const [mounted, setMounted] = useState(false);
   const { localeCode, currencySymbol } = useSettings();
+  const db = useFirestore();
+  const { toast } = useToast();
+
+  const [isNewBookingOpen, setIsNewBookingOpen] = useState(false);
+  const [newBooking, setNewBooking] = useState({
+    guestName: "",
+    roomNumber: "",
+    roomType: "Standard",
+    status: "Confirmed",
+    amount: "",
+    checkInDate: "",
+    checkOutDate: "",
+  });
+
+  const reservationsQuery = useMemoFirebase(() => {
+    if (!db) return null;
+    return query(
+      collection(db, "hotels", HOTEL_ID, "reservations"),
+      orderBy("createdAt", "desc")
+    );
+  }, [db]);
+
+  const { data: reservations, isLoading } = useCollection(reservationsQuery);
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
   const formatDate = (dateStr: string) => {
-    if (!mounted) return dateStr;
-    return new Date(dateStr).toLocaleDateString(localeCode, { day: '2-digit', month: 'short', year: 'numeric' });
+    if (!mounted || !dateStr) return dateStr;
+    try {
+      return new Date(dateStr).toLocaleDateString(localeCode, { day: '2-digit', month: 'short', year: 'numeric' });
+    } catch (e) {
+      return dateStr;
+    }
   };
 
   const formatCurrency = (amount: number) => {
     return `${currencySymbol}${amount.toLocaleString()}`;
+  };
+
+  const handleCreateBooking = () => {
+    if (!db || !newBooking.guestName || !newBooking.amount) return;
+
+    const resId = `RES-${Math.floor(1000 + Math.random() * 9000)}`;
+    const docData = {
+      ...newBooking,
+      id: resId,
+      hotelId: HOTEL_ID,
+      amount: parseFloat(newBooking.amount),
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+
+    addDocumentNonBlocking(collection(db, "hotels", HOTEL_ID, "reservations"), docData);
+    
+    setIsNewBookingOpen(false);
+    setNewBooking({
+      guestName: "",
+      roomNumber: "",
+      roomType: "Standard",
+      status: "Confirmed",
+      amount: "",
+      checkInDate: "",
+      checkOutDate: "",
+    });
+
+    toast({
+      title: "Booking Initiated",
+      description: `Reservation ${resId} for ${newBooking.guestName} is being processed.`,
+    });
   };
 
   return (
@@ -68,10 +147,99 @@ export default function ReservationsPage() {
                 <Settings className="w-4 h-4" /> Manage Units
               </Button>
             </Link>
-            <Button className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-full px-6 gap-2">
-              <Plus className="w-4 h-4" />
-              <span className="font-medium text-sm">New Booking</span>
-            </Button>
+
+            <Dialog open={isNewBookingOpen} onOpenChange={setIsNewBookingOpen}>
+              <DialogTrigger asChild>
+                <Button className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-full px-6 gap-2">
+                  <Plus className="w-4 h-4" />
+                  <span className="font-medium text-sm">New Booking</span>
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-[500px] bg-card border-muted">
+                <DialogHeader>
+                  <DialogTitle className="font-headline font-bold text-xl">Create New Reservation</DialogTitle>
+                  <DialogDescription>
+                    Enter guest information and booking details below.
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="grid gap-4 py-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="guestName" className="text-xs uppercase font-bold text-muted-foreground">Guest Name</Label>
+                      <Input 
+                        id="guestName" 
+                        placeholder="John Doe" 
+                        value={newBooking.guestName}
+                        onChange={(e) => setNewBooking({...newBooking, guestName: e.target.value})}
+                        className="bg-muted/30 border-muted"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="amount" className="text-xs uppercase font-bold text-muted-foreground">Total Amount ({currencySymbol})</Label>
+                      <Input 
+                        id="amount" 
+                        type="number" 
+                        placeholder="0.00" 
+                        value={newBooking.amount}
+                        onChange={(e) => setNewBooking({...newBooking, amount: e.target.value})}
+                        className="bg-muted/30 border-muted"
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="roomNumber" className="text-xs uppercase font-bold text-muted-foreground">Room Number</Label>
+                      <Input 
+                        id="roomNumber" 
+                        placeholder="101" 
+                        value={newBooking.roomNumber}
+                        onChange={(e) => setNewBooking({...newBooking, roomNumber: e.target.value})}
+                        className="bg-muted/30 border-muted"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="roomType" className="text-xs uppercase font-bold text-muted-foreground">Room Type</Label>
+                      <Select value={newBooking.roomType} onValueChange={(val) => setNewBooking({...newBooking, roomType: val})}>
+                        <SelectTrigger className="bg-muted/30 border-muted">
+                          <SelectValue placeholder="Select type" />
+                        </SelectTrigger>
+                        <SelectContent className="bg-popover border-muted">
+                          <SelectItem value="Standard">Standard</SelectItem>
+                          <SelectItem value="Deluxe">Deluxe</SelectItem>
+                          <SelectItem value="Suite">Suite</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="checkIn" className="text-xs uppercase font-bold text-muted-foreground">Check-in</Label>
+                      <Input 
+                        id="checkIn" 
+                        type="date" 
+                        value={newBooking.checkInDate}
+                        onChange={(e) => setNewBooking({...newBooking, checkInDate: e.target.value})}
+                        className="bg-muted/30 border-muted"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="checkOut" className="text-xs uppercase font-bold text-muted-foreground">Check-out</Label>
+                      <Input 
+                        id="checkOut" 
+                        type="date" 
+                        value={newBooking.checkOutDate}
+                        onChange={(e) => setNewBooking({...newBooking, checkOutDate: e.target.value})}
+                        className="bg-muted/30 border-muted"
+                      />
+                    </div>
+                  </div>
+                </div>
+                <DialogFooter>
+                  <Button variant="ghost" onClick={() => setIsNewBookingOpen(false)}>Cancel</Button>
+                  <Button className="bg-primary px-8" onClick={handleCreateBooking}>Confirm Booking</Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
           </div>
         </header>
 
@@ -103,50 +271,69 @@ export default function ReservationsPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {reservations.map((res) => (
-                    <TableRow key={res.id} className="border-muted hover:bg-muted/10 transition-colors group">
-                      <TableCell className="py-5 pl-8">
-                        <div className="flex flex-col gap-0.5">
-                          <span className="font-bold text-sm text-foreground">{res.guest}</span>
-                          <span className="text-[10px] text-muted-foreground font-mono">{res.id}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="py-5">
-                        <div className="flex flex-col gap-0.5">
-                          <span className="font-bold text-sm text-foreground">Room {res.room}</span>
-                          <span className="text-[10px] text-muted-foreground uppercase tracking-tight">{res.roomType}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="py-5">
-                        <div className="flex flex-col gap-0.5">
-                          <span className="text-xs text-foreground font-medium">{formatDate(res.checkIn)}</span>
-                          <span className="text-[10px] text-muted-foreground">to {formatDate(res.checkOut)}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="py-5">
-                        <span className="font-bold text-sm text-foreground">{formatCurrency(res.amount)}</span>
-                      </TableCell>
-                      <TableCell className="py-5">
-                        <Badge 
-                          variant="outline" 
-                          className={cn(
-                            "rounded-md px-2.5 py-0.5 border-none text-[9px] font-black uppercase tracking-widest",
-                            res.status === 'Confirmed' && "bg-primary/20 text-primary",
-                            res.status === 'In Progress' && "bg-accent/20 text-accent",
-                            res.status === 'Arrived' && "bg-chart-2/20 text-chart-2",
-                            res.status === 'Completed' && "bg-muted text-muted-foreground",
-                          )}
-                        >
-                          {res.status}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="py-5 pr-8 text-right">
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground group-hover:text-primary transition-colors">
-                          <MoreHorizontal className="w-4 h-4" />
-                        </Button>
+                  {isLoading ? (
+                    <TableRow>
+                      <TableCell colSpan={6} className="h-48 text-center">
+                        <Loader2 className="w-8 h-8 animate-spin mx-auto text-primary opacity-50" />
+                        <p className="text-xs text-muted-foreground mt-4 font-headline uppercase tracking-widest">Accessing records...</p>
                       </TableCell>
                     </TableRow>
-                  ))}
+                  ) : reservations && reservations.length > 0 ? (
+                    reservations.map((res: any) => (
+                      <TableRow key={res.id} className="border-muted hover:bg-muted/10 transition-colors group">
+                        <TableCell className="py-5 pl-8">
+                          <div className="flex flex-col gap-0.5">
+                            <span className="font-bold text-sm text-foreground">{res.guestName}</span>
+                            <span className="text-[10px] text-muted-foreground font-mono">{res.id}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="py-5">
+                          <div className="flex flex-col gap-0.5">
+                            <span className="font-bold text-sm text-foreground">Room {res.roomNumber || 'N/A'}</span>
+                            <span className="text-[10px] text-muted-foreground uppercase tracking-tight">{res.roomType}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="py-5">
+                          <div className="flex flex-col gap-0.5">
+                            <span className="text-xs text-foreground font-medium">{formatDate(res.checkInDate)}</span>
+                            <span className="text-[10px] text-muted-foreground">to {formatDate(res.checkOutDate)}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="py-5">
+                          <span className="font-bold text-sm text-foreground">{formatCurrency(res.amount)}</span>
+                        </TableCell>
+                        <TableCell className="py-5">
+                          <Badge 
+                            variant="outline" 
+                            className={cn(
+                              "rounded-md px-2.5 py-0.5 border-none text-[9px] font-black uppercase tracking-widest",
+                              res.status === 'Confirmed' && "bg-primary/20 text-primary",
+                              res.status === 'In Progress' && "bg-accent/20 text-accent",
+                              res.status === 'Arrived' && "bg-chart-2/20 text-chart-2",
+                              res.status === 'Completed' && "bg-muted text-muted-foreground",
+                            )}
+                          >
+                            {res.status}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="py-5 pr-8 text-right">
+                          <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground group-hover:text-primary transition-colors">
+                            <MoreHorizontal className="w-4 h-4" />
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  ) : (
+                    <TableRow>
+                      <TableCell colSpan={6} className="h-48 text-center text-muted-foreground">
+                        <div className="flex flex-col items-center gap-2 opacity-50">
+                          <Calendar className="w-10 h-10" />
+                          <p className="text-sm font-medium">No reservations found</p>
+                          <p className="text-[10px] uppercase tracking-widest">Create your first booking to begin</p>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  )}
                 </TableBody>
               </Table>
             </CardContent>
