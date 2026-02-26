@@ -1,9 +1,8 @@
-
 "use client";
 
 import { Sidebar } from "@/components/layout/sidebar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ShieldCheck, Lock, UserX, Activity, Eye, RefreshCw, Loader2, UserShield } from "lucide-react";
+import { ShieldCheck, Lock, UserX, Activity, Eye, RefreshCw, Loader2, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from "@/firebase";
@@ -92,7 +91,7 @@ export default function SecurityPage() {
             <Card className="bg-destructive/5 border-destructive/20 rounded-2xl">
               <CardContent className="pt-6 flex items-center gap-4">
                 <div className="p-3 bg-destructive/20 rounded-xl text-destructive">
-                  <UserShield className="w-6 h-6" />
+                  <ShieldAlert className="w-6 h-6" />
                 </div>
                 <div>
                   <p className="text-[10px] uppercase font-bold tracking-widest text-destructive">Points de Vigilance</p>
