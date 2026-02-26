@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -30,18 +29,39 @@ export default function LoginPage() {
     }
     
     setIsLoading(true);
-    initiateEmailSignIn(auth, email, password);
-    
-    setTimeout(() => {
-      if (isLoading) setIsLoading(false);
-    }, 3000);
+    initiateEmailSignIn(auth, email, password, {
+      onError: (error) => {
+        setIsLoading(false);
+        let message = "Identifiants invalides ou compte inexistant.";
+        if (error.code === 'auth/invalid-credential') {
+          message = "L'email ou le mot de passe est incorrect.";
+        } else if (error.code === 'auth/user-not-found') {
+          message = "Aucun compte trouvé avec cet email.";
+        }
+        
+        toast({
+          variant: "destructive",
+          title: "Échec de connexion",
+          description: message,
+        });
+      }
+    });
   };
 
   const handleSuperAdminDemo = () => {
     setIsLoading(true);
-    // Activer le flag Super Admin pour l'AuthGate
     localStorage.setItem('zenith_super_admin_demo', 'true');
-    initiateAnonymousSignIn(auth);
+    initiateAnonymousSignIn(auth, {
+      onError: (error) => {
+        setIsLoading(false);
+        localStorage.removeItem('zenith_super_admin_demo');
+        toast({
+          variant: "destructive",
+          title: "Erreur de configuration",
+          description: "La connexion anonyme n'est pas activée sur ce projet.",
+        });
+      }
+    });
   };
 
   return (
