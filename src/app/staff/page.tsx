@@ -242,20 +242,43 @@ export default function StaffManagementPage() {
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="w-52 bg-card border-muted shadow-2xl">
                             <DropdownMenuLabel className="text-[10px] uppercase font-bold tracking-widest opacity-50">Détails</DropdownMenuLabel>
-                            <DropdownMenuItem onSelect={() => { setEditingStaff({...member}); setIsEditStaffOpen(true); }} className="text-xs cursor-pointer gap-2">
+                            
+                            {/* Correction : e.preventDefault() + setTimeout pour éviter le blocage du focus */}
+                            <DropdownMenuItem 
+                              onSelect={(e) => {
+                                e.preventDefault();
+                                setEditingStaff({...member});
+                                setTimeout(() => setIsEditStaffOpen(true), 10);
+                              }} 
+                              className="text-xs cursor-pointer gap-2"
+                            >
                               <Eye className="w-3.5 h-3.5" /> Voir profil
                             </DropdownMenuItem>
+                            
                             {canManageStaff && (
                               <>
                                 <DropdownMenuSeparator />
-                                <DropdownMenuItem onSelect={() => { setEditingStaff({...member}); setIsEditStaffOpen(true); }} className="text-xs cursor-pointer gap-2">
+                                <DropdownMenuItem 
+                                  onSelect={(e) => {
+                                    e.preventDefault();
+                                    setEditingStaff({...member});
+                                    setTimeout(() => setIsEditStaffOpen(true), 10);
+                                  }} 
+                                  className="text-xs cursor-pointer gap-2"
+                                >
                                   <Pencil className="w-3.5 h-3.5" /> Éditer
                                 </DropdownMenuItem>
-                                <DropdownMenuItem onSelect={() => updateDocumentNonBlocking(doc(db, "users", member.id), { isActive: !member.isActive })} className="text-xs cursor-pointer gap-2">
+                                <DropdownMenuItem 
+                                  onSelect={() => updateDocumentNonBlocking(doc(db, "users", member.id), { isActive: !member.isActive })} 
+                                  className="text-xs cursor-pointer gap-2"
+                                >
                                   <Power className="w-3.5 h-3.5" /> {member.isActive ? 'Désactiver' : 'Activer'}
                                 </DropdownMenuItem>
                                 <DropdownMenuSeparator />
-                                <DropdownMenuItem onSelect={() => handleDeleteStaff(member)} className="text-xs cursor-pointer text-destructive gap-2">
+                                <DropdownMenuItem 
+                                  onSelect={() => handleDeleteStaff(member)} 
+                                  className="text-xs cursor-pointer text-destructive gap-2"
+                                >
                                   <UserMinus className="w-3.5 h-3.5" /> Supprimer
                                 </DropdownMenuItem>
                               </>
@@ -272,6 +295,7 @@ export default function StaffManagementPage() {
         </div>
       </main>
 
+      {/* Les Dialogs restent les mêmes, ils sont juste déclenchés avec un léger délai */}
       <Dialog open={isAddStaffOpen} onOpenChange={setIsAddStaffOpen}>
         <DialogContent className="sm:max-w-[450px] bg-card border-muted text-card-foreground">
           <DialogHeader>
