@@ -6,16 +6,20 @@ import { StatsGrid } from "@/components/dashboard/stats-grid";
 import { RecentActivity } from "@/components/dashboard/recent-activity";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Search, Bell, UserCircle, Info, AlertTriangle, ShieldAlert, Loader2, TrendingUp, FileText } from "lucide-react";
+import { Search, Bell, UserCircle, Info, AlertTriangle, ShieldAlert, Loader2, TrendingUp, FileText, LogOut, Settings } from "lucide-react";
 import { Area, AreaChart, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useState, useMemo, useEffect } from "react";
 import { cn } from "@/lib/utils";
-import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from "@/firebase";
+import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc, useAuth } from "@/firebase";
 import { collection, query, collectionGroup, doc } from "firebase/firestore";
 import { useSettings } from "@/context/settings-context";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
+import { signOut } from "firebase/auth";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 const HOTEL_ID = "zenith-01";
 
@@ -43,6 +47,8 @@ const mockAlerts = [
 export default function Dashboard() {
   const { user } = useUser();
   const db = useFirestore();
+  const auth = useAuth();
+  const router = useRouter();
   const { toast } = useToast();
   const { currencySymbol, settings } = useSettings();
   const [alerts, setAlerts] = useState(mockAlerts);
@@ -100,6 +106,11 @@ export default function Dashboard() {
     setTimeout(() => {
       window.print();
     }, 1000);
+  };
+
+  const handleLogout = async () => {
+    await signOut(auth);
+    router.push('/login');
   };
 
   const filteredReservations = useMemo(() => {
@@ -163,7 +174,7 @@ export default function Dashboard() {
       <main className="flex-1 flex flex-col overflow-hidden">
         <header className="h-16 border-b bg-card/30 backdrop-blur-md px-8 flex items-center justify-between sticky top-0 z-40 print:hidden">
           <div className="flex items-center gap-4 w-1/3">
-            <div className="relative w-full max-w-sm">
+            <div className="relative w-full max-sm:hidden max-w-sm">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <input 
                 placeholder="Recherche globale..." 
@@ -219,13 +230,31 @@ export default function Dashboard() {
             </Popover>
 
             <div className="h-8 w-[1px] bg-muted mx-2" />
-            <div className="flex items-center gap-3">
-              <div className="text-right">
-                <p className="text-xs font-semibold">{profile?.firstName || 'Directeur'}</p>
-                <p className="text-[10px] text-muted-foreground uppercase">{profile?.role?.replace('_', ' ') || 'Admin'}</p>
-              </div>
-              <UserCircle className="w-8 h-8 text-muted-foreground" />
-            </div>
+            
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button className="flex items-center gap-3 hover:bg-muted/30 px-3 py-1.5 rounded-xl transition-all">
+                  <div className="text-right max-sm:hidden">
+                    <p className="text-xs font-semibold">{profile?.firstName || 'Directeur'}</p>
+                    <p className="text-[10px] text-muted-foreground uppercase">{profile?.role?.replace('_', ' ') || 'Admin'}</p>
+                  </div>
+                  <UserCircle className="w-8 h-8 text-muted-foreground" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56 bg-card border-muted shadow-2xl">
+                <DropdownMenuLabel className="font-headline font-bold">Mon Compte</DropdownMenuLabel>
+                <DropdownMenuSeparator className="bg-muted" />
+                <DropdownMenuItem asChild>
+                  <Link href="/settings" className="cursor-pointer gap-2">
+                    <Settings className="w-4 h-4" /> Paramètres
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator className="bg-muted" />
+                <DropdownMenuItem onClick={handleLogout} className="cursor-pointer text-destructive focus:text-destructive gap-2">
+                  <LogOut className="w-4 h-4" /> Déconnexion
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </header>
 

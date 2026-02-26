@@ -2,7 +2,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { useSettings } from "@/context/settings-context";
 import { 
@@ -20,14 +20,16 @@ import {
   UserCheck,
   Menu,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  LogOut
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { useUser, useDoc, useMemoFirebase, useFirestore } from "@/firebase";
+import { useUser, useDoc, useMemoFirebase, useFirestore, useAuth } from "@/firebase";
 import { doc } from "firebase/firestore";
+import { signOut } from "firebase/auth";
 
 const navItems = [
   { icon: LayoutDashboard, label: "Tableau de bord", href: "/", roles: ['super_admin', 'admin_hotel', 'manager', 'reception', 'staff', 'auditor'] },
@@ -45,9 +47,11 @@ const navItems = [
 
 export function Sidebar() {
   const pathname = usePathname();
+  const router = useRouter();
   const { settings } = useSettings();
   const { user } = useUser();
   const db = useFirestore();
+  const auth = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -68,6 +72,11 @@ export function Sidebar() {
     const nextState = !isCollapsed;
     setIsCollapsed(nextState);
     localStorage.setItem("sidebar_collapsed", JSON.stringify(nextState));
+  };
+
+  const handleLogout = async () => {
+    await signOut(auth);
+    router.push('/login');
   };
 
   if (!mounted) return null;
@@ -155,6 +164,7 @@ export function Sidebar() {
             {!isCollapsed && <span className="text-xs uppercase font-bold tracking-widest">Réduire le menu</span>}
           </Button>
         )}
+        
         <Link
           href="/settings"
           onClick={() => setIsOpen(false)}
@@ -166,6 +176,17 @@ export function Sidebar() {
           <Settings className="w-5 h-5" />
           {(!isCollapsed || mobile) && <span className="text-sm font-medium">Paramètres</span>}
         </Link>
+
+        <button
+          onClick={handleLogout}
+          className={cn(
+            "flex items-center gap-3 px-7 py-5 w-full text-destructive hover:bg-destructive/5 transition-all border-t border-muted/30",
+            !mobile && isCollapsed && "justify-center px-4"
+          )}
+        >
+          <LogOut className="w-5 h-5" />
+          {(!isCollapsed || mobile) && <span className="text-sm font-medium">Déconnexion</span>}
+        </button>
       </div>
     </div>
   );
