@@ -5,15 +5,21 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { LogIn, LogOut, CalendarCheck, Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useMemo } from "react";
+import { useMemo, useState, useEffect } from "react";
 
 interface RecentActivityProps {
   reservations: any[];
 }
 
 export function RecentActivity({ reservations }: RecentActivityProps) {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   const activities = useMemo(() => {
-    if (!reservations) return [];
+    if (!reservations || !mounted) return [];
     
     return [...reservations]
       .sort((a, b) => {
@@ -50,7 +56,7 @@ export function RecentActivity({ reservations }: RecentActivityProps) {
           icon,
         };
       });
-  }, [reservations]);
+  }, [reservations, mounted]);
 
   return (
     <Card className="col-span-1 bg-card/30 border-muted print:border-none print:bg-white print:shadow-none">
@@ -61,7 +67,11 @@ export function RecentActivity({ reservations }: RecentActivityProps) {
       </CardHeader>
       <CardContent className="print:px-0 print:pt-6">
         <div className="space-y-6">
-          {activities.length > 0 ? (
+          {!mounted ? (
+             <div className="text-center py-10">
+               <p className="text-sm text-muted-foreground">Chargement des activités...</p>
+             </div>
+          ) : activities.length > 0 ? (
             activities.map((item) => (
               <div key={item.id} className="flex gap-4 items-start relative pb-6 border-l-2 border-muted ml-3 last:pb-0 last:border-0 print:border-slate-200">
                 <div className={cn(

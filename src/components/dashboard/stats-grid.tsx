@@ -3,7 +3,7 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Bed, TrendingUp, DollarSign, Banknote } from "lucide-react";
-import { useMemo } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { useSettings } from "@/context/settings-context";
 
 interface StatsGridProps {
@@ -13,14 +13,20 @@ interface StatsGridProps {
 
 export function StatsGrid({ rooms, reservations }: StatsGridProps) {
   const { currencySymbol } = useSettings();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
   
   const calculations = useMemo(() => {
+    if (!mounted) return [];
+
     const totalRooms = rooms.length || 1;
     const occupiedRooms = rooms.filter(r => r.status === 'occupied').length;
     const occupancyRate = (occupiedRooms / totalRooms) * 100;
     
     const totalRevenue = reservations.reduce((acc, res) => acc + (Number(res.amount) || 0), 0);
-    // Le bénéfice net correspond au montant total des réservations terminées (payées)
     const netProfit = reservations
       .filter(r => r.status === 'Terminé')
       .reduce((acc, res) => acc + (Number(res.amount) || 0), 0);
@@ -58,7 +64,19 @@ export function StatsGrid({ rooms, reservations }: StatsGridProps) {
         color: "text-chart-3",
       },
     ];
-  }, [rooms, reservations, currencySymbol]);
+  }, [rooms, reservations, currencySymbol, mounted]);
+
+  if (!mounted) {
+    return (
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        {[1, 2, 3, 4].map((i) => (
+          <Card key={i} className="bg-card/50 backdrop-blur-sm border-muted h-24 animate-pulse">
+            <CardContent className="h-full bg-muted/20" />
+          </Card>
+        ))}
+      </div>
+    );
+  }
 
   return (
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">

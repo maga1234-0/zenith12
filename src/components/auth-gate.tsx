@@ -17,6 +17,11 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [isProvisioning, setIsProvisioning] = useState(false);
   const [showTimeoutMessage, setShowTimeoutMessage] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const userDocRef = useMemoFirebase(() => {
     if (!db || !user) return null;
@@ -39,7 +44,6 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     if (user && !isProfileLoading && !profile && db && !isProvisioning) {
       setIsProvisioning(true);
       
-      // Détermination du rôle : super_admin si l'email contient "super" ou pour les tests
       const isSuper = user.email?.toLowerCase().includes('super') || user.email === 'admin@zenith-stay.com';
       
       const userProfile = {
@@ -90,7 +94,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
 
   const showLoading = isUserLoading || (user && (isProfileLoading || (!profile && isProvisioning) || !profile));
 
-  if (showLoading) {
+  if (!mounted || showLoading) {
     return (
       <div className="flex h-screen w-full flex-col items-center justify-center bg-background text-foreground p-6">
         <div className="text-center space-y-8 max-w-sm">
@@ -102,11 +106,11 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
           <div className="space-y-3">
             <h2 className="text-lg font-headline font-bold uppercase tracking-[0.4em] text-foreground">Zenith Stay</h2>
             <p className="text-[10px] uppercase tracking-widest text-muted-foreground animate-pulse">
-              {isProvisioning ? 'Initialisation des accès...' : 'Vérification des habilitations...'}
+              {!mounted ? 'Chargement sécurisé...' : (isProvisioning ? 'Initialisation des accès...' : 'Vérification des habilitations...')}
             </p>
           </div>
 
-          {showTimeoutMessage && (
+          {showTimeoutMessage && mounted && (
             <div className="pt-8 space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-1000">
               <div className="flex items-center gap-2 justify-center text-accent text-xs">
                 <AlertCircle className="w-4 h-4" />

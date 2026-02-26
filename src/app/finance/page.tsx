@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Sidebar } from "@/components/layout/sidebar";
@@ -9,7 +10,7 @@ import { useSettings } from "@/context/settings-context";
 import { cn } from "@/lib/utils";
 import { useCollection, useFirestore, useMemoFirebase, useUser } from "@/firebase";
 import { collection, query, orderBy } from "firebase/firestore";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import {
   Dialog,
@@ -31,6 +32,11 @@ export default function FinancePage() {
 
   const [selectedInvoice, setSelectedInvoice] = useState<any>(null);
   const [isInvoiceOpen, setIsInvoiceOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const resQuery = useMemoFirebase(() => {
     if (!db || !user) return null;
@@ -55,12 +61,14 @@ export default function FinancePage() {
   }, [reservations]);
 
   const formatCurrency = (amount: number | undefined | null) => {
+    if (!mounted) return "...";
     const value = amount ?? 0;
     return `${currencySymbol}${value.toLocaleString()}`;
   };
 
   const formatDate = (dateStr: any) => {
     if (!dateStr) return "N/A";
+    if (!mounted) return "...";
     try {
       const date = dateStr.toDate ? dateStr.toDate() : new Date(dateStr);
       return date.toLocaleDateString(localeCode, { day: '2-digit', month: 'long', year: 'numeric' });
