@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Sidebar } from "@/components/layout/sidebar";
@@ -22,7 +23,7 @@ import {
   Pencil,
   RefreshCw
 } from "lucide-react";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { 
   useCollection, 
   useFirestore, 
@@ -72,6 +73,7 @@ export default function StaffManagementPage() {
   const [isEditStaffOpen, setIsEditStaffOpen] = useState(false);
   const [editingStaff, setEditingStaff] = useState<any>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  const [isMounted, setIsMounted] = useState(false);
   
   const [newStaff, setNewStaff] = useState({
     firstName: "",
@@ -81,6 +83,10 @@ export default function StaffManagementPage() {
     password: "",
     role: "reception",
   });
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   // Get current user profile for hotel context
   const userDocRef = useMemoFirebase(() => {
@@ -104,7 +110,7 @@ export default function StaffManagementPage() {
   const filteredStaff = useMemo(() => {
     if (!staff) return [];
     return staff.filter(member => 
-      `${member.firstName} ${member.lastName} ${member.email} ${member.role}`
+      `${member.firstName || ""} ${member.lastName || ""} ${member.email || ""} ${member.role || ""}`
         .toLowerCase()
         .includes(searchQuery.toLowerCase())
     );
@@ -115,7 +121,7 @@ export default function StaffManagementPage() {
       toast({
         variant: "destructive",
         title: "Information Required",
-        description: "Full Name, Email, Phone, and Password are mandatory.",
+        description: "Full Name, Email, Phone, and Password are mandatory for all team members.",
       });
       return;
     }
@@ -142,18 +148,18 @@ export default function StaffManagementPage() {
     
     toast({
       title: "Staff Invited",
-      description: `${newStaff.firstName} has been added to the system.`,
+      description: `${newStaff.firstName} has been added to the property roster.`,
     });
   };
 
   const handleUpdateStaff = () => {
     if (!db || !editingStaff) return;
 
-    if (!editingStaff.phone || !editingStaff.firstName) {
+    if (!editingStaff.phone || !editingStaff.firstName || !editingStaff.password) {
       toast({
         variant: "destructive",
         title: "Validation Error",
-        description: "Name and Phone Number cannot be empty.",
+        description: "Full Name, Phone, and Password cannot be empty.",
       });
       return;
     }
@@ -162,6 +168,7 @@ export default function StaffManagementPage() {
       firstName: editingStaff.firstName,
       lastName: editingStaff.lastName || "",
       phone: editingStaff.phone,
+      password: editingStaff.password,
       role: editingStaff.role,
       updatedAt: new Date().toISOString()
     });
@@ -171,7 +178,7 @@ export default function StaffManagementPage() {
     
     toast({
       title: "Update Successful",
-      description: "Staff profile has been updated.",
+      description: "Staff profile and permissions have been updated.",
     });
   };
 
@@ -192,7 +199,7 @@ export default function StaffManagementPage() {
     deleteDocumentNonBlocking(doc(db, "users", memberId));
     toast({
       title: "Staff Removed",
-      description: `${name} is no longer part of the roster.`,
+      description: `${name} is no longer part of the system.`,
     });
   };
 
@@ -204,8 +211,10 @@ export default function StaffManagementPage() {
     }
   };
 
+  if (!isMounted) return null;
+
   return (
-    <div className="flex min-h-screen bg-background">
+    <div className="flex min-h-screen bg-background text-foreground">
       <Sidebar />
       <main className="flex-1 flex flex-col overflow-hidden">
         <header className="h-16 border-b bg-card/30 backdrop-blur-md px-8 flex items-center justify-between sticky top-0 z-40">
@@ -281,7 +290,7 @@ export default function StaffManagementPage() {
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">System Permissions</Label>
+                  <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">System Role</Label>
                   <Select value={newStaff.role} onValueChange={(val) => setNewStaff({...newStaff, role: val})}>
                     <SelectTrigger className="bg-muted/30 border-muted h-9">
                       <SelectValue />
@@ -454,13 +463,28 @@ export default function StaffManagementPage() {
                   />
                 </div>
               </div>
-              <div className="space-y-2">
-                <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">Phone Number</Label>
-                <Input 
-                  value={editingStaff.phone || ""} 
-                  onChange={(e) => setEditingStaff({...editingStaff, phone: e.target.value})} 
-                  className="bg-muted/30 border-muted h-9"
-                />
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70 flex items-center gap-1">
+                    <Phone className="w-3 h-3" /> Phone
+                  </Label>
+                  <Input 
+                    value={editingStaff.phone || ""} 
+                    onChange={(e) => setEditingStaff({...editingStaff, phone: e.target.value})} 
+                    className="bg-muted/30 border-muted h-9"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70 flex items-center gap-1">
+                    <Lock className="w-3 h-3" /> Password
+                  </Label>
+                  <Input 
+                    type="password" 
+                    value={editingStaff.password || ""} 
+                    onChange={(e) => setEditingStaff({...editingStaff, password: e.target.value})} 
+                    className="bg-muted/30 border-muted h-9"
+                  />
+                </div>
               </div>
               <div className="space-y-2">
                 <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">System Role</Label>

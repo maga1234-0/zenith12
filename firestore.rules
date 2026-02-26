@@ -1,3 +1,4 @@
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -13,44 +14,33 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // BREAKS RECURSION: This function should only be used for OTHER documents,
-    // never for a user's own document check.
-    function getRequesterData() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
-    }
-
-    // General hotel access check
-    function hasHotelAccess(hotelId) {
-      return isSignedIn() && getRequesterData().hotelId == hotelId;
-    }
-
     // --- Hotel Subcollections ---
     match /hotels/{hotelId} {
-      allow read, write: if hasHotelAccess(hotelId);
+      // Use direct lookup for the requester's hotelId to avoid recursive function calls
+      allow read, write: if isSignedIn() && 
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.hotelId == hotelId;
 
       match /{allSubcollections=**} {
-        allow read, write: if hasHotelAccess(hotelId);
+        allow read, write: if isSignedIn() && 
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.hotelId == hotelId;
       }
     }
 
     // --- Users Collection ---
     match /users/{userId} {
-      // 1. Own profile access - CRITICAL: break recursion by not calling getRequesterData()
-      allow get, create, update, delete: if isSignedIn() && request.auth.uid == userId;
+      // 1. Own profile access - Always allowed for the user themselves
+      allow get, create, update: if isSignedIn() && request.auth.uid == userId;
 
       // 2. Staff management and listing
-      // Enforce that the query MUST filter by hotelId (Queries Are Not Filters)
+      // 'list' requires that the query filters by a hotelId matching the requester's hotelId
       allow list: if isSignedIn() && 
-                    resource.data.hotelId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.hotelId;
+        resource.data.hotelId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.hotelId;
 
-      // Accessing other profiles in the same hotel
-      allow get: if isSignedIn() && 
-                    get(/databases/$(database)/documents/users/$(request.auth.uid)).hotelId == resource.data.hotelId;
-
-      // Admins can manage other staff in the same hotel
-      allow update, delete: if isSignedIn() && 
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).role == 'admin' && 
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).hotelId == resource.data.hotelId;
+      // Accessing or managing other profiles in the same hotel
+      // Requires being an admin in the same hotel
+      allow get, update, delete: if isSignedIn() && 
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.hotelId == resource.data.hotelId &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
     
     // Allow metadata for alerts
