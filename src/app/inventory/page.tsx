@@ -12,7 +12,8 @@ import {
   Settings2,
   Plus,
   Loader2,
-  CalendarCheck
+  CalendarCheck,
+  User
 } from "lucide-react";
 import { useState, useMemo } from "react";
 import {
@@ -49,10 +50,17 @@ import { collection, query, doc, serverTimestamp } from "firebase/firestore";
 const HOTEL_ID = "zenith-01";
 
 const roomStatusStyles = {
-  available: "bg-primary/10 text-primary border-primary/30",
-  occupied: "bg-accent/10 text-accent border-accent/30",
-  dirty: "bg-destructive/10 text-destructive border-destructive/30",
+  available: "bg-primary/5 text-primary border-primary/20",
+  occupied: "bg-accent/5 text-accent border-accent/20",
+  dirty: "bg-destructive/5 text-destructive border-destructive/20",
   maintenance: "bg-muted/30 text-muted-foreground border-border",
+};
+
+const roomStatusLabels = {
+  available: "Disponible",
+  occupied: "Occupée",
+  dirty: "À nettoyer",
+  maintenance: "Maintenance",
 };
 
 type RoomStatus = 'available' | 'occupied' | 'dirty' | 'maintenance';
@@ -143,7 +151,7 @@ export default function InventoryPage() {
       roomId: bookingRoom.id,
       roomNumber: bookingRoom.num,
       roomType: bookingRoom.type,
-      status: "Arrivé",
+      status: "Confirmé",
       amount: bookingRoom.price,
       checkInDate: new Date().toISOString().split('T')[0],
       checkOutDate: new Date(Date.now() + 86400000).toISOString().split('T')[0],
@@ -202,11 +210,11 @@ export default function InventoryPage() {
         </header>
 
         <div className="flex-1 p-8 space-y-8 overflow-y-auto no-scrollbar">
-          <div className="flex flex-wrap gap-4 p-4 bg-card/50 border border-muted rounded-xl justify-center shadow-sm">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest"><div className="w-2.5 h-2.5 rounded-full bg-primary" /> Disponible</div>
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest"><div className="w-2.5 h-2.5 rounded-full bg-accent" /> Occupée</div>
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest"><div className="w-2.5 h-2.5 rounded-full bg-destructive" /> Sale</div>
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest"><div className="w-2.5 h-2.5 rounded-full bg-muted" /> Maintenance</div>
+          <div className="flex flex-wrap gap-6 p-6 bg-card/30 border border-muted rounded-2xl justify-center shadow-inner">
+            <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest"><div className="w-3 h-3 rounded-full bg-primary" /> Disponible</div>
+            <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest"><div className="w-3 h-3 rounded-full bg-accent" /> Occupée</div>
+            <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest"><div className="w-3 h-3 rounded-full bg-destructive" /> À nettoyer</div>
+            <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest"><div className="w-3 h-3 rounded-full bg-muted" /> Maintenance</div>
           </div>
 
           {isLoading ? (
@@ -215,45 +223,68 @@ export default function InventoryPage() {
               <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Scan de l'inventaire en cours...</p>
             </div>
           ) : floors.map(floor => (
-            <section key={floor} className="space-y-4">
+            <section key={floor} className="space-y-6">
               <div className="flex items-center gap-4">
-                <h2 className="text-sm font-headline font-bold uppercase tracking-[0.3em] text-muted-foreground">Étage {floor}</h2>
-                <div className="h-[1px] flex-1 bg-muted" />
+                <h2 className="text-xs font-headline font-bold uppercase tracking-[0.4em] text-muted-foreground/50">Étage {floor}</h2>
+                <div className="h-[1px] flex-1 bg-muted/50" />
               </div>
-              <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
                 {filteredRooms.filter(r => r.floor === floor).map(room => (
                   <Card 
                     key={room.id} 
                     onClick={() => handleEditClick(room)}
                     className={cn(
-                      "transition-all cursor-pointer hover:shadow-xl border-2 relative group rounded-2xl",
+                      "transition-all cursor-pointer hover:shadow-2xl border-2 relative group rounded-3xl overflow-hidden",
                       roomStatusStyles[room.status] || "border-muted"
                     )}
                   >
-                    <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <Settings2 className="w-3.5 h-3.5 text-muted-foreground" />
+                    <div className="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity z-10">
+                      <Settings2 className="w-4 h-4 text-muted-foreground" />
                     </div>
-                    <CardContent className="p-4 space-y-3">
+                    
+                    <CardContent className="p-6 space-y-4">
                       <div className="flex justify-between items-start">
-                        <span className="text-2xl font-headline font-bold">{room.num}</span>
-                        {room.status === 'dirty' && <Droplets className="w-4 h-4 text-destructive animate-pulse" />}
-                        {room.status === 'maintenance' && <Wrench className="w-4 h-4 text-muted-foreground" />}
-                        {room.status === 'available' && <CheckCircle2 className="w-4 h-4 text-primary" />}
+                        <div className="flex flex-col">
+                          <span className="text-3xl font-headline font-bold leading-none tracking-tighter">{room.num}</span>
+                          <span className="text-[9px] uppercase font-black tracking-widest opacity-40 mt-1">{room.type}</span>
+                        </div>
+                        <div className={cn(
+                          "p-2 rounded-xl",
+                          room.status === 'available' ? "bg-primary/20 text-primary" : 
+                          room.status === 'occupied' ? "bg-accent/20 text-accent" : 
+                          room.status === 'dirty' ? "bg-destructive/20 text-destructive" : "bg-muted text-muted-foreground"
+                        )}>
+                          {room.status === 'dirty' && <Droplets className="w-5 h-5 animate-bounce" />}
+                          {room.status === 'maintenance' && <Wrench className="w-5 h-5" />}
+                          {room.status === 'available' && <CheckCircle2 className="w-5 h-5" />}
+                          {room.status === 'occupied' && <User className="w-5 h-5" />}
+                        </div>
                       </div>
-                      <div className="space-y-0.5">
-                        <p className="text-[9px] uppercase font-black tracking-widest opacity-70">{room.type}</p>
-                        <div className="flex items-center gap-1 text-xs font-bold mt-1">
-                          <span className="opacity-60">{currencySymbol}</span>
-                          <span>{room.price}</span>
+
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <span className={cn(
+                            "w-2 h-2 rounded-full",
+                            room.status === 'available' ? "bg-primary" : 
+                            room.status === 'occupied' ? "bg-accent" : 
+                            room.status === 'dirty' ? "bg-destructive" : "bg-muted"
+                          )} />
+                          <span className="text-[10px] font-bold uppercase tracking-widest">
+                            {roomStatusLabels[room.status]}
+                          </span>
+                        </div>
+                        <div className="flex items-baseline gap-1">
+                          <span className="text-lg font-headline font-bold">{currencySymbol}{room.price}</span>
+                          <span className="text-[8px] uppercase font-bold text-muted-foreground tracking-tighter">/ nuit</span>
                         </div>
                       </div>
                       
                       {room.status === 'available' && (
                         <Button 
                           onClick={(e) => handleBookClick(e, room)}
-                          className="w-full h-8 mt-2 bg-primary hover:bg-primary/90 text-[10px] uppercase font-bold tracking-widest gap-2 rounded-lg"
+                          className="w-full h-10 mt-2 bg-primary hover:bg-primary/90 text-primary-foreground text-[10px] uppercase font-black tracking-widest gap-2 rounded-2xl shadow-lg shadow-primary/20"
                         >
-                          <CalendarCheck className="w-3 h-3" /> Réserver
+                          <CalendarCheck className="w-4 h-4" /> Réserver
                         </Button>
                       )}
                     </CardContent>
@@ -290,17 +321,17 @@ export default function InventoryPage() {
                 className="bg-muted/30 border-muted focus:ring-primary"
               />
             </div>
-            <div className="p-3 bg-primary/5 border border-primary/20 rounded-lg">
-              <div className="flex justify-between text-xs">
-                <span className="text-muted-foreground">Total estimé :</span>
-                <span className="font-bold text-primary">{currencySymbol}{bookingRoom?.price}</span>
+            <div className="p-4 bg-primary/5 border border-primary/20 rounded-2xl">
+              <div className="flex justify-between text-xs items-center">
+                <span className="text-muted-foreground font-medium uppercase tracking-widest">Total estimé :</span>
+                <span className="font-bold text-xl text-primary">{currencySymbol}{bookingRoom?.price}</span>
               </div>
-              <p className="text-[9px] text-muted-foreground mt-2 italic">* Les dates de séjour doivent être ajustées dans la page des réservations.</p>
+              <p className="text-[9px] text-muted-foreground mt-3 italic text-center">* Les dates de séjour doivent être ajustées dans la page des réservations.</p>
             </div>
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setIsBookingDialogOpen(false)}>Annuler</Button>
-            <Button onClick={handleConfirmBooking} className="bg-primary px-8">Réserver</Button>
+            <Button onClick={handleConfirmBooking} className="bg-primary px-8 rounded-full">Réserver</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -330,7 +361,7 @@ export default function InventoryPage() {
                   <SelectContent className="bg-popover border-muted text-popover-foreground">
                     <SelectItem value="available">Disponible</SelectItem>
                     <SelectItem value="occupied">Occupée</SelectItem>
-                    <SelectItem value="dirty">Sale (À nettoyer)</SelectItem>
+                    <SelectItem value="dirty">À nettoyer</SelectItem>
                     <SelectItem value="maintenance">Maintenance</SelectItem>
                   </SelectContent>
                 </Select>
@@ -339,7 +370,7 @@ export default function InventoryPage() {
           )}
           <DialogFooter className="flex justify-between items-center sm:justify-between w-full">
             <Button variant="ghost" onClick={() => setIsEditDialogOpen(false)}>Annuler</Button>
-            <Button onClick={handleSaveRoom} className="bg-primary px-8">Mettre à jour</Button>
+            <Button onClick={handleSaveRoom} className="bg-primary px-8 rounded-full">Mettre à jour</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -382,7 +413,7 @@ export default function InventoryPage() {
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setIsAddDialogOpen(false)}>Annuler</Button>
-            <Button onClick={handleAddRoom} className="bg-primary px-8">Ajouter à l'inventaire</Button>
+            <Button onClick={handleAddRoom} className="bg-primary px-8 rounded-full">Ajouter</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
