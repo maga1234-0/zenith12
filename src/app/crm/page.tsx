@@ -6,17 +6,19 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Search, UserPlus, Heart, Languages, Loader2, Phone, Calendar, Mail } from "lucide-react";
+import { Search, UserPlus, Heart, Languages, Loader2, Phone, Calendar, Trash2 } from "lucide-react";
 import { useState, useMemo } from "react";
 import { cn } from "@/lib/utils";
-import { useCollection, useFirestore, useMemoFirebase, useUser } from "@/firebase";
-import { collection, query } from "firebase/firestore";
+import { useCollection, useFirestore, useMemoFirebase, useUser, deleteDocumentNonBlocking } from "@/firebase";
+import { collection, query, doc } from "firebase/firestore";
+import { useToast } from "@/hooks/use-toast";
 
 const HOTEL_ID = "zenith-01";
 
 export default function GuestCRMPage() {
   const { user } = useUser();
   const db = useFirestore();
+  const { toast } = useToast();
   const [searchQuery, setSearchQuery] = useState("");
 
   const reservationsQuery = useMemoFirebase(() => {
@@ -32,7 +34,6 @@ export default function GuestCRMPage() {
     const guestsMap = new Map();
 
     reservations.forEach((res: any) => {
-      // Group by name as unique identifier since we don't have a top-level guest collection
       const key = res.guestName?.trim().toLowerCase();
       if (!key) return;
 
@@ -43,14 +44,14 @@ export default function GuestCRMPage() {
           stays: 0,
           pref: "Aucune préférence particulière",
           lastVisit: res.checkInDate,
-          id: res.id
+          reservationIds: [] // Track all reservations to delete them if needed
         });
       }
 
       const guest = guestsMap.get(key);
       guest.stays += 1;
+      guest.reservationIds.push(res.id);
       
-      // Keep track of the most recent visit
       if (res.checkInDate && (!guest.lastVisit || new Date(res.checkInDate) > new Date(guest.lastVisit))) {
         guest.lastVisit = res.checkInDate;
       }
@@ -60,6 +61,21 @@ export default function GuestCRMPage() {
       guest.name.toLowerCase().includes(searchQuery.toLowerCase())
     );
   }, [reservations, searchQuery]);
+
+  const handleDeleteGuest = (guest: any) => {
+    if (!db) return;
+
+    // To delete a guest in this model, we delete all their associated reservations
+    guest.reservationIds.forEach((resId: string) => {
+      deleteDocumentNonBlocking(doc(db, "hotels", HOTEL_ID, "reservations", resId));
+    });
+
+    toast({
+      variant: "destructive",
+      title: "Profil supprimé",
+      description: `Le client ${guest.name} et son historique ont été retirés du système.`,
+    });
+  };
 
   const getLoyaltyBadge = (stays: number) => {
     if (stays >= 10) return { label: "VIP Platine", color: "bg-accent/20 text-accent border-accent/30" };
@@ -125,16 +141,29 @@ export default function GuestCRMPage() {
                               </div>
                             </div>
                           </div>
-                          <div className="text-right space-y-2">
-                            <div className="flex flex-col gap-1">
-                              <div className="flex items-center justify-end gap-2 text-[10px] text-muted-foreground font-mono">
-                                <Phone className="w-3 h-3 text-primary" /> {guest.phone}
+                          <div className="flex items-center gap-6">
+                            <div className="text-right space-y-2">
+                              <div className="flex flex-col gap-1">
+                                <div className="flex items-center justify-end gap-2 text-[10px] text-muted-foreground font-mono">
+                                  <Phone className="w-3 h-3 text-primary" /> {guest.phone}
+                                </div>
+                                <div className="flex items-center justify-end gap-1.5 text-accent text-[10px] font-bold uppercase tracking-wide">
+                                  <Heart className="w-3 h-3 fill-current" /> {guest.pref}
+                                </div>
                               </div>
-                              <div className="flex items-center justify-end gap-1.5 text-accent text-[10px] font-bold uppercase tracking-wide">
-                                <Heart className="w-3 h-3 fill-current" /> {guest.pref}
-                              </div>
+                              <p className="text-[9px] text-muted-foreground opacity-50 uppercase font-bold">Dernière visite: {guest.lastVisit || 'N/A'}</p>
                             </div>
-                            <p className="text-[9px] text-muted-foreground opacity-50 uppercase font-bold">Dernière visite: {guest.lastVisit || 'N/A'}</p>
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              className="text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleDeleteGuest(guest);
+                              }}
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
                           </div>
                         </div>
                       );
