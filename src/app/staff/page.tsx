@@ -29,7 +29,8 @@ import {
   setDocumentNonBlocking, 
   deleteDocumentNonBlocking,
   updateDocumentNonBlocking,
-  useUser 
+  useUser,
+  useDoc
 } from "@/firebase";
 import { collection, query, where, doc } from "firebase/firestore";
 import {
@@ -61,8 +62,6 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
-const HOTEL_ID = "zenith-01";
-
 export default function StaffManagementPage() {
   const { user } = useUser();
   const db = useFirestore();
@@ -81,13 +80,22 @@ export default function StaffManagementPage() {
     role: "reception",
   });
 
-  const staffQuery = useMemoFirebase(() => {
+  // Get current user profile to determine hotelId for the query
+  const userDocRef = useMemoFirebase(() => {
     if (!db || !user) return null;
+    return doc(db, 'users', user.uid);
+  }, [db, user]);
+
+  const { data: userProfile } = useDoc(userDocRef);
+
+  // Staff query restricted to the current user's hotel
+  const staffQuery = useMemoFirebase(() => {
+    if (!db || !user || !userProfile?.hotelId) return null;
     return query(
       collection(db, "users"),
-      where("hotelId", "==", HOTEL_ID)
+      where("hotelId", "==", userProfile.hotelId)
     );
-  }, [db, user]);
+  }, [db, user, userProfile?.hotelId]);
 
   const { data: staff, isLoading } = useCollection(staffQuery);
 
@@ -101,7 +109,7 @@ export default function StaffManagementPage() {
   }, [staff, searchQuery]);
 
   const handleAddStaff = () => {
-    if (!db || !newStaff.firstName || !newStaff.email || !newStaff.phone || !newStaff.password) {
+    if (!db || !userProfile?.hotelId || !newStaff.firstName || !newStaff.email || !newStaff.phone || !newStaff.password) {
       toast({
         variant: "destructive",
         title: "Missing Information",
@@ -113,7 +121,7 @@ export default function StaffManagementPage() {
     const staffId = `staff-${Math.random().toString(36).substr(2, 9)}`;
     const staffData = {
       id: staffId,
-      hotelId: HOTEL_ID,
+      hotelId: userProfile.hotelId,
       firstName: newStaff.firstName,
       lastName: newStaff.lastName,
       email: newStaff.email,

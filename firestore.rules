@@ -17,14 +17,13 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    function getAuthUserData() {
-      // Direct access to the current user's profile
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    // Safely get user data without triggering recursion for the current user's own doc
+    function getUserData(uid) {
+      return get(/databases/$(database)/documents/users/$(uid)).data;
     }
 
     function hasHotelAccess(hotelId) {
-      // Efficiently check if the signed-in user belongs to this hotel
-      return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.hotelId == hotelId;
+      return isSignedIn() && getUserData(request.auth.uid).hotelId == hotelId;
     }
 
     // --- Collection Rules ---
@@ -40,17 +39,21 @@ service cloud.firestore {
 
     match /users/{userId} {
       // Users can always manage their own profiles
-      allow get, update, delete: if isOwner(userId);
+      allow get: if isOwner(userId);
       allow create: if isSignedIn() && request.auth.uid == userId;
+      allow update: if isOwner(userId);
+      allow delete: if isOwner(userId);
+
+      // Staff members can list and read profiles within the same hotel
+      // This satisfies "Queries Are Not Filters" by requiring a hotelId filter in the query
+      allow list, get: if isSignedIn() && 
+        getUserData(request.auth.uid).hotelId != null && 
+        getUserData(request.auth.uid).hotelId == resource.data.hotelId;
       
       // Admins can manage other users in the same hotel
-      allow get, update, delete: if isSignedIn() && 
-        getAuthUserData().role == 'admin' && 
-        getAuthUserData().hotelId == resource.data.hotelId;
-
-      // Listing profiles is allowed for any authenticated staff member
-      // The query filter must still match the user's hotelId for data isolation
-      allow list: if isSignedIn() && getAuthUserData().hotelId != null;
+      allow update, delete: if isSignedIn() && 
+        getUserData(request.auth.uid).role == 'admin' && 
+        getUserData(request.auth.uid).hotelId == resource.data.hotelId;
     }
   }
 }
