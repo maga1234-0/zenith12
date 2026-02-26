@@ -138,6 +138,7 @@ export default function InventoryPage() {
   }, [rooms, searchQuery]);
 
   const floors = useMemo(() => {
+    if (!filteredRooms) return [];
     return Array.from(new Set(filteredRooms.map(r => r.floor))).sort((a, b) => a - b);
   }, [filteredRooms]);
 
@@ -351,6 +352,64 @@ export default function InventoryPage() {
         </div>
       </main>
 
+      {/* Dialog: Ajouter une Unité */}
+      <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+        <DialogContent className="sm:max-w-[425px] bg-card border-muted text-card-foreground">
+          <DialogHeader>
+            <DialogTitle className="font-headline font-bold text-xl uppercase">Nouvelle Unité</DialogTitle>
+            <DialogDescription>Enregistrez une nouvelle chambre dans l'inventaire.</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="space-y-1">
+              <Label className="text-[10px] uppercase font-bold opacity-60">Numéro de chambre (ex: 101)</Label>
+              <Input 
+                value={newRoom.num} 
+                onChange={(e) => setNewRoom({...newRoom, num: e.target.value})} 
+                className="bg-muted/30 border-muted h-11" 
+              />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-[10px] uppercase font-bold opacity-60">Type d'unité</Label>
+              <Select value={newRoom.type} onValueChange={(val) => setNewRoom({...newRoom, type: val})}>
+                <SelectTrigger className="bg-muted/30 border-muted h-11">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-popover border-muted text-popover-foreground">
+                  <SelectItem value="Standard">Standard</SelectItem>
+                  <SelectItem value="Deluxe">Deluxe</SelectItem>
+                  <SelectItem value="Suite">Suite</SelectItem>
+                  <SelectItem value="Présidentielle">Présidentielle</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <Label className="text-[10px] uppercase font-bold opacity-60">Étage</Label>
+                <Input 
+                  type="number" 
+                  value={newRoom.floor} 
+                  onChange={(e) => setNewRoom({...newRoom, floor: parseInt(e.target.value) || 1})} 
+                  className="bg-muted/30 border-muted h-11" 
+                />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-[10px] uppercase font-bold opacity-60">Prix par nuit</Label>
+                <Input 
+                  type="number" 
+                  value={newRoom.price} 
+                  onChange={(e) => setNewRoom({...newRoom, price: parseInt(e.target.value) || 0})} 
+                  className="bg-muted/30 border-muted h-11" 
+                />
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button onClick={handleAddRoom} className="bg-primary px-8 rounded-full font-bold">Confirmer l'Ajout</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog: Édition Rapide (Statut) */}
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
         <DialogContent className="sm:max-w-[425px] bg-card border-muted text-card-foreground">
           <DialogHeader>
@@ -391,6 +450,59 @@ export default function InventoryPage() {
           <DialogFooter className="flex justify-between items-center sm:justify-between w-full">
             <Button variant="ghost" onClick={() => setIsEditDialogOpen(false)}>Annuler</Button>
             <Button onClick={handleSaveRoom} className="bg-primary px-8 rounded-full">Sauvegarder</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog: Réservation Rapide depuis l'Inventaire */}
+      <Dialog open={isBookingDialogOpen} onOpenChange={setIsBookingDialogOpen}>
+        <DialogContent className="sm:max-w-[425px] bg-card border-muted text-card-foreground">
+          <DialogHeader>
+            <DialogTitle className="font-headline font-bold text-xl">Réservation Rapide : {bookingRoom?.num}</DialogTitle>
+            <DialogDescription>Enregistrez une arrivée immédiate.</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="space-y-1">
+              <Label className="text-[10px] uppercase font-bold opacity-60">Nom du Client</Label>
+              <Input 
+                value={newBooking.guestName} 
+                onChange={(e) => setNewBooking({...newBooking, guestName: e.target.value})} 
+                placeholder="ex: Marie Curie" 
+                className="bg-muted/30 border-muted h-11" 
+              />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-[10px] uppercase font-bold opacity-60">Téléphone</Label>
+              <Input 
+                value={newBooking.guestPhone} 
+                onChange={(e) => setNewBooking({...newBooking, guestPhone: e.target.value})} 
+                placeholder="+33 ..." 
+                className="bg-muted/30 border-muted h-11" 
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <Label className="text-[10px] uppercase font-bold opacity-60">Arrivée</Label>
+                <Input 
+                  type="date" 
+                  value={newBooking.checkInDate} 
+                  onChange={(e) => setNewBooking({...newBooking, checkInDate: e.target.value})} 
+                  className="bg-muted/30 border-muted h-11" 
+                />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-[10px] uppercase font-bold opacity-60">Départ</Label>
+                <Input 
+                  type="date" 
+                  value={newBooking.checkOutDate} 
+                  onChange={(e) => setNewBooking({...newBooking, checkOutDate: e.target.value})} 
+                  className="bg-muted/30 border-muted h-11" 
+                />
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button onClick={handleConfirmBooking} className="bg-primary px-8 rounded-full font-bold">Confirmer la Réservation</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
