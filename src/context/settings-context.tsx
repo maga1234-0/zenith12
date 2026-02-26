@@ -24,7 +24,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   const [settings, setSettings] = useState<SystemSettings>({
     systemName: "Zenith Stay",
     autoBackups: true,
-    currency: "Euro (EUR)",
+    currency: "US Dollar (USD)",
     language: "French (FR)",
   });
 
@@ -48,13 +48,15 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   const currencySymbol = useMemo(() => {
     if (settings.currency.includes("USD")) return "$";
     if (settings.currency.includes("GBP")) return "£";
-    return "€";
+    if (settings.currency.includes("EUR")) return "€";
+    return "$"; // Default to USD symbol
   }, [settings.currency]);
 
   const currencyCode = useMemo(() => {
     if (settings.currency.includes("USD")) return "USD";
     if (settings.currency.includes("GBP")) return "GBP";
-    return "EUR";
+    if (settings.currency.includes("EUR")) return "EUR";
+    return "USD";
   }, [settings.currency]);
 
   const localeCode = useMemo(() => {
