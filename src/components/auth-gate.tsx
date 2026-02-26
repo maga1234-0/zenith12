@@ -38,14 +38,17 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
 
     if (user && !isProfileLoading && !profile && db && !isProvisioning) {
       setIsProvisioning(true);
-      // Synchronisation avec les rôles définis : super_admin | admin_hotel | manager | reception | staff | auditor
+      
+      // Détermination du rôle : super_admin si l'email contient "super" ou pour les tests
+      const isSuper = user.email?.toLowerCase().includes('super') || user.email === 'admin@zenith-stay.com';
+      
       const userProfile = {
         id: user.uid,
-        hotelId: 'zenith-01',
-        firstName: user.isAnonymous ? 'Invité' : (user.displayName?.split(' ')[0] || 'Admin'),
-        lastName: user.isAnonymous ? 'Utilisateur' : (user.displayName?.split(' ')[1] || 'Utilisateur'),
+        hotelId: isSuper ? 'global' : 'zenith-01',
+        firstName: user.isAnonymous ? 'Invité' : (user.displayName?.split(' ')[0] || 'Directeur'),
+        lastName: user.isAnonymous ? 'Utilisateur' : (user.displayName?.split(' ')[1] || 'Général'),
         email: user.email || 'invite@zenith.com',
-        role: 'admin_hotel',
+        role: isSuper ? 'super_admin' : 'admin_hotel',
         isActive: true,
         createdAt: new Date().toISOString(),
       };
@@ -99,7 +102,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
           <div className="space-y-3">
             <h2 className="text-lg font-headline font-bold uppercase tracking-[0.4em] text-foreground">Zenith Stay</h2>
             <p className="text-[10px] uppercase tracking-widest text-muted-foreground animate-pulse">
-              {isProvisioning ? 'Préparation de l\'espace sécurisé...' : 'Authentification en cours...'}
+              {isProvisioning ? 'Initialisation des accès...' : 'Vérification des habilitations...'}
             </p>
           </div>
 
@@ -107,15 +110,15 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
             <div className="pt-8 space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-1000">
               <div className="flex items-center gap-2 justify-center text-accent text-xs">
                 <AlertCircle className="w-4 h-4" />
-                <p>La connexion prend plus de temps que prévu</p>
+                <p>Connexion sécurisée en cours...</p>
               </div>
               <div className="flex flex-col gap-2">
                 <Button variant="outline" size="sm" onClick={() => window.location.reload()} className="text-[10px] uppercase font-bold tracking-widest border-muted">
-                  Réessayer la connexion
+                  Réessayer
                 </Button>
                 <Button variant="ghost" size="sm" onClick={handleSignOut} className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground hover:text-destructive">
                   <LogOut className="w-3 h-3 mr-2" />
-                  Se déconnecter
+                  Déconnexion
                 </Button>
               </div>
             </div>
@@ -125,7 +128,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (!user) return null;
+  if (!user || !profile) return null;
 
   return <>{children}</>;
 }

@@ -11,8 +11,8 @@ import { Area, AreaChart, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianG
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useState, useMemo, useEffect } from "react";
 import { cn } from "@/lib/utils";
-import { useCollection, useFirestore, useMemoFirebase, useUser } from "@/firebase";
-import { collection, query } from "firebase/firestore";
+import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from "@/firebase";
+import { collection, query, collectionGroup, doc } from "firebase/firestore";
 import { useSettings } from "@/context/settings-context";
 import { useToast } from "@/hooks/use-toast";
 
@@ -31,7 +31,7 @@ const mockAlerts = [
   {
     id: "alt-2",
     title: "Nouvelle Réservation VIP",
-    message: "Sophie Marceau confirmée pour 3 nuits en Suite Présidentielle.",
+    message: "Arrivée confirmée pour 3 nuits en Suite Présidentielle.",
     type: "info",
     severity: "info",
     time: "Il y a 20m",
@@ -53,15 +53,28 @@ export default function Dashboard() {
     setMounted(true);
   }, []);
 
-  const roomsQuery = useMemoFirebase(() => {
+  const userDocRef = useMemoFirebase(() => {
     if (!db || !user) return null;
-    return query(collection(db, "hotels", HOTEL_ID, "rooms"));
+    return doc(db, 'users', user.uid);
   }, [db, user]);
 
+  const { data: profile } = useDoc(userDocRef);
+
+  const roomsQuery = useMemoFirebase(() => {
+    if (!db || !profile) return null;
+    if (profile.role === 'super_admin') {
+      return query(collectionGroup(db, "rooms"));
+    }
+    return query(collection(db, "hotels", profile.hotelId || HOTEL_ID, "rooms"));
+  }, [db, profile]);
+
   const resQuery = useMemoFirebase(() => {
-    if (!db || !user) return null;
-    return query(collection(db, "hotels", HOTEL_ID, "reservations"));
-  }, [db, user]);
+    if (!db || !profile) return null;
+    if (profile.role === 'super_admin') {
+      return query(collectionGroup(db, "reservations"));
+    }
+    return query(collection(db, "hotels", profile.hotelId || HOTEL_ID, "reservations"));
+  }, [db, profile]);
 
   const { data: rooms, isLoading: roomsLoading } = useCollection(roomsQuery);
   const { data: reservations, isLoading: resLoading } = useCollection(resQuery);
@@ -115,28 +128,20 @@ export default function Dashboard() {
       const date = res.createdAt?.toDate ? res.createdAt.toDate() : (res.createdAt ? new Date(res.createdAt) : null);
       if (date) {
         const dayIndex = (date.getDay() + 6) % 7;
-        
         if (res.status === 'Terminé') {
           revenueByDay[dayIndex] += Number(res.amount) || 0;
         }
-        
         if (res.status !== 'Annulée') {
           occupancyCountByDay[dayIndex] += 1;
         }
       }
     });
 
-    return days.map((day, i) => {
-      const realRev = revenueByDay[i];
-      const occCount = occupancyCountByDay[i];
-      const occupancyRate = Math.min((occCount / totalRoomsCount) * 100, 100);
-      
-      return {
-        name: day,
-        rev: realRev,
-        occupancy: Math.round(occupancyRate)
-      };
-    });
+    return days.map((day, i) => ({
+      name: day,
+      rev: revenueByDay[i],
+      occupancy: Math.round(Math.min((occupancyCountByDay[i] / totalRoomsCount) * 100, 100))
+    }));
   }, [reservations, rooms]);
 
   if (roomsLoading || resLoading) {
@@ -153,18 +158,20 @@ export default function Dashboard() {
         <Sidebar />
       </div>
       <main className="flex-1 flex flex-col overflow-hidden">
-        {/* Web Header */}
         <header className="h-16 border-b bg-card/30 backdrop-blur-md px-8 flex items-center justify-between sticky top-0 z-40 print:hidden">
           <div className="flex items-center gap-4 w-1/3">
             <div className="relative w-full max-w-sm">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <input 
-                placeholder="Rechercher un client, chambre ou statut..." 
+                placeholder="Recherche globale..." 
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full bg-muted/30 border-muted rounded-full pl-10 pr-4 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-primary/50 transition-all"
               />
             </div>
+            {profile?.role === 'super_admin' && (
+              <Badge variant="outline" className="text-[10px] uppercase border-accent text-accent">Vue Groupe</Badge>
+            )}
           </div>
           
           <div className="flex items-center gap-4">
@@ -211,20 +218,21 @@ export default function Dashboard() {
             <div className="h-8 w-[1px] bg-muted mx-2" />
             <div className="flex items-center gap-3">
               <div className="text-right">
-                <p className="text-xs font-semibold">{user?.email?.split('@')[0] || 'Directeur'}</p>
-                <p className="text-[10px] text-muted-foreground">Administrateur</p>
+                <p className="text-xs font-semibold">{profile?.firstName || 'Directeur'}</p>
+                <p className="text-[10px] text-muted-foreground uppercase">{profile?.role?.replace('_', ' ') || 'Admin'}</p>
               </div>
               <UserCircle className="w-8 h-8 text-muted-foreground" />
             </div>
           </div>
         </header>
 
-        {/* Formal Report Header for Print Only */}
         <div className="hidden print:block p-8 border-b-4 border-slate-900 mb-8">
           <div className="flex justify-between items-end">
             <div>
               <h1 className="text-4xl font-headline font-black uppercase tracking-tighter">{settings.systemName}</h1>
-              <p className="text-sm font-bold text-slate-500 tracking-[0.3em] uppercase">Rapport de Performance Hôtelière</p>
+              <p className="text-sm font-bold text-slate-500 tracking-[0.3em] uppercase">
+                {profile?.role === 'super_admin' ? 'Audit de Performance Groupe' : 'Audit de Performance Hôtelière'}
+              </p>
             </div>
             <div className="text-right">
               <p className="text-xs font-bold uppercase text-slate-400">Date d'audit</p>
@@ -236,35 +244,32 @@ export default function Dashboard() {
         </div>
 
         <div className="flex-1 overflow-y-auto p-8 space-y-8 no-scrollbar print:p-0">
-          <div className="flex justify-between items-end print:mb-8 print:hidden">
+          <div className="flex justify-between items-end print:hidden">
             <div>
               <h2 className="text-3xl font-headline font-bold text-foreground">Tableau de Bord</h2>
-              <p className="text-muted-foreground mt-1 text-sm">Performances en temps réel pour {settings.systemName}</p>
+              <p className="text-muted-foreground mt-1 text-sm">
+                {profile?.role === 'super_admin' ? 'Consolidation en temps réel du portefeuille' : `Performances pour ${settings.systemName}`}
+              </p>
             </div>
-            <div className="flex gap-2">
-              <Button 
-                onClick={handleExportPDF}
-                variant="outline" 
-                size="sm" 
-                className="bg-card/50 text-xs font-bold uppercase tracking-widest gap-2 rounded-full border-muted"
-              >
-                <FileText className="w-4 h-4" />
-                Télécharger Rapport PDF
-              </Button>
-            </div>
+            <Button 
+              onClick={handleExportPDF}
+              variant="outline" 
+              size="sm" 
+              className="bg-card/50 text-xs font-bold uppercase tracking-widest gap-2 rounded-full border-muted"
+            >
+              <FileText className="w-4 h-4" />
+              Télécharger Rapport PDF
+            </Button>
           </div>
 
           <StatsGrid rooms={rooms || []} reservations={reservations || []} />
 
           <div className="grid gap-6 grid-cols-1 lg:grid-cols-3 print:grid-cols-1 print:gap-12">
             <Card className="lg:col-span-2 bg-card/30 border-muted relative overflow-hidden group print:border-none print:bg-white print:shadow-none">
-              <div className="absolute top-0 right-0 p-6 opacity-10 group-hover:opacity-20 transition-opacity print:hidden">
-                <TrendingUp className="w-24 h-24 text-primary" />
-              </div>
               <CardHeader className="flex flex-row items-center justify-between border-b border-muted/50 pb-6 print:border-b-2 print:border-black">
                 <div>
                   <CardTitle className="text-lg font-headline font-bold print:text-black">Analyse d'Activité Hebdomadaire</CardTitle>
-                  <p className="text-xs text-muted-foreground mt-1 print:text-black">Revenu quotidien vs Taux d'occupation</p>
+                  <p className="text-xs text-muted-foreground mt-1 print:text-black">Revenu réel vs Taux d'occupation %</p>
                 </div>
                 <div className="flex items-center gap-4 print:hidden">
                   <div className="flex items-center gap-1.5">
@@ -291,47 +296,17 @@ export default function Dashboard() {
                       </linearGradient>
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--muted))" opacity={0.2} />
-                    <XAxis 
-                      dataKey="name" 
-                      stroke="hsl(var(--muted-foreground))" 
-                      fontSize={11} 
-                      tickLine={false} 
-                      axisLine={false} 
-                      dy={10}
-                    />
-                    <YAxis 
-                      stroke="hsl(var(--muted-foreground))" 
-                      fontSize={11} 
-                      tickLine={false} 
-                      axisLine={false} 
-                      dx={-10}
-                    />
+                    <XAxis dataKey="name" stroke="hsl(var(--muted-foreground))" fontSize={11} tickLine={false} axisLine={false} dy={10} />
+                    <YAxis stroke="hsl(var(--muted-foreground))" fontSize={11} tickLine={false} axisLine={false} dx={-10} />
                     <Tooltip 
-                      contentStyle={{ backgroundColor: 'hsl(var(--card))', borderRadius: '12px', border: '1px solid hsl(var(--border))', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.5)' }}
-                      itemStyle={{ fontSize: '12px', fontWeight: 'bold' }}
-                      labelStyle={{ fontSize: '10px', textTransform: 'uppercase', color: 'hsl(var(--muted-foreground))', marginBottom: '4px' }}
+                      contentStyle={{ backgroundColor: 'hsl(var(--card))', borderRadius: '12px', border: '1px solid hsl(var(--border))' }}
                       formatter={(value: any, name: string) => {
                         if (name === 'rev') return [`${currencySymbol}${value}`, 'Revenu Réel'];
-                        return [`${value}%`, 'Taux d\'Occupation'];
+                        return [`${value}%`, 'Occupation %'];
                       }}
                     />
-                    <Area 
-                      type="monotone" 
-                      dataKey="occupancy" 
-                      stroke="hsl(var(--accent))" 
-                      strokeWidth={2}
-                      strokeDasharray="5 5"
-                      fillOpacity={1} 
-                      fill="url(#colorOcc)" 
-                    />
-                    <Area 
-                      type="monotone" 
-                      dataKey="rev" 
-                      stroke="hsl(var(--primary))" 
-                      strokeWidth={3}
-                      fillOpacity={1} 
-                      fill="url(#colorRev)" 
-                    />
+                    <Area type="monotone" dataKey="occupancy" stroke="hsl(var(--accent))" strokeWidth={2} strokeDasharray="5 5" fillOpacity={1} fill="url(#colorOcc)" />
+                    <Area type="monotone" dataKey="rev" stroke="hsl(var(--primary))" strokeWidth={3} fillOpacity={1} fill="url(#colorRev)" />
                   </AreaChart>
                 </ResponsiveContainer>
               </CardContent>
