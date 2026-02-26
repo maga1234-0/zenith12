@@ -79,7 +79,7 @@ export default function StaffManagementPage() {
     phone: "",
     password: "",
     role: "reception",
-    hotelId: "zenith-01"
+    hotelId: ""
   });
 
   useEffect(() => {
@@ -121,9 +121,11 @@ export default function StaffManagementPage() {
     }
 
     const staffId = `staff-${Math.random().toString(36).substr(2, 9)}`;
+    const effectiveHotelId = profile.role === 'super_admin' ? newStaff.hotelId : profile.hotelId;
+
     const staffData = {
       id: staffId,
-      hotelId: profile.role === 'super_admin' ? newStaff.hotelId : profile.hotelId,
+      hotelId: effectiveHotelId,
       firstName: newStaff.firstName,
       lastName: newStaff.lastName || "",
       email: newStaff.email,
@@ -135,7 +137,7 @@ export default function StaffManagementPage() {
 
     setDocumentNonBlocking(doc(db, "users", staffId), staffData, { merge: true });
     setIsAddStaffOpen(false);
-    setNewStaff({ firstName: "", lastName: "", email: "", phone: "", password: "", role: "reception", hotelId: profile.hotelId || "zenith-01" });
+    setNewStaff({ firstName: "", lastName: "", email: "", phone: "", password: "", role: "reception", hotelId: profile.hotelId || "" });
     toast({ title: "Personnel ajouté", description: `${newStaff.firstName} a été créé.` });
   };
 
@@ -276,7 +278,12 @@ export default function StaffManagementPage() {
               </div>
               <div className="space-y-1">
                 <Label className="text-[10px] uppercase font-bold opacity-60">Établissement</Label>
-                <Input value={newStaff.hotelId} onChange={(e) => setNewStaff({...newStaff, hotelId: e.target.value})} disabled={profile?.role !== 'super_admin'} className="bg-muted/30 border-muted h-11" />
+                <Input 
+                  value={profile?.role === 'super_admin' ? newStaff.hotelId : (profile?.hotelId || "zenith-01")} 
+                  onChange={(e) => profile?.role === 'super_admin' && setNewStaff({...newStaff, hotelId: e.target.value})} 
+                  disabled={profile?.role !== 'super_admin'} 
+                  className="bg-muted/30 border-muted h-11" 
+                />
               </div>
             </div>
           </div>

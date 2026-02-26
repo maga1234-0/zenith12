@@ -38,7 +38,8 @@ import {
   addDocumentNonBlocking,
   updateDocumentNonBlocking,
   deleteDocumentNonBlocking,
-  useUser
+  useUser,
+  useDoc
 } from "@/firebase";
 import { collection, serverTimestamp, query, orderBy, doc } from "firebase/firestore";
 import {
@@ -68,8 +69,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
 
-const HOTEL_ID = "zenith-01";
-
 export default function ReservationsPage() {
   const [mounted, setMounted] = useState(false);
   const { localeCode, currencySymbol } = useSettings();
@@ -91,19 +90,27 @@ export default function ReservationsPage() {
     checkOutDate: "",
   });
 
-  const roomsQuery = useMemoFirebase(() => {
+  const userDocRef = useMemoFirebase(() => {
     if (!db || !user) return null;
-    return query(collection(db, "hotels", HOTEL_ID, "rooms"));
+    return doc(db, 'users', user.uid);
   }, [db, user]);
+  const { data: profile } = useDoc(userDocRef);
+
+  const hotelId = profile?.hotelId || "zenith-01";
+
+  const roomsQuery = useMemoFirebase(() => {
+    if (!db || !hotelId) return null;
+    return query(collection(db, "hotels", hotelId, "rooms"));
+  }, [db, hotelId]);
   const { data: rooms } = useCollection(roomsQuery);
 
   const reservationsQuery = useMemoFirebase(() => {
-    if (!db || !user) return null;
+    if (!db || !hotelId) return null;
     return query(
-      collection(db, "hotels", HOTEL_ID, "reservations"),
+      collection(db, "hotels", hotelId, "reservations"),
       orderBy("createdAt", "desc")
     );
-  }, [db, user]);
+  }, [db, hotelId]);
 
   const { data: reservations, isLoading } = useCollection(reservationsQuery);
 
@@ -151,15 +158,14 @@ export default function ReservationsPage() {
     const docData = {
       ...newBooking,
       id: resId,
-      hotelId: HOTEL_ID,
+      hotelId: hotelId,
       amount: parseFloat(newBooking.amount) || 0,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     };
 
-    addDocumentNonBlocking(collection(db, "hotels", HOTEL_ID, "reservations"), docData);
-    // Mettre à jour le statut de la chambre à occupé
-    updateDocumentNonBlocking(doc(db, "hotels", HOTEL_ID, "rooms", newBooking.roomId), {
+    addDocumentNonBlocking(collection(db, "hotels", hotelId, "reservations"), docData);
+    updateDocumentNonBlocking(doc(db, "hotels", hotelId, "rooms", newBooking.roomId), {
       status: 'occupied'
     });
     
@@ -185,15 +191,13 @@ export default function ReservationsPage() {
   const handleUpdateStatus = (reservation: any, newStatus: string) => {
     if (!db) return;
     
-    // Mettre à jour la réservation
-    updateDocumentNonBlocking(doc(db, "hotels", HOTEL_ID, "reservations", reservation.id), {
+    updateDocumentNonBlocking(doc(db, "hotels", hotelId, "reservations", reservation.id), {
       status: newStatus,
       updatedAt: serverTimestamp()
     });
 
-    // Si le statut est "Terminé", libérer la chambre
     if (newStatus === "Terminé" && reservation.roomId) {
-      updateDocumentNonBlocking(doc(db, "hotels", HOTEL_ID, "rooms", reservation.roomId), {
+      updateDocumentNonBlocking(doc(db, "hotels", hotelId, "rooms", reservation.roomId), {
         status: 'available'
       });
       toast({
@@ -211,14 +215,13 @@ export default function ReservationsPage() {
   const handleDeleteReservation = (reservation: any) => {
     if (!db) return;
 
-    // Avant de supprimer, libérer la chambre
     if (reservation.roomId) {
-      updateDocumentNonBlocking(doc(db, "hotels", HOTEL_ID, "rooms", reservation.roomId), {
+      updateDocumentNonBlocking(doc(db, "hotels", hotelId, "rooms", reservation.roomId), {
         status: 'available'
       });
     }
 
-    deleteDocumentNonBlocking(doc(db, "hotels", HOTEL_ID, "reservations", reservation.id));
+    deleteDocumentNonBlocking(doc(db, "hotels", hotelId, "reservations", reservation.id));
     
     toast({
       variant: "destructive",

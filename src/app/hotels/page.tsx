@@ -4,7 +4,7 @@
 import { Sidebar } from "@/components/layout/sidebar";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Building2, MapPin, Plus, MoreVertical, Star, Loader2, Trash2 } from "lucide-react";
+import { Building2, MapPin, Plus, Star, Loader2, Trash2 } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc, setDocumentNonBlocking, deleteDocumentNonBlocking } from "@/firebase";

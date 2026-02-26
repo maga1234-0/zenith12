@@ -44,11 +44,10 @@ import {
   setDocumentNonBlocking,
   addDocumentNonBlocking,
   updateDocumentNonBlocking,
-  useUser
+  useUser,
+  useDoc
 } from "@/firebase";
 import { collection, query, doc, serverTimestamp } from "firebase/firestore";
-
-const HOTEL_ID = "zenith-01";
 
 const roomStatusStyles = {
   available: "bg-primary/5 text-primary border-primary/20",
@@ -108,10 +107,18 @@ export default function InventoryPage() {
     checkOutDate: '',
   });
 
-  const roomsQuery = useMemoFirebase(() => {
+  const userDocRef = useMemoFirebase(() => {
     if (!db || !user) return null;
-    return query(collection(db, "hotels", HOTEL_ID, "rooms"));
+    return doc(db, 'users', user.uid);
   }, [db, user]);
+  const { data: profile } = useDoc(userDocRef);
+
+  const hotelId = profile?.hotelId || "zenith-01";
+
+  const roomsQuery = useMemoFirebase(() => {
+    if (!db || !hotelId) return null;
+    return query(collection(db, "hotels", hotelId, "rooms"));
+  }, [db, hotelId]);
 
   const { data: rooms, isLoading } = useCollection(roomsQuery);
 
@@ -187,8 +194,8 @@ export default function InventoryPage() {
       createdAt: serverTimestamp(),
     };
 
-    addDocumentNonBlocking(collection(db, "hotels", HOTEL_ID, "reservations"), resData);
-    updateDocumentNonBlocking(doc(db, "hotels", HOTEL_ID, "rooms", newBooking.roomId), { status: 'occupied' });
+    addDocumentNonBlocking(collection(db, "hotels", hotelId, "reservations"), resData);
+    updateDocumentNonBlocking(doc(db, "hotels", hotelId, "rooms", newBooking.roomId), { status: 'occupied' });
     
     setIsBookingDialogOpen(false);
     setBookingRoom(null);
@@ -197,7 +204,7 @@ export default function InventoryPage() {
 
   const handleSaveRoom = () => {
     if (!db || !editingRoom) return;
-    setDocumentNonBlocking(doc(db, "hotels", HOTEL_ID, "rooms", editingRoom.id), editingRoom, { merge: true });
+    setDocumentNonBlocking(doc(db, "hotels", hotelId, "rooms", editingRoom.id), editingRoom, { merge: true });
     setIsEditDialogOpen(false);
     toast({ title: "Mise à jour réussie", description: `L'unité ${editingRoom.num} a été actualisée.` });
   };
@@ -213,7 +220,7 @@ export default function InventoryPage() {
       floor: Number(newRoom.floor) || 1,
       price: Number(newRoom.price) || 0
     };
-    setDocumentNonBlocking(doc(db, "hotels", HOTEL_ID, "rooms", id), roomData, { merge: true });
+    setDocumentNonBlocking(doc(db, "hotels", hotelId, "rooms", id), roomData, { merge: true });
     setIsAddDialogOpen(false);
     setNewRoom({ num: '', type: 'Standard', status: 'available', floor: 1, price: 0 });
     toast({ title: "Unité ajoutée", description: `La chambre ${roomData.num} est intégrée à l'inventaire.` });
