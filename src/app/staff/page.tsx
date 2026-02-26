@@ -5,7 +5,7 @@ import { Sidebar } from "@/components/layout/sidebar";
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { 
   UserPlus, 
   Search, 
@@ -241,7 +241,6 @@ export default function StaffManagementPage() {
                     <CardHeader className="pb-4">
                       <div className="flex justify-between items-start">
                         <Avatar className="h-16 w-16 border-2 border-muted group-hover:border-primary transition-all shadow-xl">
-                          <AvatarImage src={`https://picsum.photos/seed/${member.id}/200/200`} />
                           <AvatarFallback className="bg-muted text-xl font-bold uppercase">{member.firstName?.[0]}</AvatarFallback>
                         </Avatar>
                         <Badge variant="outline" className={cn("text-[8px] h-5 px-2 font-black uppercase tracking-widest border-2", roleInfo.color)}>
@@ -379,7 +378,6 @@ export default function StaffManagementPage() {
             <div className="grid gap-4 py-4">
               <div className="flex flex-col items-center pb-4">
                 <Avatar className="h-24 w-24 border-4 border-muted mb-4">
-                  <AvatarImage src={`https://picsum.photos/seed/${editingStaff.id}/200/200`} />
                   <AvatarFallback className="text-2xl">{editingStaff.firstName?.[0]}</AvatarFallback>
                 </Avatar>
                 <Badge className={cn("rounded-full px-4 border-2", getRoleBadge(editingStaff.role).color)}>

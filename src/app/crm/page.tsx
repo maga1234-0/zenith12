@@ -4,12 +4,12 @@
 import { Sidebar } from "@/components/layout/sidebar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Search, UserPlus, Heart, Languages, Loader2, Phone, Calendar, Trash2 } from "lucide-react";
 import { useState, useMemo } from "react";
 import { cn } from "@/lib/utils";
-import { useCollection, useFirestore, useMemoFirebase, useUser, deleteDocumentNonBlocking, addDocumentNonBlocking } from "@/firebase";
+import { useCollection, useFirestore, useMemoFirebase, useUser, deleteDocumentNonBlocking, addDocumentNonBlocking, useDoc } from "@/firebase";
 import { collection, query, doc, serverTimestamp } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -240,7 +240,6 @@ export default function GuestCRMPage() {
                         <div key={idx} className="flex items-center justify-between py-6 group cursor-pointer hover:bg-muted/5 transition-colors px-6">
                           <div className="flex items-center gap-5">
                             <Avatar className="h-14 w-14 border-2 border-muted group-hover:border-primary transition-all shadow-md">
-                              <AvatarImage src={`https://picsum.photos/seed/${guest.name}/100/100`} />
                               <AvatarFallback className="bg-muted text-lg font-bold">{guest.name?.[0]}</AvatarFallback>
                             </Avatar>
                             <div className="space-y-1">
