@@ -458,13 +458,25 @@ export default function ReservationsPage() {
                               </DropdownMenuTrigger>
                               <DropdownMenuContent align="end" className="w-56 bg-card border-muted shadow-2xl">
                                 <DropdownMenuLabel className="text-[10px] uppercase font-bold tracking-widest opacity-50">Gestion du statut</DropdownMenuLabel>
-                                <DropdownMenuItem onSelect={() => handleUpdateStatus(res, "Confirmé")} className="text-xs cursor-pointer gap-2">
-                                  <Clock className="w-3.5 h-3.5 text-primary" /> Confirmer
+                                <DropdownMenuItem 
+                                  disabled={res.status === 'Terminé'}
+                                  onSelect={() => handleUpdateStatus(res, "Confirmé")} 
+                                  className="text-xs cursor-pointer gap-2"
+                                >
+                                  <Clock className="w-3.5 h-3.5 text-primary" /> {res.status === 'Terminé' ? "Verrouillé (Terminé)" : "Confirmer"}
                                 </DropdownMenuItem>
-                                <DropdownMenuItem onSelect={() => handleUpdateStatus(res, "Arrivé")} className="text-xs cursor-pointer gap-2">
-                                  <CheckCircle2 className="w-3.5 h-3.5 text-accent" /> Marquer comme Arrivé
+                                <DropdownMenuItem 
+                                  disabled={res.status === 'Terminé'}
+                                  onSelect={() => handleUpdateStatus(res, "Arrivé")} 
+                                  className="text-xs cursor-pointer gap-2"
+                                >
+                                  <CheckCircle2 className="w-3.5 h-3.5 text-accent" /> {res.status === 'Terminé' ? "Verrouillé (Terminé)" : "Marquer comme Arrivé"}
                                 </DropdownMenuItem>
-                                <DropdownMenuItem onSelect={() => handleUpdateStatus(res, "Terminé")} className="text-xs cursor-pointer gap-2">
+                                <DropdownMenuItem 
+                                  disabled={res.status === 'Terminé'}
+                                  onSelect={() => handleUpdateStatus(res, "Terminé")} 
+                                  className="text-xs cursor-pointer gap-2"
+                                >
                                   <LogOut className="w-3.5 h-3.5 text-muted-foreground" /> Terminer le séjour (Check-out)
                                 </DropdownMenuItem>
                                 <DropdownMenuSeparator />
