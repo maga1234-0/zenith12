@@ -2,12 +2,13 @@
 "use client";
 
 import { useState } from "react";
-import { useAuth, initiateEmailSignIn, initiateAnonymousSignIn } from "@/firebase";
+import { useAuth, initiateEmailSignIn, initiateEmailSignUp, initiateAnonymousSignIn } from "@/firebase";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Building2, Loader2, LogIn, ShieldCheck, ShieldAlert, Eye, EyeOff } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Building2, Loader2, LogIn, ShieldCheck, ShieldAlert, Eye, EyeOff, UserPlus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 export default function LoginPage() {
@@ -36,8 +37,6 @@ export default function LoginPage() {
         let message = "Identifiants invalides ou compte inexistant.";
         if (error.code === 'auth/invalid-credential') {
           message = "L'email ou le mot de passe est incorrect.";
-        } else if (error.code === 'auth/user-not-found') {
-          message = "Aucun compte trouvé avec cet email.";
         }
         
         toast({
@@ -49,9 +48,45 @@ export default function LoginPage() {
     });
   };
 
+  const handleEmailSignUp = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email || !password) {
+      toast({
+        variant: "destructive",
+        title: "Champs requis",
+        description: "Veuillez remplir tous les champs pour créer votre compte.",
+      });
+      return;
+    }
+    
+    setIsLoading(true);
+    initiateEmailSignUp(auth, email, password, {
+      onSuccess: () => {
+        toast({
+          title: "Compte créé",
+          description: "Votre accès est en cours de synchronisation avec votre profil personnel.",
+        });
+      },
+      onError: (error) => {
+        setIsLoading(false);
+        let message = "Impossible de créer le compte.";
+        if (error.code === 'auth/email-already-in-use') {
+          message = "Cet e-mail est déjà associé à un compte.";
+        } else if (error.code === 'auth/weak-password') {
+          message = "Le mot de passe doit contenir au moins 6 caractères.";
+        }
+        
+        toast({
+          variant: "destructive",
+          title: "Échec d'inscription",
+          description: message,
+        });
+      }
+    });
+  };
+
   const handleSuperAdminDemo = () => {
     setIsLoading(true);
-    // On force le flag de démo super admin dans le localStorage
     if (typeof window !== 'undefined') {
       localStorage.setItem('zenith_super_admin_demo', 'true');
     }
@@ -89,63 +124,117 @@ export default function LoginPage() {
         </div>
 
         <Card className="bg-card/40 backdrop-blur-2xl border-muted/50 shadow-2xl rounded-3xl overflow-hidden">
-          <CardHeader className="space-y-1 pb-8">
+          <CardHeader className="space-y-1 pb-6">
             <CardTitle className="text-2xl font-headline font-bold">Authentification</CardTitle>
             <CardDescription className="text-sm">Accédez à votre console de gestion sécurisée.</CardDescription>
           </CardHeader>
-          <CardContent className="pb-8 space-y-6">
-            <form onSubmit={handleEmailLogin} className="space-y-5">
-              <div className="space-y-2">
-                <Label htmlFor="email" className="text-[10px] uppercase font-bold tracking-widest opacity-70">Identifiant professionnel</Label>
-                <Input 
-                  id="email" 
-                  type="email" 
-                  placeholder="admin@zenith-stay.com" 
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="bg-muted/20 border-muted focus:ring-primary h-12 rounded-xl"
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <div className="flex justify-between items-center">
-                  <Label htmlFor="password" className="text-[10px] uppercase font-bold tracking-widest opacity-70">Mot de passe</Label>
-                  <Button variant="link" className="h-auto p-0 text-[10px] uppercase font-bold text-muted-foreground hover:text-primary">
-                    Perdu ?
-                  </Button>
-                </div>
-                <div className="relative">
-                  <Input 
-                    id="password" 
-                    type={showPassword ? "text" : "password"} 
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="bg-muted/20 border-muted focus:ring-primary h-12 rounded-xl pr-12"
-                    required
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-                  >
-                    {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                  </button>
-                </div>
-              </div>
-              <Button type="submit" className="w-full bg-primary hover:bg-primary/90 text-primary-foreground h-12 rounded-xl shadow-lg shadow-primary/20 transition-all font-bold" disabled={isLoading}>
-                {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : (
-                  <>
-                    <LogIn className="w-5 h-5 mr-2" />
-                    Se connecter
-                  </>
-                )}
-              </Button>
-            </form>
+          <CardContent className="pb-8">
+            <Tabs defaultValue="login" className="space-y-6">
+              <TabsList className="grid w-full grid-cols-2 rounded-xl bg-muted/20">
+                <TabsTrigger value="login" className="rounded-lg">Connexion</TabsTrigger>
+                <TabsTrigger value="signup" className="rounded-lg">Créer un compte</TabsTrigger>
+              </TabsList>
 
-            <div className="relative">
+              <TabsContent value="login" className="space-y-5">
+                <form onSubmit={handleEmailLogin} className="space-y-5">
+                  <div className="space-y-2">
+                    <Label htmlFor="login-email" className="text-[10px] uppercase font-bold tracking-widest opacity-70">Identifiant professionnel</Label>
+                    <Input 
+                      id="login-email" 
+                      type="email" 
+                      placeholder="admin@zenith-stay.com" 
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className="bg-muted/20 border-muted focus:ring-primary h-12 rounded-xl"
+                      required
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <div className="flex justify-between items-center">
+                      <Label htmlFor="login-password" className="text-[10px] uppercase font-bold tracking-widest opacity-70">Mot de passe</Label>
+                      <Button variant="link" className="h-auto p-0 text-[10px] uppercase font-bold text-muted-foreground hover:text-primary">
+                        Perdu ?
+                      </Button>
+                    </div>
+                    <div className="relative">
+                      <Input 
+                        id="login-password" 
+                        type={showPassword ? "text" : "password"} 
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        className="bg-muted/20 border-muted focus:ring-primary h-12 rounded-xl pr-12"
+                        required
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                      >
+                        {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                      </button>
+                    </div>
+                  </div>
+                  <Button type="submit" className="w-full bg-primary hover:bg-primary/90 text-primary-foreground h-12 rounded-xl shadow-lg shadow-primary/20 transition-all font-bold" disabled={isLoading}>
+                    {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : (
+                      <>
+                        <LogIn className="w-5 h-5 mr-2" />
+                        Se connecter
+                      </>
+                    )}
+                  </Button>
+                </form>
+              </TabsContent>
+
+              <TabsContent value="signup" className="space-y-5">
+                <form onSubmit={handleEmailSignUp} className="space-y-5">
+                  <div className="space-y-2">
+                    <Label htmlFor="signup-email" className="text-[10px] uppercase font-bold tracking-widest opacity-70">E-mail personnel / pro</Label>
+                    <Input 
+                      id="signup-email" 
+                      type="email" 
+                      placeholder="votre@email.com" 
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className="bg-muted/20 border-muted focus:ring-primary h-12 rounded-xl"
+                      required
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="signup-password" className="text-[10px] uppercase font-bold tracking-widest opacity-70">Nouveau mot de passe</Label>
+                    <div className="relative">
+                      <Input 
+                        id="signup-password" 
+                        type={showPassword ? "text" : "password"} 
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        className="bg-muted/20 border-muted focus:ring-primary h-12 rounded-xl pr-12"
+                        required
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                      >
+                        {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                      </button>
+                    </div>
+                  </div>
+                  <Button type="submit" className="w-full bg-accent hover:bg-accent/90 text-accent-foreground h-12 rounded-xl shadow-lg shadow-accent/20 transition-all font-bold" disabled={isLoading}>
+                    {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : (
+                      <>
+                        <UserPlus className="w-5 h-5 mr-2" />
+                        S'inscrire
+                      </>
+                    )}
+                  </Button>
+                </form>
+              </TabsContent>
+            </Tabs>
+
+            <div className="relative my-8">
               <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-muted" /></div>
               <div className="relative flex justify-center text-[10px] uppercase font-bold tracking-widest">
-                <span className="bg-background px-2 text-muted-foreground">Ou accès rapide</span>
+                <span className="bg-[#1e1e1a] px-2 text-muted-foreground">Accès rapide</span>
               </div>
             </div>
 

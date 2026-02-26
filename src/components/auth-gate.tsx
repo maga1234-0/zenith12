@@ -2,8 +2,8 @@
 'use client';
 
 import { useEffect, useState, useRef } from 'react';
-import { useUser, useFirestore, useDoc, useMemoFirebase, setDocumentNonBlocking, useAuth } from '@/firebase';
-import { doc } from 'firebase/firestore';
+import { useUser, useFirestore, useDoc, useMemoFirebase, setDocumentNonBlocking, deleteDocumentNonBlocking, useAuth } from '@/firebase';
+import { doc, getDoc, collection, query, where, getDocs } from 'firebase/firestore';
 import { Loader2, LogOut, AlertCircle } from 'lucide-react';
 import { useRouter, usePathname } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -40,34 +40,64 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   }, [user, isUserLoading, pathname, router]);
 
   useEffect(() => {
-    if (user && !isProfileLoading && !profile && db && !provisioningAttempted.current) {
-      provisioningAttempted.current = true;
-      setIsProvisioning(true);
-      
-      const isSuperDemo = typeof window !== 'undefined' && localStorage.getItem('zenith_super_admin_demo') === 'true';
-      const isSuperEmail = user.email?.toLowerCase().includes('super') || user.email === 'admin@zenith-stay.com';
-      const isSuper = isSuperDemo || isSuperEmail;
-      
-      const userProfile = {
-        id: user.uid,
-        hotelId: isSuper ? 'global' : 'zenith-01',
-        firstName: isSuperDemo ? 'Super' : (user.isAnonymous ? 'Invité' : (user.displayName?.split(' ')[0] || 'Directeur')),
-        lastName: isSuperDemo ? 'Admin' : (user.isAnonymous ? 'Utilisateur' : (user.displayName?.split(' ')[1] || 'Général')),
-        email: user.email || (isSuperDemo ? 'super-demo@zenith.com' : 'invite@zenith.com'),
-        phone: "+33 0 00 00 00 00",
-        role: isSuper ? 'super_admin' : 'admin_hotel',
-        isActive: true,
-        createdAt: new Date().toISOString(),
-      };
-      
-      setDocumentNonBlocking(doc(db, 'users', user.uid), userProfile, { merge: true });
-      if (isSuperDemo && typeof window !== 'undefined') localStorage.removeItem('zenith_super_admin_demo');
+    const runProvisioning = async () => {
+      if (user && !isProfileLoading && !profile && db && !provisioningAttempted.current) {
+        provisioningAttempted.current = true;
+        setIsProvisioning(true);
+        
+        const isSuperDemo = typeof window !== 'undefined' && localStorage.getItem('zenith_super_admin_demo') === 'true';
+        const isSuperEmail = user.email?.toLowerCase().includes('super') || user.email === 'admin@zenith-stay.com';
+        const isSuper = isSuperDemo || isSuperEmail;
 
-      // Stay in provisioning mode for a few seconds to let rules engine sync
-      setTimeout(() => {
-        setIsProvisioning(false);
-      }, 5000);
-    }
+        // Pattern de liaison pour le personnel : on cherche par e-mail
+        // Dans ce prototype, on vérifie s'il y a un document temporaire avec l'ID = e-mail
+        if (user.email) {
+          try {
+            const emailDocRef = doc(db, 'users', user.email);
+            const emailDocSnap = await getDoc(emailDocRef);
+
+            if (emailDocSnap.exists()) {
+              const existingData = emailDocSnap.data();
+              // On migre les données vers le nouvel UID
+              setDocumentNonBlocking(doc(db, 'users', user.uid), {
+                ...existingData,
+                id: user.uid,
+                updatedAt: new Date().toISOString()
+              }, { merge: true });
+              // On supprime le document temporaire basé sur l'e-mail
+              deleteDocumentNonBlocking(emailDocRef);
+              
+              setTimeout(() => setIsProvisioning(false), 3000);
+              return;
+            }
+          } catch (e) {
+            console.warn("Liaison par e-mail échouée, passage au provisionnement par défaut", e);
+          }
+        }
+        
+        const userProfile = {
+          id: user.uid,
+          hotelId: isSuper ? 'global' : 'zenith-01',
+          firstName: isSuperDemo ? 'Super' : (user.isAnonymous ? 'Invité' : (user.displayName?.split(' ')[0] || 'Utilisateur')),
+          lastName: isSuperDemo ? 'Admin' : (user.isAnonymous ? 'Collaborateur' : (user.displayName?.split(' ')[1] || 'PMS')),
+          email: user.email || (isSuperDemo ? 'super-admin@zenith.com' : 'invite@zenith.com'),
+          phone: "+33 0 00 00 00 00",
+          role: isSuper ? 'super_admin' : 'staff',
+          isActive: true,
+          createdAt: new Date().toISOString(),
+        };
+        
+        setDocumentNonBlocking(doc(db, 'users', user.uid), userProfile, { merge: true });
+        if (isSuperDemo && typeof window !== 'undefined') localStorage.removeItem('zenith_super_admin_demo');
+
+        // Délai de synchronisation pour les règles de sécurité
+        setTimeout(() => {
+          setIsProvisioning(false);
+        }, 5000);
+      }
+    };
+
+    runProvisioning();
   }, [user, isProfileLoading, profile, db]);
 
   useEffect(() => {
@@ -94,7 +124,6 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     return <>{children}</>;
   }
 
-  // Force loading if provisioning is active, even if profile is in cache
   const showLoading = isUserLoading || (user && (isProfileLoading || isProvisioning || !profile));
 
   if (!mounted || showLoading) {
@@ -109,7 +138,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
           <div className="space-y-3">
             <h2 className="text-lg font-headline font-bold uppercase tracking-[0.4em] text-foreground">Zenith Stay</h2>
             <p className="text-[10px] uppercase tracking-widest text-muted-foreground animate-pulse">
-              Authentification sécurisée...
+              Chargement sécurisé...
             </p>
           </div>
 
@@ -117,10 +146,10 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
             <div className="pt-8 space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-1000">
               <div className="flex items-center gap-2 justify-center text-accent text-xs">
                 <AlertCircle className="w-4 h-4" />
-                <p>Initialisation du profil en cours...</p>
+                <p>Initialisation du profil...</p>
               </div>
               <div className="flex flex-col gap-2">
-                <Button variant="outline" size="sm" onClick={() => window.location.reload()} className="text-[10px] uppercase font-bold tracking-widest border-muted">
+                <Button variant="outline" size="sm" onClick={() => window.location.reload()} className="text-[10px] uppercase font-bold tracking-widest border-muted rounded-xl">
                   Réessayer
                 </Button>
                 <Button variant="ghost" size="sm" onClick={handleSignOut} className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground hover:text-destructive">
