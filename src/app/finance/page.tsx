@@ -45,6 +45,7 @@ export default function FinancePage() {
   const { data: profile } = useDoc(userDocRef);
 
   const hotelId = profile?.hotelId || HOTEL_ID;
+  const role = profile?.role || 'staff';
 
   const resQuery = useMemoFirebase(() => {
     if (!db || !user || !hotelId) return null;
@@ -111,7 +112,8 @@ export default function FinancePage() {
     window.print();
   };
 
-  const canCreateInvoice = profile?.role === 'super_admin' || profile?.role === 'admin_hotel' || profile?.role === 'reception';
+  const canExport = role === 'super_admin' || role === 'admin_hotel' || role === 'auditor' || role === 'manager';
+  const canCreateInvoice = role === 'super_admin' || role === 'admin_hotel';
 
   return (
     <div className="flex min-h-screen bg-background">
@@ -125,14 +127,16 @@ export default function FinancePage() {
             <h1 className="text-xl font-headline font-bold">Contrôleur Financier</h1>
           </div>
           <div className="flex items-center gap-3">
-            <Button 
-              variant="outline" 
-              size="sm" 
-              className="gap-2 rounded-full border-muted"
-              onClick={handleExportReport}
-            >
-              <Download className="w-4 h-4" /> Télécharger PDF
-            </Button>
+            {canExport && (
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="gap-2 rounded-full border-muted"
+                onClick={handleExportReport}
+              >
+                <Download className="w-4 h-4" /> Télécharger PDF
+              </Button>
+            )}
             {canCreateInvoice && (
               <Button 
                 size="sm" 

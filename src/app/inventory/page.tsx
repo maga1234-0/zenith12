@@ -114,6 +114,8 @@ export default function InventoryPage() {
   const { data: profile } = useDoc(userDocRef);
 
   const hotelId = profile?.hotelId || "zenith-01";
+  const role = profile?.role || 'staff';
+  const canManageInventory = role === 'super_admin' || role === 'admin_hotel' || role === 'manager';
 
   const roomsQuery = useMemoFirebase(() => {
     if (!db || !hotelId) return null;
@@ -245,9 +247,11 @@ export default function InventoryPage() {
                 className="bg-muted/30 border-muted rounded-full pl-10 pr-4 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-primary w-48"
               />
             </div>
-            <Button variant="outline" size="sm" className="gap-2 rounded-full" onClick={() => setIsAddDialogOpen(true)}>
-              <Plus className="w-4 h-4" /> Ajouter une unité
-            </Button>
+            {canManageInventory && (
+              <Button variant="outline" size="sm" className="gap-2 rounded-full" onClick={() => setIsAddDialogOpen(true)}>
+                <Plus className="w-4 h-4" /> Ajouter une unité
+              </Button>
+            )}
           </div>
         </header>
 
@@ -440,11 +444,11 @@ export default function InventoryPage() {
             <div className="grid gap-4 py-4">
               <div className="grid gap-2">
                 <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">Type de chambre</Label>
-                <Input value={editingRoom.type || ""} onChange={(e) => setEditingRoom({...editingRoom, type: e.target.value})} className="bg-muted/30 border-muted" />
+                <Input disabled={!canManageInventory} value={editingRoom.type || ""} onChange={(e) => setEditingRoom({...editingRoom, type: e.target.value})} className="bg-muted/30 border-muted" />
               </div>
               <div className="grid gap-2">
                 <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">Tarif ({currencySymbol})</Label>
-                <Input type="number" value={editingRoom.price || ""} onChange={(e) => setEditingRoom({...editingRoom, price: parseInt(e.target.value) || 0})} className="bg-muted/30 border-muted" />
+                <Input disabled={!canManageInventory} type="number" value={editingRoom.price || ""} onChange={(e) => setEditingRoom({...editingRoom, price: parseInt(e.target.value) || 0})} className="bg-muted/30 border-muted" />
               </div>
               <div className="grid gap-2">
                 <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">Statut opérationnel</Label>

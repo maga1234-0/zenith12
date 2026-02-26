@@ -37,7 +37,7 @@ const navItems = [
   { icon: UserCheck, label: "Personnel", href: "/staff", roles: ['super_admin', 'admin_hotel', 'manager'] },
   { icon: ClipboardList, label: "Gouvernance", href: "/housekeeping", roles: ['super_admin', 'admin_hotel', 'manager', 'staff'] },
   { icon: ListRestart, label: "Journal d'opérations", href: "/activity", roles: ['super_admin', 'admin_hotel', 'manager', 'auditor'] },
-  { icon: CreditCard, label: "Finance", href: "/finance", roles: ['super_admin', 'admin_hotel', 'manager', 'auditor'] },
+  { icon: CreditCard, label: "Finance", href: "/finance", roles: ['super_admin', 'admin_hotel', 'manager', 'auditor', 'reception'] },
   { icon: BarChart3, label: "Analytique", href: "/analytics", roles: ['super_admin', 'admin_hotel', 'manager', 'auditor'] },
   { icon: Building2, label: "Établissements", href: "/hotels", roles: ['super_admin', 'admin_hotel'] },
   { icon: ShieldCheck, label: "Sécurité", href: "/security", roles: ['super_admin', 'admin_hotel'] },
