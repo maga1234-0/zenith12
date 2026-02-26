@@ -167,6 +167,7 @@ export default function StaffManagementPage() {
 
   if (!isMounted) return null;
 
+  // Manager can VIEW staff but NOT MANAGE (add/edit/delete)
   const canManageStaff = profile?.role === 'super_admin' || profile?.role === 'admin_hotel';
   const canViewStaff = profile?.role === 'manager' || canManageStaff;
 
@@ -241,7 +242,7 @@ export default function StaffManagementPage() {
                               <MoreVertical className="w-4 h-4" />
                             </Button>
                           </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="w-52 bg-card border-muted">
+                          <DropdownMenuContent align="end" className="w-52 bg-card border-muted shadow-2xl">
                             <DropdownMenuLabel className="text-[10px] uppercase font-bold tracking-widest opacity-50">Détails</DropdownMenuLabel>
                             <DropdownMenuItem onClick={() => { setEditingStaff({...member}); setIsEditStaffOpen(true); }} className="text-xs cursor-pointer gap-2">
                               <Eye className="w-3.5 h-3.5" /> Voir profil
@@ -296,7 +297,7 @@ export default function StaffManagementPage() {
                 <Label className="text-[10px] uppercase font-bold opacity-60">Rôle système</Label>
                 <Select value={newStaff.role} onValueChange={(val) => setNewStaff({...newStaff, role: val})}>
                   <SelectTrigger className="bg-muted/30 border-muted h-11"><SelectValue /></SelectTrigger>
-                  <SelectContent className="bg-popover border-muted">
+                  <SelectContent className="bg-popover border-muted shadow-2xl">
                     {profile?.role === 'super_admin' && <SelectItem value="super_admin">Super Admin</SelectItem>}
                     <SelectItem value="admin_hotel">Hôtel Admin</SelectItem>
                     <SelectItem value="manager">Manager</SelectItem>
@@ -368,7 +369,7 @@ export default function StaffManagementPage() {
                     disabled={!canManageStaff}
                   >
                     <SelectTrigger className="bg-muted/30 border-muted h-11"><SelectValue /></SelectTrigger>
-                    <SelectContent className="bg-popover border-muted">
+                    <SelectContent className="bg-popover border-muted shadow-2xl">
                       {profile?.role === 'super_admin' && <SelectItem value="super_admin">Super Admin</SelectItem>}
                       <SelectItem value="admin_hotel">Hôtel Admin</SelectItem>
                       <SelectItem value="manager">Manager</SelectItem>

@@ -26,7 +26,7 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { useUser, useDoc, useMemoFirebase } from "@/firebase";
+import { useUser, useDoc, useMemoFirebase, useFirestore } from "@/firebase";
 import { doc } from "firebase/firestore";
 
 const navItems = [
@@ -47,14 +47,15 @@ export function Sidebar() {
   const pathname = usePathname();
   const { settings } = useSettings();
   const { user } = useUser();
+  const db = useFirestore();
   const [isOpen, setIsOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [mounted, setMounted] = useState(false);
 
   const userDocRef = useMemoFirebase(() => {
-    if (!user) return null;
-    return doc(window?.firebaseFirestore || {}, 'users', user.uid);
-  }, [user]);
+    if (!user || !db) return null;
+    return doc(db, 'users', user.uid);
+  }, [user, db]);
   const { data: profile } = useDoc(userDocRef);
 
   useEffect(() => {
