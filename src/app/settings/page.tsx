@@ -40,10 +40,7 @@ export default function SettingsPage() {
     phone: ""
   });
 
-  useEffect(() => {
-    setLocalSystemName(settings.systemName);
-  }, [settings.systemName]);
-
+  // Sync form with profile data once loaded
   useEffect(() => {
     if (profile) {
       setProfileForm({
@@ -55,15 +52,29 @@ export default function SettingsPage() {
     }
   }, [profile]);
 
+  useEffect(() => {
+    setLocalSystemName(settings.systemName);
+  }, [settings.systemName]);
+
   const handleSaveSystem = async () => {
     setIsSavingSystem(true);
-    await new Promise(resolve => setTimeout(resolve, 800));
-    updateSettings({ systemName: localSystemName });
-    setIsSavingSystem(false);
-    toast({
-      title: "Paramètres mis à jour",
-      description: "La configuration du système a été enregistrée.",
-    });
+    try {
+      // Simulate network delay for UX
+      await new Promise(resolve => setTimeout(resolve, 800));
+      updateSettings({ systemName: localSystemName });
+      toast({
+        title: "Configuration enregistrée",
+        description: "Les paramètres système ont été mis à jour avec succès.",
+      });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Erreur de sauvegarde",
+        description: "Impossible d'enregistrer les paramètres système.",
+      });
+    } finally {
+      setIsSavingSystem(false);
+    }
   };
 
   const handleSaveProfile = async () => {
@@ -72,13 +83,15 @@ export default function SettingsPage() {
     if (!profileForm.firstName || !profileForm.phone) {
       toast({
         variant: "destructive",
-        title: "Erreur",
-        description: "Le prénom et le numéro de téléphone sont obligatoires.",
+        title: "Champs obligatoires",
+        description: "Le prénom et le numéro de téléphone sont requis pour valider votre profil.",
       });
       return;
     }
 
     setIsSavingProfile(true);
+    
+    // Non-blocking Firestore update
     updateDocumentNonBlocking(doc(db, 'users', user.uid), {
       firstName: profileForm.firstName,
       lastName: profileForm.lastName,
@@ -87,13 +100,14 @@ export default function SettingsPage() {
       updatedAt: new Date().toISOString()
     });
     
+    // Simulate slight delay for feedback
     setTimeout(() => {
       setIsSavingProfile(false);
       toast({
         title: "Profil mis à jour",
-        description: "Vos informations personnelles ont été enregistrées.",
+        description: "Vos informations personnelles ont été enregistrées sur le serveur.",
       });
-    }, 500);
+    }, 600);
   };
 
   return (
@@ -113,7 +127,7 @@ export default function SettingsPage() {
               className="gap-2 rounded-full border-muted"
             >
               {isSavingSystem ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-              Système
+              Sauvegarder Système
             </Button>
             <Button 
               onClick={handleSaveProfile} 
@@ -121,7 +135,7 @@ export default function SettingsPage() {
               className="bg-primary gap-2 rounded-full px-6"
             >
               {isSavingProfile ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-              {isSavingProfile ? "Enregistrement..." : "Enregistrer mon profil"}
+              {isSavingProfile ? "Enregistrement..." : "Mettre à jour mon profil"}
             </Button>
           </div>
         </header>
@@ -130,13 +144,13 @@ export default function SettingsPage() {
           {/* USER PROFILE SECTION */}
           <section className="space-y-4">
             <h2 className="text-lg font-headline font-bold flex items-center gap-2">
-              <UserCircle className="w-5 h-5 text-primary" /> Mon Profil
+              <UserCircle className="w-5 h-5 text-primary" /> Mon Profil Collaborateur
             </h2>
             <Card className="bg-card/30 border-muted rounded-2xl overflow-hidden shadow-sm">
               <CardContent className="space-y-6 pt-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-bold tracking-widest opacity-60">Prénom *</Label>
+                    <Label className="text-[10px] uppercase font-bold tracking-widest opacity-60">Prénom (Obligatoire)</Label>
                     <Input 
                       value={profileForm.firstName}
                       onChange={(e) => setProfileForm({...profileForm, firstName: e.target.value})}
@@ -152,7 +166,7 @@ export default function SettingsPage() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-bold tracking-widest opacity-60">Email professionnel</Label>
+                    <Label className="text-[10px] uppercase font-bold tracking-widest opacity-60">Email de contact</Label>
                     <div className="relative">
                       <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                       <Input 
@@ -163,7 +177,7 @@ export default function SettingsPage() {
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-bold tracking-widest opacity-60">Téléphone *</Label>
+                    <Label className="text-[10px] uppercase font-bold tracking-widest opacity-60">Téléphone (Obligatoire)</Label>
                     <div className="relative">
                       <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                       <Input 
@@ -182,12 +196,12 @@ export default function SettingsPage() {
           {/* SYSTEM SETTINGS SECTION */}
           <section className="space-y-4">
             <h2 className="text-lg font-headline font-bold flex items-center gap-2">
-              <Shield className="w-5 h-5 text-primary" /> Paramètres de base
+              <Shield className="w-5 h-5 text-primary" /> Identité du Système
             </h2>
             <Card className="bg-card/30 border-muted rounded-2xl shadow-sm">
               <CardContent className="space-y-6 pt-6">
                 <div className="grid gap-2">
-                  <Label htmlFor="system-name" className="text-[10px] uppercase font-bold tracking-widest opacity-60">Nom d'affichage du système</Label>
+                  <Label htmlFor="system-name" className="text-[10px] uppercase font-bold tracking-widest opacity-60">Nom d'affichage PMS</Label>
                   <Input 
                     id="system-name" 
                     value={localSystemName} 
@@ -197,8 +211,8 @@ export default function SettingsPage() {
                 </div>
                 <div className="flex items-center justify-between py-2">
                   <div className="space-y-1">
-                    <p className="text-sm font-medium">Sauvegardes automatiques</p>
-                    <p className="text-xs text-muted-foreground">Sauvegarder quotidiennement la base de données à 03h00</p>
+                    <p className="text-sm font-medium">Sauvegardes automatiques cloud</p>
+                    <p className="text-xs text-muted-foreground">Activer la réplication quotidienne des données</p>
                   </div>
                   <Switch 
                     checked={settings.autoBackups} 
@@ -211,37 +225,13 @@ export default function SettingsPage() {
 
           <section className="space-y-4">
             <h2 className="text-lg font-headline font-bold flex items-center gap-2">
-              <Bell className="w-5 h-5 text-accent" /> Préférences de notification
-            </h2>
-            <Card className="bg-card/30 border-muted rounded-2xl shadow-sm">
-              <CardContent className="space-y-6 pt-6">
-                <div className="flex items-center justify-between">
-                  <div className="space-y-1">
-                    <p className="text-sm font-medium">Alertes de réservation</p>
-                    <p className="text-xs text-muted-foreground">Notifier lors des nouvelles réservations web</p>
-                  </div>
-                  <Switch defaultChecked />
-                </div>
-                <div className="flex items-center justify-between">
-                  <div className="space-y-1">
-                    <p className="text-sm font-medium">Paiements en attente</p>
-                    <p className="text-xs text-muted-foreground">Rappels pour les factures non soldées</p>
-                  </div>
-                  <Switch />
-                </div>
-              </CardContent>
-            </Card>
-          </section>
-
-          <section className="space-y-4">
-            <h2 className="text-lg font-headline font-bold flex items-center gap-2">
-              <Languages className="w-5 h-5 text-chart-3" /> Localisation
+              <Languages className="w-5 h-5 text-chart-3" /> Régionalisation
             </h2>
             <Card className="bg-card/30 border-muted rounded-2xl shadow-sm">
               <CardContent className="space-y-6 pt-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-bold tracking-widest opacity-60">Devise par défaut</Label>
+                    <Label className="text-[10px] uppercase font-bold tracking-widest opacity-60">Devise de facturation</Label>
                     <select 
                       value={settings.currency}
                       onChange={(e) => updateSettings({ currency: e.target.value })}
@@ -253,7 +243,7 @@ export default function SettingsPage() {
                     </select>
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-bold tracking-widest opacity-60">Langue du système</Label>
+                    <Label className="text-[10px] uppercase font-bold tracking-widest opacity-60">Langue de l'interface</Label>
                     <select 
                       value={settings.language}
                       onChange={(e) => updateSettings({ language: e.target.value })}
