@@ -46,6 +46,7 @@ export default function Dashboard() {
   const { currencySymbol, settings } = useSettings();
   const [alerts, setAlerts] = useState(mockAlerts);
   const [mounted, setMounted] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
   const unreadCount = alerts.filter(a => !a.read).length;
 
   useEffect(() => {
@@ -86,6 +87,18 @@ export default function Dashboard() {
       window.print();
     }, 1000);
   };
+
+  const filteredReservations = useMemo(() => {
+    if (!reservations) return [];
+    if (!searchQuery) return reservations;
+    
+    return reservations.filter(res => 
+      res.guestName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      res.roomNumber?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      res.status?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      res.id?.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+  }, [reservations, searchQuery]);
 
   const chartData = useMemo(() => {
     const days = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
@@ -146,7 +159,9 @@ export default function Dashboard() {
             <div className="relative w-full max-w-sm">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <input 
-                placeholder="Rechercher dans le système..." 
+                placeholder="Rechercher un client, chambre ou statut..." 
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full bg-muted/30 border-muted rounded-full pl-10 pr-4 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-primary/50 transition-all"
               />
             </div>
@@ -323,7 +338,7 @@ export default function Dashboard() {
             </Card>
 
             <div className="print:mt-8 print:break-inside-avoid">
-              <RecentActivity reservations={reservations || []} />
+              <RecentActivity reservations={filteredReservations} />
             </div>
           </div>
         </div>
