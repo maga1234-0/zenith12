@@ -38,13 +38,14 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
 
     if (user && !isProfileLoading && !profile && db && !isProvisioning) {
       setIsProvisioning(true);
+      // Synchronisation avec les rôles définis : super_admin | admin_hotel | manager | reception | staff | auditor
       const userProfile = {
         id: user.uid,
         hotelId: 'zenith-01',
         firstName: user.isAnonymous ? 'Invité' : (user.displayName?.split(' ')[0] || 'Admin'),
         lastName: user.isAnonymous ? 'Utilisateur' : (user.displayName?.split(' ')[1] || 'Utilisateur'),
         email: user.email || 'invite@zenith.com',
-        role: 'admin',
+        role: 'admin_hotel',
         isActive: true,
         createdAt: new Date().toISOString(),
       };
