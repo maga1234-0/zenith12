@@ -26,27 +26,36 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { useUser, useDoc, useMemoFirebase } from "@/firebase";
+import { doc } from "firebase/firestore";
 
 const navItems = [
-  { icon: LayoutDashboard, label: "Tableau de bord", href: "/" },
-  { icon: CalendarDays, label: "Réservations", href: "/reservations" },
-  { icon: BedDouble, label: "Inventaire", href: "/inventory" },
-  { icon: Users, label: "CRM Client", href: "/crm" },
-  { icon: UserCheck, label: "Personnel", href: "/staff" },
-  { icon: ClipboardList, label: "Gouvernance", href: "/housekeeping" },
-  { icon: ListRestart, label: "Journal d'opérations", href: "/activity" },
-  { icon: CreditCard, label: "Finance", href: "/finance" },
-  { icon: BarChart3, label: "Analytique", href: "/analytics" },
-  { icon: Building2, label: "Établissements", href: "/hotels" },
-  { icon: ShieldCheck, label: "Sécurité", href: "/security" },
+  { icon: LayoutDashboard, label: "Tableau de bord", href: "/", roles: ['super_admin', 'admin_hotel', 'manager', 'reception', 'staff', 'auditor'] },
+  { icon: CalendarDays, label: "Réservations", href: "/reservations", roles: ['super_admin', 'admin_hotel', 'manager', 'reception'] },
+  { icon: BedDouble, label: "Inventaire", href: "/inventory", roles: ['super_admin', 'admin_hotel', 'manager', 'reception', 'staff'] },
+  { icon: Users, label: "CRM Client", href: "/crm", roles: ['super_admin', 'admin_hotel', 'manager', 'reception'] },
+  { icon: UserCheck, label: "Personnel", href: "/staff", roles: ['super_admin', 'admin_hotel', 'manager'] },
+  { icon: ClipboardList, label: "Gouvernance", href: "/housekeeping", roles: ['super_admin', 'admin_hotel', 'manager', 'staff'] },
+  { icon: ListRestart, label: "Journal d'opérations", href: "/activity", roles: ['super_admin', 'admin_hotel', 'manager', 'auditor'] },
+  { icon: CreditCard, label: "Finance", href: "/finance", roles: ['super_admin', 'admin_hotel', 'manager', 'auditor'] },
+  { icon: BarChart3, label: "Analytique", href: "/analytics", roles: ['super_admin', 'admin_hotel', 'manager', 'auditor'] },
+  { icon: Building2, label: "Établissements", href: "/hotels", roles: ['super_admin', 'admin_hotel'] },
+  { icon: ShieldCheck, label: "Sécurité", href: "/security", roles: ['super_admin', 'admin_hotel'] },
 ];
 
 export function Sidebar() {
   const pathname = usePathname();
   const { settings } = useSettings();
+  const { user } = useUser();
   const [isOpen, setIsOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [mounted, setMounted] = useState(false);
+
+  const userDocRef = useMemoFirebase(() => {
+    if (!user) return null;
+    return doc(window?.firebaseFirestore || {}, 'users', user.uid);
+  }, [user]);
+  const { data: profile } = useDoc(userDocRef);
 
   useEffect(() => {
     setMounted(true);
@@ -86,48 +95,50 @@ export function Sidebar() {
       
       <nav className="flex-1 overflow-y-auto py-6 px-4 space-y-1 no-scrollbar">
         <TooltipProvider delayDuration={0}>
-          {navItems.map((item) => {
-            const isActive = pathname === item.href;
-            const linkContent = (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setIsOpen(false)}
-                className={cn(
-                  "flex items-center gap-3 px-3 py-2.5 rounded-md transition-all group relative",
-                  isActive 
-                    ? "bg-primary/10 text-primary" 
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                  !mobile && isCollapsed && "justify-center px-2"
-                )}
-              >
-                <item.icon className={cn(
-                  "w-5 h-5 transition-transform",
-                  isActive ? "text-primary" : "group-hover:scale-110"
-                )} />
-                {(!isCollapsed || mobile) && (
-                  <span className="text-sm font-medium truncate">{item.label}</span>
-                )}
-                {isActive && !isCollapsed && (
-                  <div className="ml-auto w-1.5 h-1.5 rounded-full bg-primary" />
-                )}
-                {isActive && isCollapsed && !mobile && (
-                  <div className="absolute left-0 w-1 h-6 bg-primary rounded-r-full" />
-                )}
-              </Link>
-            );
-
-            if (!mobile && isCollapsed) {
-              return (
-                <Tooltip key={item.href}>
-                  <TooltipTrigger asChild>{linkContent}</TooltipTrigger>
-                  <TooltipContent side="right" className="font-medium">{item.label}</TooltipContent>
-                </Tooltip>
+          {navItems
+            .filter(item => !profile?.role || item.roles.includes(profile.role))
+            .map((item) => {
+              const isActive = pathname === item.href;
+              const linkContent = (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setIsOpen(false)}
+                  className={cn(
+                    "flex items-center gap-3 px-3 py-2.5 rounded-md transition-all group relative",
+                    isActive 
+                      ? "bg-primary/10 text-primary" 
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                    !mobile && isCollapsed && "justify-center px-2"
+                  )}
+                >
+                  <item.icon className={cn(
+                    "w-5 h-5 transition-transform",
+                    isActive ? "text-primary" : "group-hover:scale-110"
+                  )} />
+                  {(!isCollapsed || mobile) && (
+                    <span className="text-sm font-medium truncate">{item.label}</span>
+                  )}
+                  {isActive && !isCollapsed && (
+                    <div className="ml-auto w-1.5 h-1.5 rounded-full bg-primary" />
+                  )}
+                  {isActive && isCollapsed && !mobile && (
+                    <div className="absolute left-0 w-1 h-6 bg-primary rounded-r-full" />
+                  )}
+                </Link>
               );
-            }
 
-            return linkContent;
-          })}
+              if (!mobile && isCollapsed) {
+                return (
+                  <Tooltip key={item.href}>
+                    <TooltipTrigger asChild>{linkContent}</TooltipTrigger>
+                    <TooltipContent side="right" className="font-medium">{item.label}</TooltipContent>
+                  </Tooltip>
+                );
+              }
+
+              return linkContent;
+            })}
         </TooltipProvider>
       </nav>
 

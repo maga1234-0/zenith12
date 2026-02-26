@@ -8,8 +8,8 @@ import { CreditCard, ArrowUpRight, ArrowDownRight, FileText, Download, Loader2, 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useSettings } from "@/context/settings-context";
 import { cn } from "@/lib/utils";
-import { useCollection, useFirestore, useMemoFirebase, useUser } from "@/firebase";
-import { collection, query, orderBy } from "firebase/firestore";
+import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from "@/firebase";
+import { collection, query, orderBy, doc } from "firebase/firestore";
 import { useMemo, useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -38,10 +38,18 @@ export default function FinancePage() {
     setMounted(true);
   }, []);
 
-  const resQuery = useMemoFirebase(() => {
+  const userDocRef = useMemoFirebase(() => {
     if (!db || !user) return null;
-    return query(collection(db, "hotels", HOTEL_ID, "reservations"), orderBy("createdAt", "desc"));
+    return doc(db, 'users', user.uid);
   }, [db, user]);
+  const { data: profile } = useDoc(userDocRef);
+
+  const hotelId = profile?.hotelId || HOTEL_ID;
+
+  const resQuery = useMemoFirebase(() => {
+    if (!db || !user || !hotelId) return null;
+    return query(collection(db, "hotels", hotelId, "reservations"), orderBy("createdAt", "desc"));
+  }, [db, user, hotelId]);
 
   const { data: reservations, isLoading } = useCollection(resQuery);
 
@@ -103,6 +111,8 @@ export default function FinancePage() {
     window.print();
   };
 
+  const canCreateInvoice = profile?.role === 'super_admin' || profile?.role === 'admin_hotel' || profile?.role === 'reception';
+
   return (
     <div className="flex min-h-screen bg-background">
       <div className="print:hidden">
@@ -123,13 +133,15 @@ export default function FinancePage() {
             >
               <Download className="w-4 h-4" /> Télécharger PDF
             </Button>
-            <Button 
-              size="sm" 
-              className="bg-primary rounded-full gap-2"
-              onClick={handleNewInvoice}
-            >
-              <Plus className="w-4 h-4" /> Nouvelle Facture
-            </Button>
+            {canCreateInvoice && (
+              <Button 
+                size="sm" 
+                className="bg-primary rounded-full gap-2"
+                onClick={handleNewInvoice}
+              >
+                <Plus className="w-4 h-4" /> Nouvelle Facture
+              </Button>
+            )}
           </div>
         </header>
 

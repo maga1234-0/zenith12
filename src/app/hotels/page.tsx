@@ -4,7 +4,7 @@
 import { Sidebar } from "@/components/layout/sidebar";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Building2, MapPin, Plus, Star, Loader2, Trash2 } from "lucide-react";
+import { Building2, MapPin, Plus, Star, Loader2, Trash2, ShieldAlert } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc, setDocumentNonBlocking, deleteDocumentNonBlocking } from "@/firebase";
@@ -52,6 +52,28 @@ export default function HotelsPage() {
     deleteDocumentNonBlocking(doc(db, "hotels", hotel.id));
     toast({ variant: "destructive", title: "Suppression effectuée", description: `${hotel.name} a été retiré du portefeuille.` });
   };
+
+  const isRestricted = profile?.role === 'manager' || profile?.role === 'reception' || profile?.role === 'staff' || profile?.role === 'auditor';
+
+  if (isRestricted) {
+    return (
+      <div className="flex min-h-screen bg-background">
+        <Sidebar />
+        <main className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-6">
+          <div className="w-20 h-20 bg-destructive/10 rounded-full flex items-center justify-center">
+            <ShieldAlert className="w-10 h-10 text-destructive" />
+          </div>
+          <div className="space-y-2">
+            <h2 className="text-2xl font-headline font-bold">Accès non autorisé</h2>
+            <p className="text-muted-foreground max-w-sm">
+              Désolé, vous n'avez pas les habilitations nécessaires pour gérer le portefeuille d'établissements. Contactez votre Super Administrateur.
+            </p>
+          </div>
+          <Button variant="outline" onClick={() => window.location.href = "/"}>Retour au tableau de bord</Button>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-screen bg-background">
