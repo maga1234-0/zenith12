@@ -32,9 +32,10 @@ service cloud.firestore {
       // Basic profile access for all authenticated users
       allow get: if isSignedIn();
       
-      // Listing users is restricted to super admins or hotel admins/managers for their own hotel
+      // Listing users is restricted to super admins OR hotel management roles for their own hotel
+      // Included 'auditor' as they need to see the staff list for governance
       allow list: if isSuperAdmin() || 
-        (isSignedIn() && getUserData().role in ['admin_hotel', 'manager'] && getUserData().hotelId == resource.data.hotelId);
+        (isSignedIn() && getUserData().role in ['admin_hotel', 'manager', 'auditor'] && (resource == null || resource.data.hotelId == getUserData().hotelId));
 
       // Profile creation: super admin, the user themselves, or a hotel admin/manager for their hotel
       allow create: if isSuperAdmin() || 
@@ -46,9 +47,9 @@ service cloud.firestore {
         (isSignedIn() && request.auth.uid == userId) ||
         (isSignedIn() && getUserData().role in ['admin_hotel', 'manager'] && resource.data.hotelId == getUserData().hotelId);
 
-      // Profile deletion: super admin or hotel admin/manager for their hotel
+      // Profile deletion: super admin or hotel admin for their hotel
       allow delete: if isSuperAdmin() ||
-        (isSignedIn() && getUserData().role in ['admin_hotel', 'manager'] && resource.data.hotelId == getUserData().hotelId);
+        (isSignedIn() && getUserData().role == 'admin_hotel' && resource.data.hotelId == getUserData().hotelId);
     }
 
     match /hotels/{hotelId} {

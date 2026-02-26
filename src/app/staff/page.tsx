@@ -12,10 +12,8 @@ import {
   ShieldAlert, 
   ShieldCheck, 
   Loader2, 
-  UserMinus, 
   UserCog, 
   Power, 
-  Pencil, 
   Briefcase,
   Eye,
   Mail,
@@ -92,10 +90,13 @@ export default function StaffManagementPage() {
   }, [profile]);
 
   const staffQuery = useMemoFirebase(() => {
-    if (!db || !profile) return null;
+    if (!db || !profile || !profile.role) return null;
+    
     if (profile.role === 'super_admin') {
       return query(collection(db, "users"));
     }
+    
+    // For admins, managers, and auditors: only show staff from their hotel
     return query(
       collection(db, "users"),
       where("hotelId", "==", profile.hotelId || HOTEL_ID)
@@ -114,8 +115,8 @@ export default function StaffManagementPage() {
 
   const currentUserRole = profile?.role || 'staff';
   const isReadOnly = currentUserRole === 'auditor';
-  const canManageStaff = !isReadOnly && (currentUserRole === 'super_admin' || currentUserRole === 'admin_hotel');
-  const isManager = currentUserRole === 'manager';
+  const canManageStaff = !isReadOnly && (currentUserRole === 'super_admin' || currentUserRole === 'admin_hotel' || currentUserRole === 'manager');
+  const isSuperAdmin = currentUserRole === 'super_admin';
 
   const handleAddStaff = () => {
     if (!db || !profile || !newStaff.firstName || !newStaff.email || isReadOnly) {
@@ -124,7 +125,7 @@ export default function StaffManagementPage() {
     }
 
     const staffId = `staff-${Math.random().toString(36).substr(2, 9)}`;
-    const effectiveHotelId = profile.role === 'super_admin' ? newStaff.hotelId : profile.hotelId;
+    const effectiveHotelId = isSuperAdmin ? newStaff.hotelId : (profile.hotelId || HOTEL_ID);
 
     const staffData = {
       id: staffId,
@@ -187,7 +188,7 @@ export default function StaffManagementPage() {
             <UserCog className="w-5 h-5 text-primary" />
             <h1 className="text-xl font-headline font-bold">Équipe & Collaborateurs</h1>
           </div>
-          {canManageStaff && (
+          {canManageStaff && currentUserRole !== 'manager' && (
             <Button onClick={() => setIsAddStaffOpen(true)} className="bg-primary rounded-full px-6 gap-2 shadow-lg shadow-primary/20">
               <UserPlus className="w-4 h-4" /> Nouveau collaborateur
             </Button>
@@ -270,9 +271,9 @@ export default function StaffManagementPage() {
                           setIsEditStaffOpen(true);
                         }}
                       >
-                        <Eye className="w-3.5 h-3.5" /> Détails
+                        <Eye className="w-3.5 h-3.5" /> {canManageStaff ? "Éditer" : "Voir"}
                       </Button>
-                      {canManageStaff && (
+                      {canManageStaff && currentUserRole !== 'manager' && (
                         <>
                           <Button 
                             variant="outline" 
@@ -304,7 +305,6 @@ export default function StaffManagementPage() {
         </div>
       </main>
 
-      {/* Dialog: Nouveau Collaborateur */}
       <Dialog open={isAddStaffOpen} onOpenChange={setIsAddStaffOpen}>
         <DialogContent className="sm:max-w-[450px] bg-card border-muted text-card-foreground rounded-3xl">
           <DialogHeader>
@@ -332,7 +332,7 @@ export default function StaffManagementPage() {
                 <Select value={newStaff.role} onValueChange={(val) => setNewStaff({...newStaff, role: val})}>
                   <SelectTrigger className="bg-muted/30 border-muted h-11 rounded-xl"><SelectValue /></SelectTrigger>
                   <SelectContent className="bg-popover border-muted shadow-2xl">
-                    {profile?.role === 'super_admin' && <SelectItem value="super_admin">Super Admin</SelectItem>}
+                    {isSuperAdmin && <SelectItem value="super_admin">Super Admin</SelectItem>}
                     <SelectItem value="admin_hotel">Hôtel Admin</SelectItem>
                     <SelectItem value="manager">Manager</SelectItem>
                     <SelectItem value="reception">Réception</SelectItem>
@@ -344,9 +344,9 @@ export default function StaffManagementPage() {
               <div className="space-y-1">
                 <Label className="text-[10px] uppercase font-bold opacity-60">Établissement</Label>
                 <Input 
-                  value={profile?.role === 'super_admin' ? newStaff.hotelId : (profile?.hotelId || HOTEL_ID)} 
-                  onChange={(e) => profile?.role === 'super_admin' && setNewStaff({...newStaff, hotelId: e.target.value})} 
-                  disabled={profile?.role !== 'super_admin'} 
+                  value={isSuperAdmin ? newStaff.hotelId : (profile?.hotelId || HOTEL_ID)} 
+                  onChange={(e) => isSuperAdmin && setNewStaff({...newStaff, hotelId: e.target.value})} 
+                  disabled={!isSuperAdmin} 
                   className="bg-muted/30 border-muted h-11 rounded-xl" 
                 />
               </div>
@@ -359,12 +359,11 @@ export default function StaffManagementPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Dialog: Profil Détails / Édition */}
       <Dialog open={isEditStaffOpen} onOpenChange={setIsEditStaffOpen}>
         <DialogContent className="sm:max-w-[450px] bg-card border-muted text-card-foreground rounded-3xl">
           <DialogHeader>
             <DialogTitle className="font-headline font-bold text-xl uppercase tracking-tighter">Profil collaborateur</DialogTitle>
-            <DialogDescription>{canManageStaff ? "Modifiez les informations du collaborateur." : "Détails du membre de l'équipe."}</DialogDescription>
+            <DialogDescription>{canManageStaff && currentUserRole !== 'manager' ? "Modifiez les informations du collaborateur." : "Détails du membre de l'équipe."}</DialogDescription>
           </DialogHeader>
           {editingStaff && (
             <div className="grid gap-4 py-4">
@@ -384,7 +383,7 @@ export default function StaffManagementPage() {
                   <Input 
                     value={editingStaff.firstName} 
                     onChange={(e) => setEditingStaff({...editingStaff, firstName: e.target.value})} 
-                    disabled={!canManageStaff}
+                    disabled={!canManageStaff || currentUserRole === 'manager'}
                     className="bg-muted/30 border-muted h-11 rounded-xl" 
                   />
                 </div>
@@ -393,7 +392,7 @@ export default function StaffManagementPage() {
                   <Input 
                     value={editingStaff.lastName} 
                     onChange={(e) => setEditingStaff({...editingStaff, lastName: e.target.value})} 
-                    disabled={!canManageStaff}
+                    disabled={!canManageStaff || currentUserRole === 'manager'}
                     className="bg-muted/30 border-muted h-11 rounded-xl" 
                   />
                 </div>
@@ -404,7 +403,7 @@ export default function StaffManagementPage() {
                   type="email" 
                   value={editingStaff.email} 
                   onChange={(e) => setEditingStaff({...editingStaff, email: e.target.value})} 
-                  disabled={!canManageStaff}
+                  disabled={!canManageStaff || currentUserRole === 'manager'}
                   className="bg-muted/30 border-muted h-11 rounded-xl" 
                 />
               </div>
@@ -414,11 +413,11 @@ export default function StaffManagementPage() {
                   <Select 
                     value={editingStaff.role} 
                     onValueChange={(val) => setEditingStaff({...editingStaff, role: val})}
-                    disabled={!canManageStaff}
+                    disabled={!canManageStaff || currentUserRole === 'manager'}
                   >
                     <SelectTrigger className="bg-muted/30 border-muted h-11 rounded-xl"><SelectValue /></SelectTrigger>
                     <SelectContent className="bg-popover border-muted shadow-2xl">
-                      {profile?.role === 'super_admin' && <SelectItem value="super_admin">Super Admin</SelectItem>}
+                      {isSuperAdmin && <SelectItem value="super_admin">Super Admin</SelectItem>}
                       <SelectItem value="admin_hotel">Hôtel Admin</SelectItem>
                       <SelectItem value="manager">Manager</SelectItem>
                       <SelectItem value="reception">Réception</SelectItem>
@@ -440,7 +439,7 @@ export default function StaffManagementPage() {
           )}
           <DialogFooter>
             <Button variant="ghost" onClick={() => setIsEditStaffOpen(false)} className="rounded-xl">Fermer</Button>
-            {canManageStaff && (
+            {canManageStaff && currentUserRole !== 'manager' && (
               <Button onClick={handleUpdateStaff} className="bg-primary px-8 rounded-xl shadow-lg shadow-primary/20">Enregistrer</Button>
             )}
           </DialogFooter>
