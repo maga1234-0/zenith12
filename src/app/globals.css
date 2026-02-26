@@ -66,33 +66,57 @@
   body {
     background: white !important;
     color: black !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 
   main {
     padding: 0 !important;
     margin: 0 !important;
     overflow: visible !important;
+    width: 100% !important;
   }
 
   .bg-card\/30 {
     background-color: transparent !important;
     border: 1px solid #eee !important;
+    box-shadow: none !important;
   }
 
   .border-muted {
-    border-color: #eee !important;
+    border-color: #ddd !important;
   }
 
   .text-muted-foreground {
-    color: #666 !important;
+    color: #444 !important;
   }
 
   .font-headline {
     color: black !important;
   }
 
-  /* Ensure charts are visible but styled for print if needed */
-  .recharts-cartesian-grid-horizontal line {
+  /* Force visibility of charts */
+  .recharts-responsive-container {
+    width: 100% !important;
+    height: 400px !important;
+    min-height: 400px !important;
+  }
+
+  .recharts-surface {
+    overflow: visible !important;
+  }
+
+  .recharts-cartesian-grid-horizontal line,
+  .recharts-cartesian-grid-vertical line {
     stroke: #eee !important;
+  }
+
+  .recharts-text {
+    fill: black !important;
+    font-weight: bold !important;
+  }
+
+  .recharts-area-path {
+    stroke-width: 3px !important;
   }
 }

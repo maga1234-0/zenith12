@@ -76,7 +76,6 @@ export default function Dashboard() {
       title: "Génération du PDF",
       description: "Votre rapport de performance est prêt pour l'enregistrement.",
     });
-    // Let the toast show for a brief moment before triggering print
     setTimeout(() => {
       window.print();
     }, 1000);
@@ -220,7 +219,7 @@ export default function Dashboard() {
           <StatsGrid rooms={rooms || []} reservations={reservations || []} />
 
           <div className="grid gap-6 grid-cols-1 lg:grid-cols-3">
-            <Card className="lg:col-span-2 bg-card/30 border-muted relative overflow-hidden group print:border-none print:bg-white">
+            <Card className="lg:col-span-2 bg-card/30 border-muted relative overflow-hidden group print:border-none print:bg-white print:shadow-none">
               <div className="absolute top-0 right-0 p-6 opacity-10 group-hover:opacity-20 transition-opacity print:hidden">
                 <TrendingUp className="w-24 h-24 text-primary" />
               </div>
@@ -240,7 +239,7 @@ export default function Dashboard() {
                   </div>
                 </div>
               </CardHeader>
-              <CardContent className="h-[350px] pt-8">
+              <CardContent className="h-[350px] pt-8 print:h-[400px]">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={chartData}>
                     <defs>
