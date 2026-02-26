@@ -19,7 +19,8 @@ import {
   Mail,
   Phone as PhoneIcon,
   Building2,
-  Trash2
+  Trash2,
+  Lock
 } from "lucide-react";
 import { useState, useMemo, useEffect } from "react";
 import { 
@@ -78,6 +79,7 @@ export default function StaffManagementPage() {
     lastName: "",
     email: "",
     phone: "",
+    password: "",
     role: "reception",
     hotelId: ""
   });
@@ -118,11 +120,11 @@ export default function StaffManagementPage() {
   const isSuperAdmin = currentUserRole === 'super_admin';
 
   const handleAddStaff = () => {
-    if (!db || !profile || !newStaff.firstName || !newStaff.email || !newStaff.phone || isReadOnly) {
+    if (!db || !profile || !newStaff.firstName || !newStaff.email || !newStaff.phone || !newStaff.password || isReadOnly) {
       toast({ 
         variant: "destructive", 
         title: "Informations manquantes", 
-        description: "Le prénom, l'email et le numéro de téléphone sont requis." 
+        description: "Le prénom, l'email, le téléphone et le mot de passe sont requis." 
       });
       return;
     }
@@ -137,6 +139,7 @@ export default function StaffManagementPage() {
       lastName: newStaff.lastName || "",
       email: newStaff.email,
       phone: newStaff.phone,
+      password: newStaff.password,
       role: newStaff.role,
       isActive: true,
       createdAt: new Date().toISOString(),
@@ -144,14 +147,16 @@ export default function StaffManagementPage() {
 
     setDocumentNonBlocking(doc(db, "users", staffId), staffData, { merge: true });
     setIsAddStaffOpen(false);
-    setNewStaff({ firstName: "", lastName: "", email: "", phone: "", role: "reception", hotelId: profile.hotelId || HOTEL_ID });
+    setNewStaff({ firstName: "", lastName: "", email: "", phone: "", password: "", role: "reception", hotelId: profile.hotelId || HOTEL_ID });
     toast({ title: "Personnel ajouté", description: `${newStaff.firstName} a été créé avec succès.` });
   };
 
   const handleUpdateStaff = () => {
-    if (!db || !editingStaff || isReadOnly || !editingStaff.phone) {
+    if (!db || !editingStaff || isReadOnly || !editingStaff.phone || !editingStaff.password) {
       if (editingStaff && !editingStaff.phone) {
         toast({ variant: "destructive", title: "Erreur", description: "Le numéro de téléphone est obligatoire." });
+      } else if (editingStaff && !editingStaff.password) {
+        toast({ variant: "destructive", title: "Erreur", description: "Le mot de passe est obligatoire." });
       }
       return;
     }
@@ -331,9 +336,15 @@ export default function StaffManagementPage() {
               <Label className="text-[10px] uppercase font-bold opacity-60">Adresse Email *</Label>
               <Input type="email" value={newStaff.email} onChange={(e) => setNewStaff({...newStaff, email: e.target.value})} className="bg-muted/30 border-muted h-11 rounded-xl" />
             </div>
-            <div className="space-y-1">
-              <Label className="text-[10px] uppercase font-bold opacity-60">Téléphone *</Label>
-              <Input placeholder="+33 ..." value={newStaff.phone} onChange={(e) => setNewStaff({...newStaff, phone: e.target.value})} className="bg-muted/30 border-muted h-11 rounded-xl" />
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <Label className="text-[10px] uppercase font-bold opacity-60">Téléphone *</Label>
+                <Input placeholder="+33 ..." value={newStaff.phone} onChange={(e) => setNewStaff({...newStaff, phone: e.target.value})} className="bg-muted/30 border-muted h-11 rounded-xl" />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-[10px] uppercase font-bold opacity-60">Mot de passe *</Label>
+                <Input type="password" value={newStaff.password} onChange={(e) => setNewStaff({...newStaff, password: e.target.value})} className="bg-muted/30 border-muted h-11 rounded-xl" />
+              </div>
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1">
@@ -415,14 +426,29 @@ export default function StaffManagementPage() {
                   className="bg-muted/30 border-muted h-11 rounded-xl" 
                 />
               </div>
-              <div className="space-y-1">
-                <Label className="text-[10px] uppercase font-bold opacity-60">Téléphone *</Label>
-                <Input 
-                  value={editingStaff.phone || ""} 
-                  onChange={(e) => setEditingStaff({...editingStaff, phone: e.target.value})} 
-                  disabled={!canManageStaff || currentUserRole === 'manager'}
-                  className="bg-muted/30 border-muted h-11 rounded-xl" 
-                />
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <Label className="text-[10px] uppercase font-bold opacity-60">Téléphone *</Label>
+                  <Input 
+                    value={editingStaff.phone || ""} 
+                    onChange={(e) => setEditingStaff({...editingStaff, phone: e.target.value})} 
+                    disabled={!canManageStaff || currentUserRole === 'manager'}
+                    className="bg-muted/30 border-muted h-11 rounded-xl" 
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-[10px] uppercase font-bold opacity-60">Mot de passe *</Label>
+                  <div className="relative">
+                    <Input 
+                      type="password"
+                      value={editingStaff.password || ""} 
+                      onChange={(e) => setEditingStaff({...editingStaff, password: e.target.value})} 
+                      disabled={!canManageStaff || currentUserRole === 'manager'}
+                      className="bg-muted/30 border-muted h-11 rounded-xl pl-10" 
+                    />
+                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground opacity-50" />
+                  </div>
+                </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
