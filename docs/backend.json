@@ -67,6 +67,22 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "guestName", "roomId", "status", "amount", "checkInDate", "checkOutDate"]
+    },
+    "Guest": {
+      "title": "Guest",
+      "type": "object",
+      "description": "Represents a guest profile in the CRM.",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "phone": { "type": "string" },
+        "preferences": { "type": "string" },
+        "totalStays": { "type": "number" },
+        "lastVisit": { "type": "string", "format": "date" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "phone", "createdAt"]
     }
   },
   "auth": {
@@ -84,6 +100,10 @@
     "/hotels/{hotelId}/reservations/{resId}": {
       "schema": { "$ref": "#/entities/Reservation" },
       "description": "Bookings for a hotel."
+    },
+    "/hotels/{hotelId}/guests/{guestId}": {
+      "schema": { "$ref": "#/entities/Guest" },
+      "description": "Guest profiles in the CRM."
     },
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/User" },

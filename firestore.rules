@@ -71,6 +71,10 @@ service cloud.firestore {
       match /reservations/{resId} {
         allow read, write: if isSuperAdmin() || isStaff(hotelId);
       }
+
+      match /guests/{guestId} {
+        allow read, write: if isSuperAdmin() || isStaff(hotelId);
+      }
     }
   }
 }
