@@ -55,8 +55,9 @@ export default function FinancePage() {
     };
   }, [reservations]);
 
-  const formatCurrency = (amount: number) => {
-    return `${currencySymbol}${amount.toLocaleString()}`;
+  const formatCurrency = (amount: number | undefined | null) => {
+    const value = amount ?? 0;
+    return `${currencySymbol}${value.toLocaleString()}`;
   };
 
   const formatDate = (dateStr: any) => {
