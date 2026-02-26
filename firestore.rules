@@ -5,8 +5,8 @@ service cloud.firestore {
     /**
      * ZENITH STAY PMS SECURITY RULES
      * 
-     * Refactored to avoid evaluation loops and satisfy "Queries Are Not Filters".
      * Access is partitioned by 'hotelId'.
+     * Redesigned to avoid recursive evaluation and support secure staff listing.
      */
 
     function isSignedIn() {
@@ -17,19 +17,18 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    // Safely get user data without triggering recursion for the current user's own doc
-    function getUserData(uid) {
-      return get(/databases/$(database)/documents/users/$(uid)).data;
+    // Securely get the requester's own data for context
+    function getRequesterData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
 
+    // General hotel access check
     function hasHotelAccess(hotelId) {
-      return isSignedIn() && getUserData(request.auth.uid).hotelId == hotelId;
+      return isSignedIn() && getRequesterData().hotelId == hotelId;
     }
 
-    // --- Collection Rules ---
-
+    // --- Hotel Subcollections ---
     match /hotels/{hotelId} {
-      // Staff members can read/write data within their assigned hotel
       allow read, write: if hasHotelAccess(hotelId);
 
       match /{allSubcollections=**} {
@@ -37,23 +36,30 @@ service cloud.firestore {
       }
     }
 
+    // --- Users Collection ---
     match /users/{userId} {
-      // Users can always manage their own profiles
-      allow get: if isOwner(userId);
-      allow create: if isSignedIn() && request.auth.uid == userId;
-      allow update: if isOwner(userId);
-      allow delete: if isOwner(userId);
+      // 1. Own profile access - BREAKS RECURSION: do not call getRequesterData here
+      allow get, create, update, delete: if isSignedIn() && request.auth.uid == userId;
 
-      // Staff members can list and read profiles within the same hotel
-      // This satisfies "Queries Are Not Filters" by requiring a hotelId filter in the query
-      allow list, get: if isSignedIn() && 
-        getUserData(request.auth.uid).hotelId != null && 
-        getUserData(request.auth.uid).hotelId == resource.data.hotelId;
-      
-      // Admins can manage other users in the same hotel
+      // 2. Staff management and listing
+      // Listing is allowed if the user is part of a hotel
+      allow list: if isSignedIn() && getRequesterData().hotelId != null;
+
+      // Accessing other profiles in the same hotel
+      allow get: if isSignedIn() && 
+                    request.auth.uid != userId && 
+                    getRequesterData().hotelId == resource.data.hotelId;
+
+      // Admins can manage other staff in the same hotel
       allow update, delete: if isSignedIn() && 
-        getUserData(request.auth.uid).role == 'admin' && 
-        getUserData(request.auth.uid).hotelId == resource.data.hotelId;
+        request.auth.uid != userId &&
+        getRequesterData().role == 'admin' && 
+        getRequesterData().hotelId == resource.data.hotelId;
+    }
+    
+    // Allow metadata for alerts
+    match /users/{userId}/alerts/{alertId} {
+      allow read, write: if isOwner(userId);
     }
   }
 }

@@ -113,7 +113,7 @@ export default function StaffManagementPage() {
       toast({
         variant: "destructive",
         title: "Missing Information",
-        description: "Please fill in all mandatory fields including phone and password.",
+        description: "Please fill in all mandatory fields: Name, Email, Phone, and Password.",
       });
       return;
     }
@@ -147,18 +147,18 @@ export default function StaffManagementPage() {
   const handleUpdateStaff = () => {
     if (!db || !editingStaff) return;
 
-    if (!editingStaff.phone) {
+    if (!editingStaff.phone || !editingStaff.firstName) {
       toast({
         variant: "destructive",
-        title: "Mandatory Field",
-        description: "A valid phone number is required.",
+        title: "Mandatory Fields",
+        description: "First Name and Phone Number are required.",
       });
       return;
     }
 
     updateDocumentNonBlocking(doc(db, "users", editingStaff.id), {
       firstName: editingStaff.firstName,
-      lastName: editingStaff.lastName,
+      lastName: editingStaff.lastName || "",
       phone: editingStaff.phone,
       role: editingStaff.role,
       updatedAt: new Date().toISOString()
@@ -169,7 +169,7 @@ export default function StaffManagementPage() {
     
     toast({
       title: "Staff Updated",
-      description: "Member permissions and details have been updated successfully.",
+      description: "Team member details have been updated successfully.",
     });
   };
 
@@ -203,7 +203,7 @@ export default function StaffManagementPage() {
   };
 
   return (
-    <div className="flex min-h-screen bg-background">
+    <div className="flex min-h-screen bg-background text-foreground">
       <Sidebar />
       <main className="flex-1 flex flex-col overflow-hidden">
         <header className="h-16 border-b bg-card/30 backdrop-blur-md px-8 flex items-center justify-between sticky top-0 z-40">
@@ -212,7 +212,7 @@ export default function StaffManagementPage() {
           </div>
           <Dialog open={isAddStaffOpen} onOpenChange={setIsAddStaffOpen}>
             <DialogTrigger asChild>
-              <Button size="sm" className="gap-2 bg-primary">
+              <Button size="sm" className="gap-2 bg-primary text-primary-foreground">
                 <UserPlus className="w-4 h-4" /> Add Team Member
               </Button>
             </DialogTrigger>
@@ -229,7 +229,7 @@ export default function StaffManagementPage() {
                     <Label htmlFor="firstName" className="text-xs font-bold uppercase text-muted-foreground">First Name</Label>
                     <Input 
                       id="firstName" 
-                      value={newStaff.firstName} 
+                      value={newStaff.firstName || ""} 
                       onChange={(e) => setNewStaff({...newStaff, firstName: e.target.value})} 
                       className="bg-muted/30 border-muted"
                       placeholder="Jane"
@@ -239,7 +239,7 @@ export default function StaffManagementPage() {
                     <Label htmlFor="lastName" className="text-xs font-bold uppercase text-muted-foreground">Last Name</Label>
                     <Input 
                       id="lastName" 
-                      value={newStaff.lastName} 
+                      value={newStaff.lastName || ""} 
                       onChange={(e) => setNewStaff({...newStaff, lastName: e.target.value})} 
                       className="bg-muted/30 border-muted"
                       placeholder="Doe"
@@ -252,7 +252,7 @@ export default function StaffManagementPage() {
                     <Input 
                       id="email" 
                       type="email" 
-                      value={newStaff.email} 
+                      value={newStaff.email || ""} 
                       onChange={(e) => setNewStaff({...newStaff, email: e.target.value})} 
                       className="bg-muted/30 border-muted"
                       placeholder="jane@hotel.com"
@@ -265,7 +265,7 @@ export default function StaffManagementPage() {
                     <Input 
                       id="phone" 
                       type="tel" 
-                      value={newStaff.phone} 
+                      value={newStaff.phone || ""} 
                       onChange={(e) => setNewStaff({...newStaff, phone: e.target.value})} 
                       className="bg-muted/30 border-muted"
                       placeholder="+33 1 23 45 67 89"
@@ -279,7 +279,7 @@ export default function StaffManagementPage() {
                   <Input 
                     id="password" 
                     type="password" 
-                    value={newStaff.password} 
+                    value={newStaff.password || ""} 
                     onChange={(e) => setNewStaff({...newStaff, password: e.target.value})} 
                     className="bg-muted/30 border-muted"
                     placeholder="••••••••"
@@ -303,7 +303,7 @@ export default function StaffManagementPage() {
               </div>
               <DialogFooter>
                 <Button variant="ghost" onClick={() => setIsAddStaffOpen(false)}>Cancel</Button>
-                <Button onClick={handleAddStaff} className="bg-primary px-6">Add Member</Button>
+                <Button onClick={handleAddStaff} className="bg-primary text-primary-foreground px-6">Add Member</Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>
@@ -389,7 +389,7 @@ export default function StaffManagementPage() {
                                 <MoreHorizontal className="w-4 h-4" />
                               </Button>
                             </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="bg-popover border-muted">
+                            <DropdownMenuContent align="end" className="bg-popover border-muted text-popover-foreground shadow-xl">
                               <DropdownMenuLabel className="text-[10px] uppercase font-bold text-muted-foreground">Manage Staff</DropdownMenuLabel>
                               <DropdownMenuSeparator className="bg-muted" />
                               <DropdownMenuItem 
@@ -411,7 +411,7 @@ export default function StaffManagementPage() {
                               </DropdownMenuItem>
                               <DropdownMenuSeparator className="bg-muted" />
                               <DropdownMenuItem 
-                                className="text-xs cursor-pointer text-destructive focus:text-destructive gap-2"
+                                className="text-xs cursor-pointer text-destructive focus:text-destructive focus:bg-destructive/10 gap-2"
                                 onClick={() => handleDeleteStaff(member.id, `${member.firstName} ${member.lastName}`)}
                               >
                                 <UserMinus className="w-3.5 h-3.5" />
@@ -442,7 +442,7 @@ export default function StaffManagementPage() {
 
       {/* Edit Staff Dialog */}
       <Dialog open={isEditStaffOpen} onOpenChange={setIsEditStaffOpen}>
-        <DialogContent className="sm:max-w-[425px] bg-card border-muted text-card-foreground">
+        <DialogContent className="sm:max-w-[425px] bg-card border-muted text-card-foreground shadow-2xl">
           <DialogHeader>
             <DialogTitle className="font-headline font-bold text-xl flex items-center gap-2">
               <Pencil className="w-5 h-5 text-primary" /> Edit Staff Member
@@ -458,7 +458,7 @@ export default function StaffManagementPage() {
                   <Label htmlFor="edit-firstName" className="text-xs font-bold uppercase text-muted-foreground">First Name</Label>
                   <Input 
                     id="edit-firstName" 
-                    value={editingStaff.firstName} 
+                    value={editingStaff.firstName || ""} 
                     onChange={(e) => setEditingStaff({...editingStaff, firstName: e.target.value})} 
                     className="bg-muted/30 border-muted"
                   />
@@ -467,7 +467,7 @@ export default function StaffManagementPage() {
                   <Label htmlFor="edit-lastName" className="text-xs font-bold uppercase text-muted-foreground">Last Name</Label>
                   <Input 
                     id="edit-lastName" 
-                    value={editingStaff.lastName} 
+                    value={editingStaff.lastName || ""} 
                     onChange={(e) => setEditingStaff({...editingStaff, lastName: e.target.value})} 
                     className="bg-muted/30 border-muted"
                   />
@@ -477,7 +477,7 @@ export default function StaffManagementPage() {
                 <Label htmlFor="edit-phone" className="text-xs font-bold uppercase text-muted-foreground">Phone Number</Label>
                 <Input 
                   id="edit-phone" 
-                  value={editingStaff.phone} 
+                  value={editingStaff.phone || ""} 
                   onChange={(e) => setEditingStaff({...editingStaff, phone: e.target.value})} 
                   className="bg-muted/30 border-muted"
                 />
@@ -504,7 +504,7 @@ export default function StaffManagementPage() {
               setIsEditStaffOpen(false);
               setEditingStaff(null);
             }}>Cancel</Button>
-            <Button onClick={handleUpdateStaff} className="bg-primary px-6">Save Changes</Button>
+            <Button onClick={handleUpdateStaff} className="bg-primary text-primary-foreground px-6">Save Changes</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
