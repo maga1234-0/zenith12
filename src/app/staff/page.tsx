@@ -21,7 +21,8 @@ import {
   Phone as PhoneIcon,
   Building2,
   Trash2,
-  Lock
+  Lock,
+  Eraser
 } from "lucide-react";
 import { useState, useMemo, useEffect } from "react";
 import { 
@@ -120,8 +121,8 @@ export default function StaffManagementPage() {
 
   const currentUserRole = profile?.role || 'staff';
   const isReadOnly = currentUserRole === 'auditor';
-  const canManageStaff = !isReadOnly && (currentUserRole === 'super_admin' || currentUserRole === 'admin_hotel' || currentUserRole === 'manager');
   const isSuperAdmin = currentUserRole === 'super_admin';
+  const canManageStaff = !isReadOnly && (isSuperAdmin || currentUserRole === 'admin_hotel' || currentUserRole === 'manager');
 
   const handleAddStaff = () => {
     if (!db || !profile || !newStaff.firstName || !newStaff.email || !newStaff.phone || !newStaff.password || isReadOnly) {
@@ -177,6 +178,21 @@ export default function StaffManagementPage() {
     toast({ variant: "destructive", title: "Personnel supprimé", description: `${name} a été retiré du système.` });
   };
 
+  const handleBulkDeleteStaff = () => {
+    if (!db || !staff || !isSuperAdmin) return;
+    
+    const staffToDelete = staff.filter(s => s.id !== user?.uid);
+    staffToDelete.forEach(member => {
+      deleteDocumentNonBlocking(doc(db, "users", member.id));
+    });
+
+    toast({ 
+      variant: "destructive",
+      title: "Réinitialisation terminée", 
+      description: `${staffToDelete.length} collaborateurs ont été supprimés.` 
+    });
+  };
+
   const handleToggleStatus = (member: any) => {
     if (!db || isReadOnly || !canManageStaff) return;
     updateDocumentNonBlocking(doc(db, "users", member.id), { isActive: !member.isActive });
@@ -207,11 +223,23 @@ export default function StaffManagementPage() {
             <UserCog className="w-5 h-5 text-primary" />
             <h1 className="text-xl font-headline font-bold">Équipe & Collaborateurs</h1>
           </div>
-          {canManageStaff && currentUserRole !== 'manager' && (
-            <Button onClick={() => setIsAddStaffOpen(true)} className="bg-primary rounded-full px-6 gap-2 shadow-lg shadow-primary/20">
-              <UserPlus className="w-4 h-4" /> Nouveau collaborateur
-            </Button>
-          )}
+          <div className="flex items-center gap-3">
+            {isSuperAdmin && staff && staff.length > 1 && (
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={handleBulkDeleteStaff}
+                className="rounded-full border-destructive/30 text-destructive hover:bg-destructive/10 gap-2"
+              >
+                <Eraser className="w-4 h-4" /> Réinitialiser l'équipe
+              </Button>
+            )}
+            {canManageStaff && currentUserRole !== 'manager' && (
+              <Button onClick={() => setIsAddStaffOpen(true)} className="bg-primary rounded-full px-6 gap-2 shadow-lg shadow-primary/20">
+                <UserPlus className="w-4 h-4" /> Nouveau collaborateur
+              </Button>
+            )}
+          </div>
         </header>
 
         <div className="flex-1 p-8 space-y-8 overflow-y-auto no-scrollbar">
@@ -289,7 +317,7 @@ export default function StaffManagementPage() {
                       >
                         <Eye className="w-3.5 h-3.5" /> {canManageStaff ? "Éditer" : "Voir"}
                       </Button>
-                      {canManageStaff && currentUserRole !== 'manager' && (
+                      {canManageStaff && currentUserRole !== 'manager' && member.id !== user?.uid && (
                         <>
                           <Button 
                             variant="outline" 
@@ -325,7 +353,7 @@ export default function StaffManagementPage() {
         setIsAddStaffOpen(open);
         if (!open) setShowAddPassword(false);
       }}>
-        <DialogContent className="sm:max-w-[425px] bg-card border-muted text-card-foreground rounded-3xl">
+        <DialogContent className="sm:max-w-[400px] bg-card border-muted text-card-foreground rounded-3xl">
           <DialogHeader>
             <DialogTitle className="font-headline font-bold text-xl uppercase tracking-tighter">Nouveau collaborateur</DialogTitle>
             <DialogDescription>Enregistrez un nouveau membre de l'équipe et définissez ses accès.</DialogDescription>
@@ -406,7 +434,7 @@ export default function StaffManagementPage() {
         setIsEditStaffOpen(open);
         if (!open) setShowEditPassword(false);
       }}>
-        <DialogContent className="sm:max-w-[425px] bg-card border-muted text-card-foreground rounded-3xl">
+        <DialogContent className="sm:max-w-[400px] bg-card border-muted text-card-foreground rounded-3xl">
           <DialogHeader>
             <DialogTitle className="font-headline font-bold text-xl uppercase tracking-tighter">Profil collaborateur</DialogTitle>
             <DialogDescription>{canManageStaff && currentUserRole !== 'manager' ? "Modifiez les informations du collaborateur." : "Détails du membre de l'équipe."}</DialogDescription>

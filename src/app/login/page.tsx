@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -50,11 +51,16 @@ export default function LoginPage() {
 
   const handleSuperAdminDemo = () => {
     setIsLoading(true);
-    localStorage.setItem('zenith_super_admin_demo', 'true');
+    // On force le flag de démo super admin dans le localStorage
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('zenith_super_admin_demo', 'true');
+    }
     initiateAnonymousSignIn(auth, {
       onError: (error) => {
         setIsLoading(false);
-        localStorage.removeItem('zenith_super_admin_demo');
+        if (typeof window !== 'undefined') {
+          localStorage.removeItem('zenith_super_admin_demo');
+        }
         toast({
           variant: "destructive",
           title: "Erreur de configuration",
@@ -94,7 +100,7 @@ export default function LoginPage() {
                 <Input 
                   id="email" 
                   type="email" 
-                  placeholder="nom@zenith-stay.com" 
+                  placeholder="admin@zenith-stay.com" 
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="bg-muted/20 border-muted focus:ring-primary h-12 rounded-xl"
