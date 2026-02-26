@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Search, Bell, UserCircle, Info, AlertTriangle, ShieldAlert, Loader2, TrendingUp, FileText } from "lucide-react";
 import { Area, AreaChart, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { cn } from "@/lib/utils";
 import { useCollection, useFirestore, useMemoFirebase, useUser } from "@/firebase";
 import { collection, query } from "firebase/firestore";
@@ -43,9 +43,14 @@ export default function Dashboard() {
   const { user } = useUser();
   const db = useFirestore();
   const { toast } = useToast();
-  const { currencySymbol } = useSettings();
+  const { currencySymbol, settings } = useSettings();
   const [alerts, setAlerts] = useState(mockAlerts);
+  const [mounted, setMounted] = useState(false);
   const unreadCount = alerts.filter(a => !a.read).length;
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const roomsQuery = useMemoFirebase(() => {
     if (!db || !user) return null;
@@ -74,8 +79,8 @@ export default function Dashboard() {
 
   const handleExportPDF = () => {
     toast({
-      title: "Génération du PDF",
-      description: "Votre rapport de performance est prêt pour l'enregistrement.",
+      title: "Génération du Rapport",
+      description: "Votre audit de performance Zenith Stay est prêt pour l'exportation.",
     });
     setTimeout(() => {
       window.print();
@@ -135,6 +140,7 @@ export default function Dashboard() {
         <Sidebar />
       </div>
       <main className="flex-1 flex flex-col overflow-hidden">
+        {/* Web Header */}
         <header className="h-16 border-b bg-card/30 backdrop-blur-md px-8 flex items-center justify-between sticky top-0 z-40 print:hidden">
           <div className="flex items-center gap-4 w-1/3">
             <div className="relative w-full max-w-sm">
@@ -198,13 +204,29 @@ export default function Dashboard() {
           </div>
         </header>
 
-        <div className="flex-1 overflow-y-auto p-8 space-y-8 no-scrollbar print:p-0">
-          <div className="flex justify-between items-end print:mb-8">
+        {/* Formal Report Header for Print Only */}
+        <div className="hidden print:block p-8 border-b-4 border-slate-900 mb-8">
+          <div className="flex justify-between items-end">
             <div>
-              <h2 className="text-3xl font-headline font-bold text-foreground print:text-black">Tableau de Bord</h2>
-              <p className="text-muted-foreground mt-1 text-sm print:text-black">Performances en temps réel pour Zenith Stay</p>
+              <h1 className="text-4xl font-headline font-black uppercase tracking-tighter">{settings.systemName}</h1>
+              <p className="text-sm font-bold text-slate-500 tracking-[0.3em] uppercase">Rapport de Performance Hôtelière</p>
             </div>
-            <div className="flex gap-2 print:hidden">
+            <div className="text-right">
+              <p className="text-xs font-bold uppercase text-slate-400">Date d'audit</p>
+              <p className="text-sm font-mono font-bold text-slate-900">
+                {mounted ? new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-8 space-y-8 no-scrollbar print:p-0">
+          <div className="flex justify-between items-end print:mb-8 print:hidden">
+            <div>
+              <h2 className="text-3xl font-headline font-bold text-foreground">Tableau de Bord</h2>
+              <p className="text-muted-foreground mt-1 text-sm">Performances en temps réel pour {settings.systemName}</p>
+            </div>
+            <div className="flex gap-2">
               <Button 
                 onClick={handleExportPDF}
                 variant="outline" 
@@ -226,7 +248,7 @@ export default function Dashboard() {
               </div>
               <CardHeader className="flex flex-row items-center justify-between border-b border-muted/50 pb-6 print:border-b-2 print:border-black">
                 <div>
-                  <CardTitle className="text-lg font-headline font-bold print:text-black">Analyse d'Activité</CardTitle>
+                  <CardTitle className="text-lg font-headline font-bold print:text-black">Analyse d'Activité Hebdomadaire</CardTitle>
                   <p className="text-xs text-muted-foreground mt-1 print:text-black">Revenu quotidien vs Taux d'occupation</p>
                 </div>
                 <div className="flex items-center gap-4 print:hidden">
@@ -300,7 +322,7 @@ export default function Dashboard() {
               </CardContent>
             </Card>
 
-            <div className="print:hidden">
+            <div className="print:mt-8">
               <RecentActivity reservations={reservations || []} />
             </div>
           </div>
