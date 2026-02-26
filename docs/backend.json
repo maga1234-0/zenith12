@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "Hotel": {
@@ -25,7 +26,10 @@
         "lastName": { "type": "string" },
         "email": { "type": "string", "format": "email" },
         "phone": { "type": "string" },
-        "role": { "type": "string" },
+        "role": { 
+          "type": "string",
+          "enum": ["super_admin", "admin_hotel", "manager", "reception", "staff", "auditor"]
+        },
         "isActive": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
