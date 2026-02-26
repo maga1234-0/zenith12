@@ -15,7 +15,7 @@ interface StatsGridProps {
 }
 
 export function StatsGrid({ rooms, reservations }: StatsGridProps) {
-  const { currencySymbol } = useSettings();
+  const { currencySymbol, t } = useSettings();
   const { user } = useUser();
   const db = useFirestore();
   const [mounted, setMounted] = useState(false);
@@ -45,68 +45,66 @@ export function StatsGrid({ rooms, reservations }: StatsGridProps) {
     if (isBasicView) {
       return [
         {
-          title: "Taux d'occupation",
+          title: t('stats_occupancy'),
           value: `${occupancyRate.toFixed(1)}%`,
-          trend: `${occupiedRooms} chambres occupées`,
+          trend: `${occupiedRooms} rooms occupied`,
           icon: Bed,
           color: "text-primary",
         },
         {
-          title: "Chambres à nettoyer",
+          title: "Dirty Rooms",
           value: dirtyRooms,
-          trend: "Tâches Housekeeping",
+          trend: "Housekeeping tasks",
           icon: Bed,
           color: "text-destructive",
         },
         {
-          title: "En Maintenance",
+          title: "Under Maintenance",
           value: maintenanceRooms,
-          trend: "Interventions techniques",
+          trend: "Technical issues",
           icon: ShieldAlert,
           color: "text-accent",
         }
       ];
     }
 
-    // Revenue logic: Only count "Terminé" (confirmed/paid in finance)
     const confirmedReservations = reservations.filter(r => r.status === 'Terminé');
     const confirmedRevenue = confirmedReservations.reduce((acc, res) => acc + (Number(res.amount) || 0), 0);
     
-    // ADR and RevPAR are now based on confirmed revenue as per user request
     const adr = occupiedRooms > 0 ? confirmedRevenue / occupiedRooms : 0;
     const revPar = totalRooms > 0 ? confirmedRevenue / totalRooms : 0;
 
     return [
       {
-        title: "Taux d'occupation",
+        title: t('stats_occupancy'),
         value: `${occupancyRate.toFixed(1)}%`,
-        trend: occupiedRooms > 0 ? "Données en direct" : "Aucun client",
+        trend: occupiedRooms > 0 ? "Live data" : "No active guests",
         icon: Bed,
         color: "text-primary",
       },
       {
-        title: "Revenus Encaissés",
+        title: t('stats_revenue'),
         value: `${currencySymbol}${confirmedRevenue.toLocaleString()}`,
-        trend: "Confirmé en Finance",
+        trend: "Confirmed in Finance",
         icon: Banknote,
         color: "text-accent",
       },
       {
-        title: "ADR (Prix moyen)",
+        title: t('stats_adr'),
         value: `${currencySymbol}${adr.toFixed(2)}`,
-        trend: "Basé sur encaissements",
+        trend: "Based on confirmed",
         icon: DollarSign,
         color: "text-chart-2",
       },
       {
-        title: "RevPAR",
+        title: t('stats_revpar'),
         value: `${currencySymbol}${revPar.toFixed(2)}`,
-        trend: "Revenu/chambre confirmé",
+        trend: "Per available room",
         icon: TrendingUp,
         color: "text-chart-3",
       },
     ];
-  }, [rooms, reservations, currencySymbol, mounted, isBasicView]);
+  }, [rooms, reservations, currencySymbol, mounted, isBasicView, t]);
 
   if (!mounted) {
     return (

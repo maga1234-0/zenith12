@@ -17,7 +17,7 @@ import { doc } from "firebase/firestore";
 export default function SettingsPage() {
   const { user } = useUser();
   const db = useFirestore();
-  const { settings, updateSettings } = useSettings();
+  const { settings, updateSettings, t } = useSettings();
   const { toast } = useToast();
 
   const [isSavingSystem, setIsSavingSystem] = useState(false);
@@ -59,18 +59,17 @@ export default function SettingsPage() {
   const handleSaveSystem = async () => {
     setIsSavingSystem(true);
     try {
-      // Simulate network delay for UX
       await new Promise(resolve => setTimeout(resolve, 800));
       updateSettings({ systemName: localSystemName });
       toast({
-        title: "Configuration enregistrée",
-        description: "Les paramètres système ont été mis à jour avec succès.",
+        title: t('settings'),
+        description: t('settings') + " updated.",
       });
     } catch (error) {
       toast({
         variant: "destructive",
-        title: "Erreur de sauvegarde",
-        description: "Impossible d'enregistrer les paramètres système.",
+        title: "Error",
+        description: "Failed to save system settings.",
       });
     } finally {
       setIsSavingSystem(false);
@@ -83,15 +82,14 @@ export default function SettingsPage() {
     if (!profileForm.firstName || !profileForm.phone) {
       toast({
         variant: "destructive",
-        title: "Champs obligatoires",
-        description: "Le prénom et le numéro de téléphone sont requis pour valider votre profil.",
+        title: t('required'),
+        description: t('firstName') + " & " + t('phone') + " are required.",
       });
       return;
     }
 
     setIsSavingProfile(true);
     
-    // Non-blocking Firestore update
     updateDocumentNonBlocking(doc(db, 'users', user.uid), {
       firstName: profileForm.firstName,
       lastName: profileForm.lastName,
@@ -100,12 +98,11 @@ export default function SettingsPage() {
       updatedAt: new Date().toISOString()
     });
     
-    // Simulate slight delay for feedback
     setTimeout(() => {
       setIsSavingProfile(false);
       toast({
-        title: "Profil mis à jour",
-        description: "Vos informations personnelles ont été enregistrées sur le serveur.",
+        title: t('my_profile'),
+        description: t('update_profile') + " success.",
       });
     }, 600);
   };
@@ -117,7 +114,7 @@ export default function SettingsPage() {
         <header className="h-16 border-b bg-card/30 backdrop-blur-md px-8 flex items-center justify-between sticky top-0 z-40">
           <div className="flex items-center gap-3">
             <SettingsIcon className="w-5 h-5 text-muted-foreground" />
-            <h1 className="text-xl font-headline font-bold">Configuration du système</h1>
+            <h1 className="text-xl font-headline font-bold">{t('system_config')}</h1>
           </div>
           <div className="flex items-center gap-3">
             <Button 
@@ -127,7 +124,7 @@ export default function SettingsPage() {
               className="gap-2 rounded-full border-muted"
             >
               {isSavingSystem ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-              Sauvegarder Système
+              {t('save_system')}
             </Button>
             <Button 
               onClick={handleSaveProfile} 
@@ -135,7 +132,7 @@ export default function SettingsPage() {
               className="bg-primary gap-2 rounded-full px-6"
             >
               {isSavingProfile ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-              {isSavingProfile ? "Enregistrement..." : "Mettre à jour mon profil"}
+              {t('update_profile')}
             </Button>
           </div>
         </header>
@@ -144,13 +141,13 @@ export default function SettingsPage() {
           {/* USER PROFILE SECTION */}
           <section className="space-y-4">
             <h2 className="text-lg font-headline font-bold flex items-center gap-2">
-              <UserCircle className="w-5 h-5 text-primary" /> Mon Profil Collaborateur
+              <UserCircle className="w-5 h-5 text-primary" /> {t('collaborator_profile')}
             </h2>
             <Card className="bg-card/30 border-muted rounded-2xl overflow-hidden shadow-sm">
               <CardContent className="space-y-6 pt-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-bold tracking-widest opacity-60">Prénom (Obligatoire)</Label>
+                    <Label className="text-[10px] uppercase font-bold tracking-widest opacity-60">{t('firstName')} ({t('required')})</Label>
                     <Input 
                       value={profileForm.firstName}
                       onChange={(e) => setProfileForm({...profileForm, firstName: e.target.value})}
@@ -158,7 +155,7 @@ export default function SettingsPage() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-bold tracking-widest opacity-60">Nom</Label>
+                    <Label className="text-[10px] uppercase font-bold tracking-widest opacity-60">{t('lastName')}</Label>
                     <Input 
                       value={profileForm.lastName}
                       onChange={(e) => setProfileForm({...profileForm, lastName: e.target.value})}
@@ -166,7 +163,7 @@ export default function SettingsPage() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-bold tracking-widest opacity-60">Email de contact</Label>
+                    <Label className="text-[10px] uppercase font-bold tracking-widest opacity-60">{t('email')}</Label>
                     <div className="relative">
                       <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                       <Input 
@@ -177,7 +174,7 @@ export default function SettingsPage() {
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-bold tracking-widest opacity-60">Téléphone (Obligatoire)</Label>
+                    <Label className="text-[10px] uppercase font-bold tracking-widest opacity-60">{t('phone')} ({t('required')})</Label>
                     <div className="relative">
                       <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                       <Input 
@@ -196,12 +193,12 @@ export default function SettingsPage() {
           {/* SYSTEM SETTINGS SECTION */}
           <section className="space-y-4">
             <h2 className="text-lg font-headline font-bold flex items-center gap-2">
-              <Shield className="w-5 h-5 text-primary" /> Identité du Système
+              <Shield className="w-5 h-5 text-primary" /> {t('system_identity')}
             </h2>
             <Card className="bg-card/30 border-muted rounded-2xl shadow-sm">
               <CardContent className="space-y-6 pt-6">
                 <div className="grid gap-2">
-                  <Label htmlFor="system-name" className="text-[10px] uppercase font-bold tracking-widest opacity-60">Nom d'affichage PMS</Label>
+                  <Label htmlFor="system-name" className="text-[10px] uppercase font-bold tracking-widest opacity-60">{t('pms_display_name')}</Label>
                   <Input 
                     id="system-name" 
                     value={localSystemName} 
@@ -211,8 +208,8 @@ export default function SettingsPage() {
                 </div>
                 <div className="flex items-center justify-between py-2">
                   <div className="space-y-1">
-                    <p className="text-sm font-medium">Sauvegardes automatiques cloud</p>
-                    <p className="text-xs text-muted-foreground">Activer la réplication quotidienne des données</p>
+                    <p className="text-sm font-medium">{t('auto_backups')}</p>
+                    <p className="text-xs text-muted-foreground">{t('active_backups_desc')}</p>
                   </div>
                   <Switch 
                     checked={settings.autoBackups} 
@@ -225,13 +222,13 @@ export default function SettingsPage() {
 
           <section className="space-y-4">
             <h2 className="text-lg font-headline font-bold flex items-center gap-2">
-              <Languages className="w-5 h-5 text-chart-3" /> Régionalisation
+              <Languages className="w-5 h-5 text-chart-3" /> {t('regionalization')}
             </h2>
             <Card className="bg-card/30 border-muted rounded-2xl shadow-sm">
               <CardContent className="space-y-6 pt-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-bold tracking-widest opacity-60">Devise de facturation</Label>
+                    <Label className="text-[10px] uppercase font-bold tracking-widest opacity-60">{t('billing_currency')}</Label>
                     <select 
                       value={settings.currency}
                       onChange={(e) => updateSettings({ currency: e.target.value })}
@@ -243,7 +240,7 @@ export default function SettingsPage() {
                     </select>
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-bold tracking-widest opacity-60">Langue de l'interface</Label>
+                    <Label className="text-[10px] uppercase font-bold tracking-widest opacity-60">{t('interface_language')}</Label>
                     <select 
                       value={settings.language}
                       onChange={(e) => updateSettings({ language: e.target.value })}
@@ -251,7 +248,6 @@ export default function SettingsPage() {
                     >
                       <option>French (FR)</option>
                       <option>English (UK)</option>
-                      <option>German (DE)</option>
                     </select>
                   </div>
                 </div>

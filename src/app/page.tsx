@@ -50,7 +50,7 @@ export default function Dashboard() {
   const auth = useAuth();
   const router = useRouter();
   const { toast } = useToast();
-  const { currencySymbol, settings } = useSettings();
+  const { currencySymbol, settings, t, localeCode } = useSettings();
   const [alerts, setAlerts] = useState(mockAlerts);
   const [mounted, setMounted] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -100,8 +100,8 @@ export default function Dashboard() {
 
   const handleExportPDF = () => {
     toast({
-      title: "Génération du Rapport",
-      description: "Votre audit de performance Zenith Stay est prêt pour l'exportation.",
+      title: "Export",
+      description: "Audit PDF generation started.",
     });
     setTimeout(() => {
       window.print();
@@ -128,7 +128,7 @@ export default function Dashboard() {
   }, [reservations, searchQuery]);
 
   const chartData = useMemo(() => {
-    const days = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+    const days = localeCode.includes('en') ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] : ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
     const totalRoomsCount = rooms?.length || 1;
 
     if (!reservations || reservations.length === 0) {
@@ -156,7 +156,7 @@ export default function Dashboard() {
       rev: revenueByDay[i],
       occupancy: Math.round(Math.min((occupancyCountByDay[i] / totalRoomsCount) * 100, 100))
     }));
-  }, [reservations, rooms]);
+  }, [reservations, rooms, localeCode]);
 
   if (roomsLoading || resLoading) {
     return (
@@ -177,14 +177,14 @@ export default function Dashboard() {
             <div className="relative w-full max-sm:hidden max-w-sm">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <input 
-                placeholder="Recherche globale..." 
+                placeholder={t('global_search')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full bg-muted/30 border-muted rounded-full pl-10 pr-4 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-primary/50 transition-all"
               />
             </div>
             {profile?.role === 'super_admin' && (
-              <Badge variant="outline" className="text-[10px] uppercase border-accent text-accent">Vue Groupe</Badge>
+              <Badge variant="outline" className="text-[10px] uppercase border-accent text-accent">{t('group_view')}</Badge>
             )}
           </div>
           
@@ -200,9 +200,9 @@ export default function Dashboard() {
               </PopoverTrigger>
               <PopoverContent className="w-80 p-0 bg-card border-muted shadow-2xl mr-4" align="end">
                 <div className="p-4 border-b flex justify-between items-center bg-muted/20">
-                  <h3 className="font-headline font-bold text-sm">Notifications</h3>
+                  <h3 className="font-headline font-bold text-sm">{t('notifications')}</h3>
                   <span className="text-[10px] bg-primary/20 text-primary px-2 py-0.5 rounded-full font-bold uppercase tracking-widest">
-                    {unreadCount} Non lues
+                    {unreadCount} {t('notifications')}
                   </span>
                 </div>
                 <div className="max-h-[400px] overflow-y-auto no-scrollbar">
@@ -235,23 +235,23 @@ export default function Dashboard() {
               <DropdownMenuTrigger asChild>
                 <button className="flex items-center gap-3 hover:bg-muted/30 px-3 py-1.5 rounded-xl transition-all">
                   <div className="text-right max-sm:hidden">
-                    <p className="text-xs font-semibold">{profile?.firstName || 'Directeur'}</p>
+                    <p className="text-xs font-semibold">{profile?.firstName || 'User'}</p>
                     <p className="text-[10px] text-muted-foreground uppercase">{profile?.role?.replace('_', ' ') || 'Admin'}</p>
                   </div>
                   <UserCircle className="w-8 h-8 text-muted-foreground" />
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56 bg-card border-muted shadow-2xl">
-                <DropdownMenuLabel className="font-headline font-bold">Mon Compte</DropdownMenuLabel>
+                <DropdownMenuLabel className="font-headline font-bold">{t('my_account')}</DropdownMenuLabel>
                 <DropdownMenuSeparator className="bg-muted" />
                 <DropdownMenuItem asChild>
                   <Link href="/settings" className="cursor-pointer gap-2">
-                    <Settings className="w-4 h-4" /> Paramètres
+                    <Settings className="w-4 h-4" /> {t('settings')}
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator className="bg-muted" />
                 <DropdownMenuItem onClick={handleLogout} className="cursor-pointer text-destructive focus:text-destructive gap-2">
-                  <LogOut className="w-4 h-4" /> Déconnexion
+                  <LogOut className="w-4 h-4" /> {t('logout')}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -263,13 +263,13 @@ export default function Dashboard() {
             <div>
               <h1 className="text-4xl font-headline font-black uppercase tracking-tighter">{settings.systemName}</h1>
               <p className="text-sm font-bold text-slate-500 tracking-[0.3em] uppercase">
-                {profile?.role === 'super_admin' ? 'Audit de Performance Groupe' : 'Audit de Performance Hôtelière'}
+                {profile?.role === 'super_admin' ? 'Group Performance Audit' : 'Property Performance Audit'}
               </p>
             </div>
             <div className="text-right">
-              <p className="text-xs font-bold uppercase text-slate-400">Date d'audit</p>
+              <p className="text-xs font-bold uppercase text-slate-400">Audit Date</p>
               <p className="text-sm font-mono font-bold text-slate-900">
-                {mounted ? new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''}
+                {mounted ? new Date().toLocaleDateString(localeCode, { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''}
               </p>
             </div>
           </div>
@@ -278,9 +278,9 @@ export default function Dashboard() {
         <div className="flex-1 overflow-y-auto p-8 space-y-8 no-scrollbar print:p-0">
           <div className="flex justify-between items-end print:hidden">
             <div>
-              <h2 className="text-3xl font-headline font-bold text-foreground">Tableau de Bord</h2>
+              <h2 className="text-3xl font-headline font-bold text-foreground">{t('dashboard')}</h2>
               <p className="text-muted-foreground mt-1 text-sm">
-                {profile?.role === 'super_admin' ? 'Consolidation en temps réel du portefeuille' : `Performances pour ${settings.systemName}`}
+                {profile?.role === 'super_admin' ? 'Real-time portfolio consolidation' : `Performances for ${settings.systemName}`}
               </p>
             </div>
             <Button 
@@ -290,7 +290,7 @@ export default function Dashboard() {
               className="bg-card/50 text-xs font-bold uppercase tracking-widest gap-2 rounded-full border-muted"
             >
               <FileText className="w-4 h-4" />
-              Télécharger Rapport PDF
+              {t('download_report')}
             </Button>
           </div>
 
@@ -300,13 +300,13 @@ export default function Dashboard() {
             <Card className="lg:col-span-2 bg-card/30 border-muted relative overflow-hidden group print:border-none print:bg-white print:shadow-none">
               <CardHeader className="flex flex-row items-center justify-between border-b border-muted/50 pb-6 print:border-b-2 print:border-black">
                 <div>
-                  <CardTitle className="text-lg font-headline font-bold print:text-black">Analyse d'Activité Hebdomadaire</CardTitle>
-                  <p className="text-xs text-muted-foreground mt-1 print:text-black">Revenu réel vs Taux d'occupaton %</p>
+                  <CardTitle className="text-lg font-headline font-bold print:text-black">{t('weekly_analysis')}</CardTitle>
+                  <p className="text-xs text-muted-foreground mt-1 print:text-black">Revenue vs Occupancy %</p>
                 </div>
                 <div className="flex items-center gap-4 print:hidden">
                   <div className="flex items-center gap-1.5">
                     <div className="w-3 h-3 rounded-full bg-primary" />
-                    <span className="text-[10px] uppercase font-bold text-muted-foreground">Revenu Réel</span>
+                    <span className="text-[10px] uppercase font-bold text-muted-foreground">Revenue</span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <div className="w-3 h-3 rounded-full bg-accent" />
@@ -333,7 +333,7 @@ export default function Dashboard() {
                     <Tooltip 
                       contentStyle={{ backgroundColor: 'hsl(var(--card))', borderRadius: '12px', border: '1px solid hsl(var(--border))' }}
                       formatter={(value: any, name: string) => {
-                        if (name === 'rev') return [`${currencySymbol}${value}`, 'Revenu Réel'];
+                        if (name === 'rev') return [`${currencySymbol}${value}`, 'Revenue'];
                         return [`${value}%`, 'Occupation %'];
                       }}
                     />
@@ -353,4 +353,3 @@ export default function Dashboard() {
     </div>
   );
 }
-

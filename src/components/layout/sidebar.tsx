@@ -32,23 +32,23 @@ import { doc } from "firebase/firestore";
 import { signOut } from "firebase/auth";
 
 const navItems = [
-  { icon: LayoutDashboard, label: "Tableau de bord", href: "/", roles: ['super_admin', 'admin_hotel', 'manager', 'reception', 'staff', 'auditor'] },
-  { icon: CalendarDays, label: "Réservations", href: "/reservations", roles: ['super_admin', 'admin_hotel', 'manager', 'reception', 'auditor'] },
-  { icon: BedDouble, label: "Inventaire", href: "/inventory", roles: ['super_admin', 'admin_hotel', 'manager', 'reception', 'staff', 'auditor'] },
-  { icon: Users, label: "CRM Client", href: "/crm", roles: ['super_admin', 'admin_hotel', 'manager', 'reception', 'auditor'] },
-  { icon: UserCheck, label: "Personnel", href: "/staff", roles: ['super_admin', 'admin_hotel', 'manager', 'auditor'] },
-  { icon: ClipboardList, label: "Gouvernance", href: "/housekeeping", roles: ['super_admin', 'admin_hotel', 'manager', 'auditor'] },
-  { icon: ListRestart, label: "Journal d'opérations", href: "/activity", roles: ['super_admin', 'admin_hotel', 'manager', 'auditor'] },
-  { icon: CreditCard, label: "Finance", href: "/finance", roles: ['super_admin', 'admin_hotel', 'manager', 'auditor', 'reception'] },
-  { icon: BarChart3, label: "Analytique", href: "/analytics", roles: ['super_admin', 'admin_hotel', 'manager', 'auditor'] },
-  { icon: Building2, label: "Établissements", href: "/hotels", roles: ['super_admin', 'admin_hotel'] },
-  { icon: ShieldCheck, label: "Sécurité", href: "/security", roles: ['super_admin', 'admin_hotel', 'auditor'] },
+  { icon: LayoutDashboard, labelKey: "dashboard", href: "/", roles: ['super_admin', 'admin_hotel', 'manager', 'reception', 'staff', 'auditor'] },
+  { icon: CalendarDays, labelKey: "reservations", href: "/reservations", roles: ['super_admin', 'admin_hotel', 'manager', 'reception', 'auditor'] },
+  { icon: BedDouble, labelKey: "inventory", href: "/inventory", roles: ['super_admin', 'admin_hotel', 'manager', 'reception', 'staff', 'auditor'] },
+  { icon: Users, labelKey: "crm", href: "/crm", roles: ['super_admin', 'admin_hotel', 'manager', 'reception', 'auditor'] },
+  { icon: UserCheck, labelKey: "staff", href: "/staff", roles: ['super_admin', 'admin_hotel', 'manager', 'auditor'] },
+  { icon: ClipboardList, labelKey: "housekeeping", href: "/housekeeping", roles: ['super_admin', 'admin_hotel', 'manager', 'auditor'] },
+  { icon: ListRestart, labelKey: "activity", href: "/activity", roles: ['super_admin', 'admin_hotel', 'manager', 'auditor'] },
+  { icon: CreditCard, labelKey: "finance", href: "/finance", roles: ['super_admin', 'admin_hotel', 'manager', 'auditor', 'reception'] },
+  { icon: BarChart3, labelKey: "analytics", href: "/analytics", roles: ['super_admin', 'admin_hotel', 'manager', 'auditor'] },
+  { icon: Building2, labelKey: "hotels", href: "/hotels", roles: ['super_admin', 'admin_hotel'] },
+  { icon: ShieldCheck, labelKey: "security", href: "/security", roles: ['super_admin', 'admin_hotel', 'auditor'] },
 ];
 
 export function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { settings } = useSettings();
+  const { settings, t } = useSettings();
   const { user } = useUser();
   const db = useFirestore();
   const auth = useAuth();
@@ -109,6 +109,7 @@ export function Sidebar() {
             .filter(item => !profile?.role || item.roles.includes(profile.role))
             .map((item) => {
               const isActive = pathname === item.href;
+              const label = t(item.labelKey);
               const linkContent = (
                 <Link
                   key={item.href}
@@ -127,7 +128,7 @@ export function Sidebar() {
                     isActive ? "text-primary" : "group-hover:scale-110"
                   )} />
                   {(!isCollapsed || mobile) && (
-                    <span className="text-sm font-medium truncate">{item.label}</span>
+                    <span className="text-sm font-medium truncate">{label}</span>
                   )}
                   {isActive && !isCollapsed && (
                     <div className="ml-auto w-1.5 h-1.5 rounded-full bg-primary" />
@@ -142,7 +143,7 @@ export function Sidebar() {
                 return (
                   <Tooltip key={item.href}>
                     <TooltipTrigger asChild>{linkContent}</TooltipTrigger>
-                    <TooltipContent side="right" className="font-medium">{item.label}</TooltipContent>
+                    <TooltipContent side="right" className="font-medium">{label}</TooltipContent>
                   </Tooltip>
                 );
               }
@@ -161,7 +162,7 @@ export function Sidebar() {
             className="w-full rounded-none h-12 text-muted-foreground hover:bg-muted border-b"
           >
             {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4 mr-2" />}
-            {!isCollapsed && <span className="text-xs uppercase font-bold tracking-widest">Réduire le menu</span>}
+            {!isCollapsed && <span className="text-xs uppercase font-bold tracking-widest">{t('settings')}</span>}
           </Button>
         )}
         
@@ -174,7 +175,7 @@ export function Sidebar() {
           )}
         >
           <Settings className="w-5 h-5" />
-          {(!isCollapsed || mobile) && <span className="text-sm font-medium">Paramètres</span>}
+          {(!isCollapsed || mobile) && <span className="text-sm font-medium">{t('settings')}</span>}
         </Link>
 
         <button
@@ -185,7 +186,7 @@ export function Sidebar() {
           )}
         >
           <LogOut className="w-5 h-5" />
-          {(!isCollapsed || mobile) && <span className="text-sm font-medium">Déconnexion</span>}
+          {(!isCollapsed || mobile) && <span className="text-sm font-medium">{t('logout')}</span>}
         </button>
       </div>
     </div>
