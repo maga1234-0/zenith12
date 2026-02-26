@@ -6,18 +6,15 @@ service cloud.firestore {
      * ZENITH STAY PMS SECURITY RULES
      * 
      * Access is partitioned by 'hotelId'.
-     * Redesigned to avoid recursive evaluation and support secure staff listing.
+     * Optimized to avoid recursive evaluation and strictly enforce multi-tenancy.
      */
 
     function isSignedIn() {
       return request.auth != null;
     }
 
-    function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
-    }
-
-    // Securely get the requester's own data for context
+    // BREAKS RECURSION: This function should only be used for OTHER documents,
+    // never for a user's own document check.
     function getRequesterData() {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
@@ -38,28 +35,27 @@ service cloud.firestore {
 
     // --- Users Collection ---
     match /users/{userId} {
-      // 1. Own profile access - BREAKS RECURSION: do not call getRequesterData here
+      // 1. Own profile access - CRITICAL: break recursion by not calling getRequesterData()
       allow get, create, update, delete: if isSignedIn() && request.auth.uid == userId;
 
       // 2. Staff management and listing
-      // Listing is allowed if the user is part of a hotel
-      allow list: if isSignedIn() && getRequesterData().hotelId != null;
+      // Enforce that the query MUST filter by hotelId (Queries Are Not Filters)
+      allow list: if isSignedIn() && 
+                    resource.data.hotelId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.hotelId;
 
       // Accessing other profiles in the same hotel
       allow get: if isSignedIn() && 
-                    request.auth.uid != userId && 
-                    getRequesterData().hotelId == resource.data.hotelId;
+                    get(/databases/$(database)/documents/users/$(request.auth.uid)).hotelId == resource.data.hotelId;
 
       // Admins can manage other staff in the same hotel
       allow update, delete: if isSignedIn() && 
-        request.auth.uid != userId &&
-        getRequesterData().role == 'admin' && 
-        getRequesterData().hotelId == resource.data.hotelId;
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).role == 'admin' && 
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).hotelId == resource.data.hotelId;
     }
     
     // Allow metadata for alerts
     match /users/{userId}/alerts/{alertId} {
-      allow read, write: if isOwner(userId);
+      allow read, write: if isSignedIn() && request.auth.uid == userId;
     }
   }
 }
