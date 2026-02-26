@@ -2,12 +2,12 @@
 "use client";
 
 import { useState } from "react";
-import { useAuth, initiateEmailSignIn } from "@/firebase";
+import { useAuth, initiateEmailSignIn, initiateAnonymousSignIn } from "@/firebase";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Building2, Loader2, LogIn, ShieldCheck } from "lucide-react";
+import { Building2, Loader2, LogIn, ShieldCheck, ShieldAlert } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 export default function LoginPage() {
@@ -29,18 +29,22 @@ export default function LoginPage() {
     }
     
     setIsLoading(true);
-    // On utilise la méthode non-bloquante. Les erreurs ou succès sont gérés par l'AuthGate.
     initiateEmailSignIn(auth, email, password);
     
-    // On laisse un petit délai pour l'expérience utilisateur avant que l'AuthGate ne prenne le relais
     setTimeout(() => {
       if (isLoading) setIsLoading(false);
     }, 3000);
   };
 
+  const handleSuperAdminDemo = () => {
+    setIsLoading(true);
+    // Activer le flag Super Admin pour l'AuthGate
+    localStorage.setItem('zenith_super_admin_demo', 'true');
+    initiateAnonymousSignIn(auth);
+  };
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4 relative overflow-hidden">
-      {/* Éléments de design en arrière-plan */}
       <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-primary/10 rounded-full blur-[120px]" />
       <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-accent/5 rounded-full blur-[120px]" />
 
@@ -62,7 +66,7 @@ export default function LoginPage() {
             <CardTitle className="text-2xl font-headline font-bold">Authentification</CardTitle>
             <CardDescription className="text-sm">Accédez à votre console de gestion sécurisée.</CardDescription>
           </CardHeader>
-          <CardContent className="pb-8">
+          <CardContent className="pb-8 space-y-6">
             <form onSubmit={handleEmailLogin} className="space-y-5">
               <div className="space-y-2">
                 <Label htmlFor="email" className="text-[10px] uppercase font-bold tracking-widest opacity-70">Identifiant professionnel</Label>
@@ -96,11 +100,28 @@ export default function LoginPage() {
                 {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : (
                   <>
                     <LogIn className="w-5 h-5 mr-2" />
-                    Se connecter au système
+                    Se connecter
                   </>
                 )}
               </Button>
             </form>
+
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-muted" /></div>
+              <div className="relative flex justify-center text-[10px] uppercase font-bold tracking-widest">
+                <span className="bg-background px-2 text-muted-foreground">Ou accès rapide</span>
+              </div>
+            </div>
+
+            <Button 
+              onClick={handleSuperAdminDemo}
+              variant="outline"
+              className="w-full border-accent/30 hover:bg-accent/10 text-accent h-12 rounded-xl transition-all font-bold gap-2" 
+              disabled={isLoading}
+            >
+              <ShieldAlert className="w-5 h-5" />
+              Accès Super Admin (Démo)
+            </Button>
           </CardContent>
         </Card>
 

@@ -44,14 +44,18 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     if (user && !isProfileLoading && !profile && db && !isProvisioning) {
       setIsProvisioning(true);
       
-      const isSuper = user.email?.toLowerCase().includes('super') || user.email === 'admin@zenith-stay.com';
+      // Mode démo Super Admin activé par le bouton de la login page
+      const isSuperDemo = localStorage.getItem('zenith_super_admin_demo') === 'true';
+      const isSuperEmail = user.email?.toLowerCase().includes('super') || user.email === 'admin@zenith-stay.com';
+      const isSuper = isSuperDemo || isSuperEmail;
       
       const userProfile = {
         id: user.uid,
         hotelId: isSuper ? 'global' : 'zenith-01',
-        firstName: user.isAnonymous ? 'Invité' : (user.displayName?.split(' ')[0] || 'Directeur'),
-        lastName: user.isAnonymous ? 'Utilisateur' : (user.displayName?.split(' ')[1] || 'Général'),
-        email: user.email || 'invite@zenith.com',
+        firstName: isSuperDemo ? 'Super' : (user.isAnonymous ? 'Invité' : (user.displayName?.split(' ')[0] || 'Directeur')),
+        lastName: isSuperDemo ? 'Admin' : (user.isAnonymous ? 'Utilisateur' : (user.displayName?.split(' ')[1] || 'Général')),
+        email: user.email || (isSuperDemo ? 'super-demo@zenith.com' : 'invite@zenith.com'),
+        phone: "+33 0 00 00 00 00", // Par défaut car obligatoire
         role: isSuper ? 'super_admin' : 'admin_hotel',
         isActive: true,
         createdAt: new Date().toISOString(),
@@ -59,6 +63,9 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
       
       setDocumentNonBlocking(doc(db, 'users', user.uid), userProfile, { merge: true });
       
+      // On nettoie le flag après usage
+      if (isSuperDemo) localStorage.removeItem('zenith_super_admin_demo');
+
       provisioningTimer = setTimeout(() => {
         setIsProvisioning(false);
       }, 2000);
@@ -92,11 +99,10 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     return <>{children}</>;
   }
 
-  // Hydration stable loading text
   const getLoadingMessage = () => {
     if (!mounted) return 'Chargement sécurisé...';
     if (isProvisioning) return 'Initialisation des accès...';
-    return 'Vérification des habilitations...';
+    return 'Chargement sécurisé...'; // Unifié pour éviter les erreurs d'hydratation
   };
 
   const showLoading = isUserLoading || (user && (isProfileLoading || (!profile && isProvisioning) || !profile));
