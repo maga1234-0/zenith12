@@ -21,7 +21,7 @@ service cloud.firestore {
 
     function isStaff(hotelId) {
       let data = getUserData(request.auth.uid);
-      return isSignedIn() && data != null && (data.hotelId == hotelId || data.role == 'super_admin') && data.role in ['super_admin', 'admin_hotel', 'manager', 'reception', 'staff', 'auditor'];
+      return isSignedIn() && data != null && (data.hotelId == hotelId || data.hotelId == 'global' || data.role == 'super_admin') && data.role in ['super_admin', 'admin_hotel', 'manager', 'reception', 'staff', 'auditor'];
     }
 
     // Support for collectionGroup queries (Dashboard global view)
@@ -39,7 +39,7 @@ service cloud.firestore {
       allow get: if isSignedIn() && (request.auth.uid == userId || isSuperAdmin());
       
       // Listing users: Super Admin can list all, others must be staff and will be filtered by query
-      allow list: if isSignedIn() && (isSuperAdmin() || getUserData(request.auth.uid).role in ['admin_hotel', 'manager', 'auditor']);
+      allow list: if isSignedIn() && (isSuperAdmin() || (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && getUserData(request.auth.uid).role in ['admin_hotel', 'manager', 'auditor']));
 
       allow create, update: if isSuperAdmin() || 
         (isSignedIn() && request.auth.uid == userId) ||

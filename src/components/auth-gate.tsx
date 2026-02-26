@@ -63,10 +63,10 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
       setDocumentNonBlocking(doc(db, 'users', user.uid), userProfile, { merge: true });
       if (isSuperDemo && typeof window !== 'undefined') localStorage.removeItem('zenith_super_admin_demo');
 
-      // Increased timeout to ensure Firestore internal state for rules is fully synced
+      // Stay in provisioning mode for a few seconds to let rules engine sync
       setTimeout(() => {
         setIsProvisioning(false);
-      }, 4000);
+      }, 5000);
     }
   }, [user, isProfileLoading, profile, db]);
 
@@ -75,7 +75,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     if (user && !profile && !isUserLoading) {
       timeoutTimer = setTimeout(() => {
         setShowTimeoutMessage(true);
-      }, 12000);
+      }, 15000);
     } else {
       setShowTimeoutMessage(false);
     }
@@ -94,7 +94,8 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     return <>{children}</>;
   }
 
-  const showLoading = isUserLoading || (user && (isProfileLoading || (!profile && isProvisioning) || !profile));
+  // Force loading if provisioning is active, even if profile is in cache
+  const showLoading = isUserLoading || (user && (isProfileLoading || isProvisioning || !profile));
 
   if (!mounted || showLoading) {
     return (

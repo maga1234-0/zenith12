@@ -30,8 +30,10 @@ export default function SecurityPage() {
   // Safety delay to ensure provisioning is fully synced on server before listing
   useEffect(() => {
     if (profile?.role) {
-      const timer = setTimeout(() => setIsReady(true), 1000);
+      const timer = setTimeout(() => setIsReady(true), 2000);
       return () => clearTimeout(timer);
+    } else {
+      setIsReady(false);
     }
   }, [profile]);
 
