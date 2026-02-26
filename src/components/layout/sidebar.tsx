@@ -19,11 +19,13 @@ import {
   ListRestart,
   UserCheck,
   Menu,
-  X
+  ChevronLeft,
+  ChevronRight
 } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 const navItems = [
   { icon: LayoutDashboard, label: "Dashboard", href: "/" },
@@ -44,57 +46,114 @@ export function Sidebar() {
   const pathname = usePathname();
   const { settings } = useSettings();
   const [isOpen, setIsOpen] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+    const saved = localStorage.getItem("sidebar_collapsed");
+    if (saved) setIsCollapsed(JSON.parse(saved));
+  }, []);
+
+  const toggleCollapse = () => {
+    const nextState = !isCollapsed;
+    setIsCollapsed(nextState);
+    localStorage.setItem("sidebar_collapsed", JSON.stringify(nextState));
+  };
+
+  if (!mounted) return null;
 
   const NavContent = ({ mobile = false }) => (
-    <div className={cn("flex flex-col h-full", mobile ? "bg-card" : "bg-card border-r")}>
-      <div className="p-6 border-b flex items-center gap-3">
-        <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center shrink-0">
-          <span className="text-primary-foreground font-headline font-bold text-xl">
+    <div className={cn(
+      "flex flex-col h-full transition-all duration-300", 
+      mobile ? "bg-card" : "bg-card border-r"
+    )}>
+      <div className={cn(
+        "p-6 border-b flex items-center gap-3 transition-all",
+        !mobile && isCollapsed ? "px-4 justify-center" : "px-6"
+      )}>
+        <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center shrink-0 shadow-lg shadow-primary/20">
+          <span className="text-primary-foreground font-headline font-bold text-xl uppercase">
             {settings.systemName[0]}
           </span>
         </div>
-        <div className="overflow-hidden">
-          <h1 className="font-headline font-bold text-lg leading-none truncate">{settings.systemName}</h1>
-          <p className="text-[10px] text-muted-foreground uppercase tracking-widest mt-1">PMS Generation II</p>
-        </div>
+        {(!isCollapsed || mobile) && (
+          <div className="overflow-hidden animate-in fade-in slide-in-from-left-2 duration-300">
+            <h1 className="font-headline font-bold text-lg leading-none truncate">{settings.systemName}</h1>
+            <p className="text-[10px] text-muted-foreground uppercase tracking-widest mt-1">PMS Gen II</p>
+          </div>
+        )}
       </div>
       
       <nav className="flex-1 overflow-y-auto py-6 px-4 space-y-1 no-scrollbar">
-        {navItems.map((item) => {
-          const isActive = pathname === item.href;
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={() => setIsOpen(false)}
-              className={cn(
-                "flex items-center gap-3 px-3 py-2.5 rounded-md transition-all group",
-                isActive 
-                  ? "bg-primary/10 text-primary" 
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
-              )}
-            >
-              <item.icon className={cn(
-                "w-5 h-5 transition-transform",
-                isActive ? "text-primary" : "group-hover:scale-110"
-              )} />
-              <span className="text-sm font-medium">{item.label}</span>
-              {isActive && (
-                <div className="ml-auto w-1.5 h-1.5 rounded-full bg-primary" />
-              )}
-            </Link>
-          );
-        })}
+        <TooltipProvider delayDuration={0}>
+          {navItems.map((item) => {
+            const isActive = pathname === item.href;
+            const linkContent = (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setIsOpen(false)}
+                className={cn(
+                  "flex items-center gap-3 px-3 py-2.5 rounded-md transition-all group relative",
+                  isActive 
+                    ? "bg-primary/10 text-primary" 
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                  !mobile && isCollapsed && "justify-center px-2"
+                )}
+              >
+                <item.icon className={cn(
+                  "w-5 h-5 transition-transform",
+                  isActive ? "text-primary" : "group-hover:scale-110"
+                )} />
+                {(!isCollapsed || mobile) && (
+                  <span className="text-sm font-medium truncate">{item.label}</span>
+                )}
+                {isActive && !isCollapsed && (
+                  <div className="ml-auto w-1.5 h-1.5 rounded-full bg-primary" />
+                )}
+                {isActive && isCollapsed && !mobile && (
+                  <div className="absolute left-0 w-1 h-6 bg-primary rounded-r-full" />
+                )}
+              </Link>
+            );
+
+            if (!mobile && isCollapsed) {
+              return (
+                <Tooltip key={item.href}>
+                  <TooltipTrigger asChild>{linkContent}</TooltipTrigger>
+                  <TooltipContent side="right" className="font-medium">{item.label}</TooltipContent>
+                </Tooltip>
+              );
+            }
+
+            return linkContent;
+          })}
+        </TooltipProvider>
       </nav>
 
-      <div className="p-4 border-t mt-auto">
+      <div className="mt-auto border-t">
+        {!mobile && (
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            onClick={toggleCollapse}
+            className="w-full rounded-none h-12 text-muted-foreground hover:bg-muted border-b"
+          >
+            {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4 mr-2" />}
+            {!isCollapsed && <span className="text-xs uppercase font-bold tracking-widest">Collapse Menu</span>}
+          </Button>
+        )}
         <Link
           href="/settings"
           onClick={() => setIsOpen(false)}
-          className="flex items-center gap-3 px-3 py-2.5 text-muted-foreground hover:text-foreground transition-colors"
+          className={cn(
+            "flex items-center gap-3 px-7 py-5 text-muted-foreground hover:text-foreground transition-colors",
+            !mobile && isCollapsed && "justify-center px-4"
+          )}
         >
           <Settings className="w-5 h-5" />
-          <span className="text-sm font-medium">Settings</span>
+          {(!isCollapsed || mobile) && <span className="text-sm font-medium">Settings</span>}
         </Link>
       </div>
     </div>
@@ -103,7 +162,10 @@ export function Sidebar() {
   return (
     <>
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex w-64 flex-col h-screen sticky top-0 overflow-hidden">
+      <aside className={cn(
+        "hidden lg:flex flex-col h-screen sticky top-0 overflow-hidden transition-all duration-300",
+        isCollapsed ? "w-20" : "w-64"
+      )}>
         <NavContent />
       </aside>
 

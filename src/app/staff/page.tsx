@@ -11,17 +11,12 @@ import {
   Shield, 
   ShieldAlert, 
   ShieldCheck, 
-  Mail, 
   Loader2, 
-  MoreHorizontal, 
-  Phone, 
-  Lock,
-  UserMinus,
-  UserCog,
-  Power,
-  Pencil,
-  RefreshCw,
-  MoreVertical
+  UserMinus, 
+  UserCog, 
+  Power, 
+  Pencil, 
+  MoreVertical 
 } from "lucide-react";
 import { useState, useMemo, useEffect } from "react";
 import { 
@@ -259,7 +254,7 @@ export default function StaffManagementPage() {
                       <TableRow key={member.id} className="border-muted hover:bg-muted/10 transition-colors">
                         <TableCell className="py-5 pl-8">
                           <div className="flex flex-col">
-                            <span className="font-bold text-sm">{member.firstName} {member.lastName}</span>
+                            <span className="font-bold text-sm">{member.firstName || ""} {member.lastName || ""}</span>
                             <span className="text-[10px] text-muted-foreground md:hidden">{member.role}</span>
                           </div>
                         </TableCell>
@@ -271,8 +266,8 @@ export default function StaffManagementPage() {
                         </TableCell>
                         <TableCell className="py-5 hidden lg:table-cell">
                           <div className="flex flex-col text-[11px] text-muted-foreground">
-                            <span>{member.email}</span>
-                            <span>{member.phone}</span>
+                            <span>{member.email || ""}</span>
+                            <span>{member.phone || ""}</span>
                           </div>
                         </TableCell>
                         <TableCell className="py-5">

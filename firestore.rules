@@ -4,8 +4,6 @@ service cloud.firestore {
 
     /**
      * ZENITH STAY PMS SECURITY RULES
-     * 
-     * Access is partitioned by 'hotelId'.
      * Optimized to avoid recursive evaluation loops.
      */
 
@@ -13,36 +11,42 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // Helper to check if the user belongs to a specific hotel
-    // We use a flat check to prevent infinite evaluation loops
-    function isMemberOfHotel(hotelId) {
-      return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.hotelId == hotelId;
-    }
-
-    // --- Hotel Collection ---
-    match /hotels/{hotelId} {
-      allow get: if isSignedIn() && isMemberOfHotel(hotelId);
-      allow list: if isSignedIn(); // Listing depends on query filtering
-
-      match /{allSubcollections=**} {
-        allow read, write: if isSignedIn() && isMemberOfHotel(hotelId);
-      }
+    // Helper to get the user's own profile data (fast check)
+    function getMyData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
 
     // --- Users Collection ---
     match /users/{userId} {
-      // 1. Own profile access (Fastest, non-recursive)
-      allow get, create, update: if isSignedIn() && request.auth.uid == userId;
+      // 1. Own profile access (Must be first and non-recursive)
+      allow read, write: if isSignedIn() && request.auth.uid == userId;
 
-      // 2. Listing users (Collection-level permission)
-      // The actual data returned is filtered by the query and individual document rules
+      // 2. Listing and accessing other users in the same hotel
+      // Listing is allowed for all signed-in users (query must filter by hotelId)
       allow list: if isSignedIn();
+      
+      // Accessing individual profiles of colleagues
+      allow get: if isSignedIn() && getMyData().hotelId == resource.data.hotelId;
+      
+      // Admin/Manager write access
+      allow update, delete: if isSignedIn() && 
+        getMyData().hotelId == resource.data.hotelId &&
+        getMyData().role in ['admin', 'manager'];
+    }
 
-      // 3. Admin/Manager access to others in the same hotel
-      // We check hotelId equality between requester and resource
-      allow get, update, delete: if isSignedIn() && 
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.hotelId == resource.data.hotelId &&
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['admin', 'manager'];
+    // --- Hotel Collection & Subcollections ---
+    match /hotels/{hotelId} {
+      // Standard check for hotel access
+      function isMember() {
+        return isSignedIn() && getMyData().hotelId == hotelId;
+      }
+
+      allow get: if isMember();
+      allow list: if isSignedIn(); // Listing depends on client-side filtering
+
+      match /{allSubcollections=**} {
+        allow read, write: if isMember();
+      }
     }
     
     // Alerts subcollection
