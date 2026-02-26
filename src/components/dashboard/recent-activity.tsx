@@ -53,32 +53,32 @@ export function RecentActivity({ reservations }: RecentActivityProps) {
   }, [reservations]);
 
   return (
-    <Card className="col-span-1 bg-card/30 border-muted">
-      <CardHeader>
-        <CardTitle className="text-lg font-headline flex items-center gap-2">
+    <Card className="col-span-1 bg-card/30 border-muted print:border-none print:bg-white print:shadow-none">
+      <CardHeader className="print:border-b-2 print:border-black print:px-0">
+        <CardTitle className="text-lg font-headline flex items-center gap-2 print:text-black">
           Flux opérationnel
         </CardTitle>
       </CardHeader>
-      <CardContent>
+      <CardContent className="print:px-0 print:pt-6">
         <div className="space-y-6">
           {activities.length > 0 ? (
             activities.map((item) => (
-              <div key={item.id} className="flex gap-4 items-start relative pb-6 border-l-2 border-muted ml-3 last:pb-0 last:border-0">
+              <div key={item.id} className="flex gap-4 items-start relative pb-6 border-l-2 border-muted ml-3 last:pb-0 last:border-0 print:border-slate-200">
                 <div className={cn(
-                  "absolute -left-[13px] p-1.5 rounded-full z-10 bg-muted text-foreground"
+                  "absolute -left-[13px] p-1.5 rounded-full z-10 bg-muted text-foreground print:bg-slate-100 print:text-black print:border print:border-slate-200"
                 )}>
                   <item.icon className="w-3.5 h-3.5" />
                 </div>
                 <div className="flex-1 pl-4">
                   <div className="flex justify-between items-start">
                     <div>
-                      <p className="text-sm font-semibold">{item.action}</p>
-                      <p className="text-xs text-muted-foreground">{item.user} • {item.room}</p>
+                      <p className="text-sm font-semibold print:text-black">{item.action}</p>
+                      <p className="text-xs text-muted-foreground print:text-slate-600">{item.user} • {item.room}</p>
                     </div>
-                    <span className="text-[10px] text-muted-foreground whitespace-nowrap">{item.time}</span>
+                    <span className="text-[10px] text-muted-foreground whitespace-nowrap print:text-slate-500">{item.time}</span>
                   </div>
                   <div className="mt-2">
-                    <Badge variant="secondary" className="text-[9px] h-5 px-2">
+                    <Badge variant="secondary" className="text-[9px] h-5 px-2 print:bg-slate-100 print:text-black print:border-slate-200">
                       {item.status}
                     </Badge>
                   </div>
@@ -87,7 +87,7 @@ export function RecentActivity({ reservations }: RecentActivityProps) {
             ))
           ) : (
             <div className="text-center py-10">
-              <p className="text-sm text-muted-foreground">Aucune activité récente.</p>
+              <p className="text-sm text-muted-foreground print:text-slate-500">Aucune activité récente.</p>
             </div>
           )}
         </div>

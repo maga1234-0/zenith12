@@ -241,7 +241,7 @@ export default function Dashboard() {
 
           <StatsGrid rooms={rooms || []} reservations={reservations || []} />
 
-          <div className="grid gap-6 grid-cols-1 lg:grid-cols-3">
+          <div className="grid gap-6 grid-cols-1 lg:grid-cols-3 print:grid-cols-1 print:gap-12">
             <Card className="lg:col-span-2 bg-card/30 border-muted relative overflow-hidden group print:border-none print:bg-white print:shadow-none">
               <div className="absolute top-0 right-0 p-6 opacity-10 group-hover:opacity-20 transition-opacity print:hidden">
                 <TrendingUp className="w-24 h-24 text-primary" />
@@ -322,7 +322,7 @@ export default function Dashboard() {
               </CardContent>
             </Card>
 
-            <div className="print:mt-8">
+            <div className="print:mt-8 print:break-inside-avoid">
               <RecentActivity reservations={reservations || []} />
             </div>
           </div>
