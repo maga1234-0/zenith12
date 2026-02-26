@@ -1,4 +1,3 @@
-
 {
   "entities": {
     "Hotel": {
@@ -53,6 +52,7 @@
       "properties": {
         "id": { "type": "string" },
         "guestName": { "type": "string" },
+        "guestPhone": { "type": "string" },
         "roomNumber": { "type": "string" },
         "roomId": { "type": "string" },
         "roomType": { "type": "string" },

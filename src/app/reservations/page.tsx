@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Sidebar } from "@/components/layout/sidebar";
@@ -66,6 +65,7 @@ export default function ReservationsPage() {
   const [isNewBookingOpen, setIsNewBookingOpen] = useState(false);
   const [newBooking, setNewBooking] = useState({
     guestName: "",
+    guestPhone: "",
     roomId: "",
     roomNumber: "",
     roomType: "Standard",
@@ -146,6 +146,7 @@ export default function ReservationsPage() {
     setIsNewBookingOpen(false);
     setNewBooking({
       guestName: "",
+      guestPhone: "",
       roomId: "",
       roomNumber: "",
       roomType: "Standard",
@@ -206,13 +207,12 @@ export default function ReservationsPage() {
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="amount" className="text-xs uppercase font-bold text-muted-foreground">Montant total ({currencySymbol})</Label>
+                      <Label htmlFor="guestPhone" className="text-xs uppercase font-bold text-muted-foreground">Téléphone</Label>
                       <Input 
-                        id="amount" 
-                        type="number" 
-                        placeholder="0.00" 
-                        value={newBooking.amount || ""}
-                        onChange={(e) => setNewBooking({...newBooking, amount: e.target.value})}
+                        id="guestPhone" 
+                        placeholder="+33 6 ..." 
+                        value={newBooking.guestPhone || ""}
+                        onChange={(e) => setNewBooking({...newBooking, guestPhone: e.target.value})}
                         className="bg-muted/30 border-muted"
                       />
                     </div>
@@ -234,6 +234,19 @@ export default function ReservationsPage() {
                       </Select>
                     </div>
                     <div className="space-y-2">
+                      <Label htmlFor="amount" className="text-xs uppercase font-bold text-muted-foreground">Montant total ({currencySymbol})</Label>
+                      <Input 
+                        id="amount" 
+                        type="number" 
+                        placeholder="0.00" 
+                        value={newBooking.amount || ""}
+                        onChange={(e) => setNewBooking({...newBooking, amount: e.target.value})}
+                        className="bg-muted/30 border-muted"
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
                       <Label className="text-xs uppercase font-bold text-muted-foreground">Statut</Label>
                       <Select value={newBooking.status} onValueChange={(val) => setNewBooking({...newBooking, status: val})}>
                         <SelectTrigger className="bg-muted/30 border-muted">
@@ -246,8 +259,6 @@ export default function ReservationsPage() {
                         </SelectContent>
                       </Select>
                     </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label htmlFor="checkIn" className="text-xs uppercase font-bold text-muted-foreground">Arrivée</Label>
                       <Input 
@@ -258,6 +269,8 @@ export default function ReservationsPage() {
                         className="bg-muted/30 border-muted"
                       />
                     </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label htmlFor="checkOut" className="text-xs uppercase font-bold text-muted-foreground">Départ</Label>
                       <Input 
@@ -320,6 +333,7 @@ export default function ReservationsPage() {
                           <div className="flex flex-col gap-0.5">
                             <span className="font-bold text-sm text-foreground">{res.guestName}</span>
                             <span className="text-[10px] text-muted-foreground font-mono">{res.id}</span>
+                            {res.guestPhone && <span className="text-[10px] text-muted-foreground">{res.guestPhone}</span>}
                           </div>
                         </TableCell>
                         <TableCell className="py-5">

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Sidebar } from "@/components/layout/sidebar";
@@ -15,7 +14,7 @@ import {
   Loader2,
   CalendarCheck
 } from "lucide-react";
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo } from "react";
 import {
   Dialog,
   DialogContent,
@@ -90,6 +89,7 @@ export default function InventoryPage() {
 
   const [newBooking, setNewBooking] = useState({
     guestName: '',
+    guestPhone: '',
     checkInDate: new Date().toISOString().split('T')[0],
     checkOutDate: new Date(Date.now() + 86400000).toISOString().split('T')[0]
   });
@@ -141,6 +141,7 @@ export default function InventoryPage() {
     const resData = {
       id: resId,
       guestName: newBooking.guestName,
+      guestPhone: newBooking.guestPhone,
       roomId: bookingRoom.id,
       roomNumber: bookingRoom.num,
       roomType: bookingRoom.type,
@@ -156,7 +157,7 @@ export default function InventoryPage() {
     
     setIsBookingDialogOpen(false);
     setBookingRoom(null);
-    setNewBooking({ ...newBooking, guestName: '' });
+    setNewBooking({ ...newBooking, guestName: '', guestPhone: '' });
     toast({ title: "Réservation créée", description: `La chambre ${bookingRoom.num} est désormais enregistrée pour ${newBooking.guestName}.` });
   };
 
@@ -282,15 +283,14 @@ export default function InventoryPage() {
                 className="bg-muted/30 border-muted focus:ring-primary"
               />
             </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">Arrivée</Label>
-                <Input type="date" value={newBooking.checkInDate} onChange={(e) => setNewBooking({...newBooking, checkInDate: e.target.value})} className="bg-muted/30 border-muted" />
-              </div>
-              <div className="space-y-2">
-                <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">Départ</Label>
-                <Input type="date" value={newBooking.checkOutDate} onChange={(e) => setNewBooking({...newBooking, checkOutDate: e.target.value})} className="bg-muted/30 border-muted" />
-              </div>
+            <div className="space-y-2">
+              <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">Numéro de téléphone</Label>
+              <Input 
+                placeholder="ex: +33 6 12 34 56 78" 
+                value={newBooking.guestPhone}
+                onChange={(e) => setNewBooking({...newBooking, guestPhone: e.target.value})}
+                className="bg-muted/30 border-muted focus:ring-primary"
+              />
             </div>
             <div className="p-3 bg-primary/5 border border-primary/20 rounded-lg">
               <div className="flex justify-between text-xs">
@@ -301,7 +301,7 @@ export default function InventoryPage() {
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setIsBookingDialogOpen(false)}>Annuler</Button>
-            <Button onClick={handleConfirmBooking} className="bg-primary px-8">Confirmer le séjour</Button>
+            <Button onClick={handleConfirmBooking} className="bg-primary px-8">Réserver</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
