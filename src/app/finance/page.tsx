@@ -237,6 +237,9 @@ export default function FinancePage() {
 
       <Dialog open={isInvoiceOpen} onOpenChange={setIsInvoiceOpen}>
         <DialogContent className="sm:max-w-[700px] bg-card border-muted text-card-foreground p-0 overflow-hidden print:max-w-none print:w-full print:h-full print:border-none print:bg-white print:text-black">
+          <DialogHeader className="sr-only">
+            <DialogTitle>Détails de la Facture {selectedInvoice?.id}</DialogTitle>
+          </DialogHeader>
           <div className="p-8 space-y-8">
             <div className="flex justify-between items-start">
               <div className="flex items-center gap-4">
