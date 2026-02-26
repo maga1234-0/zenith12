@@ -10,13 +10,14 @@ import {
   Plus, 
   Building2,
   MoreHorizontal,
-  Calendar,
+  Calendar as CalendarIcon,
   Settings,
   Loader2,
   Trash2,
   CheckCircle2,
   Clock,
-  LogOut
+  LogOut,
+  XCircle
 } from "lucide-react";
 import {
   Table,
@@ -25,9 +26,9 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
-import { useState, useEffect } from "react";
+} from "@/table";
+import { Badge } from "@/badge";
+import { useState, useEffect, useMemo } from "react";
 import { cn } from "@/lib/utils";
 import { useSettings } from "@/context/settings-context";
 import Link from "next/link";
@@ -50,15 +51,15 @@ import {
   DialogFooter,
   DialogDescription,
   DialogTrigger,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
+} from "@/dialog";
+import { Label } from "@/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@/select";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -66,8 +67,16 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@/dropdown-menu";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/popover";
+import { Calendar } from "@/calendar";
 import { useToast } from "@/hooks/use-toast";
+import { format } from "date-fns";
+import { fr, enGB } from "date-fns/locale";
 
 export default function ReservationsPage() {
   const [mounted, setMounted] = useState(false);
@@ -78,6 +87,8 @@ export default function ReservationsPage() {
 
   const [isNewBookingOpen, setIsNewBookingOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
+  
   const [newBooking, setNewBooking] = useState({
     guestName: "",
     guestPhone: "",
@@ -119,6 +130,8 @@ export default function ReservationsPage() {
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  const dateLocale = localeCode.includes('en') ? enGB : fr;
 
   const formatDate = (dateStr: string) => {
     if (!mounted || !dateStr) return dateStr || "N/A";
@@ -233,11 +246,26 @@ export default function ReservationsPage() {
     });
   };
 
-  const filteredReservations = reservations?.filter(res => 
-    res.guestName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    res.id?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    res.roomNumber?.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filteredReservations = useMemo(() => {
+    if (!reservations) return [];
+    
+    return reservations.filter(res => {
+      // Filtre texte
+      const matchesSearch = 
+        res.guestName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        res.id?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        res.roomNumber?.toLowerCase().includes(searchQuery.toLowerCase());
+      
+      // Filtre date
+      let matchesDate = true;
+      if (selectedDate && res.checkInDate) {
+        const filterDateStr = format(selectedDate, "yyyy-MM-dd");
+        matchesDate = res.checkInDate === filterDateStr;
+      }
+
+      return matchesSearch && matchesDate;
+    });
+  }, [reservations, searchQuery, selectedDate]);
 
   return (
     <div className="flex min-h-screen bg-background text-foreground">
@@ -384,9 +412,40 @@ export default function ReservationsPage() {
                 className="pl-12 bg-card/30 border-muted rounded-full focus-visible:ring-primary/50"
               />
             </div>
-            <Button variant="outline" className="gap-2 bg-card/30 border-muted rounded-full text-xs">
-              <Calendar className="w-4 h-4" /> Filtrer par date
-            </Button>
+            
+            <div className="flex items-center gap-2">
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button variant="outline" className={cn(
+                    "gap-2 bg-card/30 border-muted rounded-full text-xs h-10 px-4 transition-all",
+                    selectedDate && "border-primary text-primary bg-primary/5"
+                  )}>
+                    <CalendarIcon className="w-4 h-4" /> 
+                    {selectedDate ? format(selectedDate, "dd MMM yyyy", { locale: dateLocale }) : "Filtrer par date"}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0 bg-card border-muted shadow-2xl" align="end">
+                  <Calendar
+                    mode="single"
+                    selected={selectedDate}
+                    onSelect={setSelectedDate}
+                    initialFocus
+                    locale={dateLocale}
+                  />
+                </PopoverContent>
+              </Popover>
+
+              {selectedDate && (
+                <Button 
+                  variant="ghost" 
+                  size="icon" 
+                  onClick={() => setSelectedDate(undefined)}
+                  className="h-10 w-10 text-muted-foreground hover:text-destructive transition-colors"
+                >
+                  <XCircle className="w-5 h-5" />
+                </Button>
+              )}
+            </div>
           </div>
 
           <Card className="rounded-2xl border-muted bg-card/30 overflow-hidden shadow-sm">
