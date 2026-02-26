@@ -26,8 +26,8 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/table";
-import { Badge } from "@/badge";
+} from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
 import { useState, useEffect, useMemo } from "react";
 import { cn } from "@/lib/utils";
 import { useSettings } from "@/context/settings-context";
@@ -51,15 +51,15 @@ import {
   DialogFooter,
   DialogDescription,
   DialogTrigger,
-} from "@/dialog";
-import { Label } from "@/label";
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/select";
+} from "@/components/ui/select";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -67,13 +67,13 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/dropdown-menu";
+} from "@/components/ui/dropdown-menu";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/popover";
-import { Calendar } from "@/calendar";
+} from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import { fr, enGB } from "date-fns/locale";
@@ -403,7 +403,7 @@ export default function ReservationsPage() {
 
         <div className="flex-1 p-8 overflow-y-auto no-scrollbar space-y-6">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div className="relative w-full max-w-sm">
+            <div className="relative w-full max-sm:hidden max-w-sm">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input 
                 placeholder="Chercher client, chambre ou ID..." 
