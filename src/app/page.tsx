@@ -21,20 +21,20 @@ const HOTEL_ID = "zenith-01";
 const mockAlerts = [
   {
     id: "alt-1",
-    title: "Urgent Maintenance",
-    message: "AC failure reported in Room 102 (Occupied).",
+    title: "Maintenance Urgente",
+    message: "Panne de climatisation signalée en chambre 102 (Occupée).",
     type: "maintenance_urgent",
     severity: "error",
-    time: "5m ago",
+    time: "Il y a 5m",
     read: false,
   },
   {
     id: "alt-2",
-    title: "New VIP Booking",
-    message: "David Guetta confirmed for 3 nights in Presidential Suite.",
+    title: "Nouvelle Réservation VIP",
+    message: "David Guetta confirmé pour 3 nuits en Suite Présidentielle.",
     type: "info",
     severity: "info",
-    time: "20m ago",
+    time: "Il y a 20m",
     read: false,
   }
 ];
@@ -71,7 +71,6 @@ export default function Dashboard() {
     }
   };
 
-  // Operational Logic
   const stats = useMemo(() => {
     if (!rooms || !reservations) return null;
 
@@ -96,7 +95,7 @@ export default function Dashboard() {
 
   const chartData = useMemo(() => {
     if (!reservations) return [];
-    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const days = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
     return days.map(day => ({
       name: day,
       rev: Math.floor(Math.random() * 2000) + 1000,
@@ -121,7 +120,7 @@ export default function Dashboard() {
             <div className="relative w-full max-w-sm">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <input 
-                placeholder="Search system..." 
+                placeholder="Rechercher dans le système..." 
                 className="w-full bg-muted/30 border-muted rounded-full pl-10 pr-4 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-primary/50 transition-all"
               />
             </div>
@@ -141,7 +140,7 @@ export default function Dashboard() {
                 <div className="p-4 border-b flex justify-between items-center bg-muted/20">
                   <h3 className="font-headline font-bold text-sm">Notifications</h3>
                   <span className="text-[10px] bg-primary/20 text-primary px-2 py-0.5 rounded-full font-bold uppercase tracking-widest">
-                    {unreadCount} Unread
+                    {unreadCount} Non lues
                   </span>
                 </div>
                 <div className="max-h-[400px] overflow-y-auto no-scrollbar">
@@ -172,7 +171,7 @@ export default function Dashboard() {
             <div className="flex items-center gap-3">
               <div className="text-right">
                 <p className="text-xs font-semibold">{user?.email?.split('@')[0] || 'Admin'}</p>
-                <p className="text-[10px] text-muted-foreground">General Manager</p>
+                <p className="text-[10px] text-muted-foreground">Directeur Général</p>
               </div>
               <UserCircle className="w-8 h-8 text-muted-foreground" />
             </div>
@@ -182,11 +181,11 @@ export default function Dashboard() {
         <div className="flex-1 overflow-y-auto p-8 space-y-8 no-scrollbar">
           <div className="flex justify-between items-end">
             <div>
-              <h2 className="text-3xl font-headline font-bold text-foreground">Operational Overview</h2>
-              <p className="text-muted-foreground mt-1">Real-time records for {HOTEL_ID}</p>
+              <h2 className="text-3xl font-headline font-bold text-foreground">Vue d'ensemble opérationnelle</h2>
+              <p className="text-muted-foreground mt-1">Données en temps réel pour {HOTEL_ID}</p>
             </div>
             <div className="flex gap-2">
-              <Button variant="outline" size="sm" className="bg-card/50">Daily Report</Button>
+              <Button variant="outline" size="sm" className="bg-card/50">Rapport journalier</Button>
             </div>
           </div>
 
@@ -196,8 +195,8 @@ export default function Dashboard() {
             <Card className="lg:col-span-2 bg-card/30 border-muted">
               <CardHeader className="flex flex-row items-center justify-between">
                 <div>
-                  <CardTitle className="text-lg font-headline">Revenue Performance</CardTitle>
-                  <p className="text-xs text-muted-foreground">Historical & Projected Revenue ({currencySymbol})</p>
+                  <CardTitle className="text-lg font-headline">Performance des revenus</CardTitle>
+                  <p className="text-xs text-muted-foreground">Revenus historiques et projetés ({currencySymbol})</p>
                 </div>
               </CardHeader>
               <CardContent className="h-[300px]">
@@ -212,7 +211,7 @@ export default function Dashboard() {
                           return (
                             <div className="bg-popover border border-border p-3 rounded-lg shadow-xl">
                               <p className="text-xs font-bold mb-1">{payload[0].payload.name}</p>
-                              <p className="text-sm text-primary">Revenue: {currencySymbol}{payload[0].value}</p>
+                              <p className="text-sm text-primary">Revenu: {currencySymbol}{payload[0].value}</p>
                             </div>
                           );
                         }

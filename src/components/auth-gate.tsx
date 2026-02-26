@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -8,10 +9,6 @@ import { useRouter, usePathname } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { signOut } from 'firebase/auth';
 
-/**
- * AuthGate ensures the user is authenticated and has a valid profile document.
- * It redirects to /login if the user is unauthenticated.
- */
 export function AuthGate({ children }: { children: React.ReactNode }) {
   const { user, isUserLoading } = useUser();
   const db = useFirestore();
@@ -21,7 +18,6 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   const [isProvisioning, setIsProvisioning] = useState(false);
   const [showTimeoutMessage, setShowTimeoutMessage] = useState(false);
 
-  // Reference to the user profile document
   const userDocRef = useMemoFirebase(() => {
     if (!db || !user) return null;
     return doc(db, 'users', user.uid);
@@ -29,7 +25,6 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
 
   const { data: profile, isLoading: isProfileLoading } = useDoc(userDocRef);
 
-  // Handle redirection to login if not authenticated
   useEffect(() => {
     if (!isUserLoading && !user && pathname !== '/login') {
       router.push('/login');
@@ -38,7 +33,6 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     }
   }, [user, isUserLoading, pathname, router]);
 
-  // Provision user profile if it doesn't exist
   useEffect(() => {
     let provisioningTimer: NodeJS.Timeout;
 
@@ -47,9 +41,9 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
       const userProfile = {
         id: user.uid,
         hotelId: 'zenith-01',
-        firstName: user.isAnonymous ? 'Guest' : (user.displayName?.split(' ')[0] || 'Admin'),
-        lastName: user.isAnonymous ? 'User' : (user.displayName?.split(' ')[1] || 'User'),
-        email: user.email || 'guest@zenith.com',
+        firstName: user.isAnonymous ? 'Invité' : (user.displayName?.split(' ')[0] || 'Admin'),
+        lastName: user.isAnonymous ? 'Utilisateur' : (user.displayName?.split(' ')[1] || 'Utilisateur'),
+        email: user.email || 'invite@zenith.com',
         role: 'admin',
         isActive: true,
         createdAt: new Date().toISOString(),
@@ -67,7 +61,6 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     };
   }, [user, isProfileLoading, profile, db, isProvisioning]);
 
-  // Timeout safety: if stuck in loading for too long, show options
   useEffect(() => {
     let timeoutTimer: NodeJS.Timeout;
     if (user && !profile && !isUserLoading) {
@@ -87,12 +80,10 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     router.push('/login');
   };
 
-  // If we are on the login page, just render children
   if (pathname === '/login') {
     return <>{children}</>;
   }
 
-  // Determine if we should show the loading screen
   const showLoading = isUserLoading || (user && (isProfileLoading || (!profile && isProvisioning) || !profile));
 
   if (showLoading) {
@@ -107,7 +98,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
           <div className="space-y-3">
             <h2 className="text-lg font-headline font-bold uppercase tracking-[0.4em] text-foreground">Zenith Stay</h2>
             <p className="text-[10px] uppercase tracking-widest text-muted-foreground animate-pulse">
-              {isProvisioning ? 'Provisioning secure workspace...' : 'Authenticating secure session...'}
+              {isProvisioning ? 'Préparation de l\'espace sécurisé...' : 'Authentification en cours...'}
             </p>
           </div>
 
@@ -115,15 +106,15 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
             <div className="pt-8 space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-1000">
               <div className="flex items-center gap-2 justify-center text-accent text-xs">
                 <AlertCircle className="w-4 h-4" />
-                <p>Connection is taking longer than expected</p>
+                <p>La connexion prend plus de temps que prévu</p>
               </div>
               <div className="flex flex-col gap-2">
                 <Button variant="outline" size="sm" onClick={() => window.location.reload()} className="text-[10px] uppercase font-bold tracking-widest border-muted">
-                  Retry Connection
+                  Réessayer la connexion
                 </Button>
                 <Button variant="ghost" size="sm" onClick={handleSignOut} className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground hover:text-destructive">
                   <LogOut className="w-3 h-3 mr-2" />
-                  Sign Out
+                  Se déconnecter
                 </Button>
               </div>
             </div>
@@ -133,7 +124,6 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // If no user and not loading, we've already handled the redirect via useEffect
   if (!user) return null;
 
   return <>{children}</>;

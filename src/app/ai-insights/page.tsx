@@ -27,22 +27,22 @@ export default function AIInsightsPage() {
       const result = await intelligentPricingOptimization({
         hotelId: "zenith-01",
         currency: currencyCode,
-        historicalDataSummary: "High demand in May due to Cannes Film Festival. Weekend occupancy averages 92%.",
-        localEventsSummary: "Grand Prix in 10 days. Several local tech conferences next week.",
-        marketDemandSummary: "Competitors increased prices by 15% for the next 2 weeks. Corporate bookings trending up.",
+        historicalDataSummary: "Forte demande en mai due au Festival de Cannes. L'occupation du week-end est en moyenne de 92%.",
+        localEventsSummary: "Grand Prix dans 10 jours. Plusieurs conférences technologiques locales la semaine prochaine.",
+        marketDemandSummary: "Les concurrents ont augmenté leurs prix de 15% pour les 2 prochaines semaines. Les réservations d'entreprises sont en hausse.",
         currentOccupancyRate: 78,
-        targetDateRangeDescription: "Next 14 days"
+        targetDateRangeDescription: "Les 14 prochains jours"
       });
       setData(result);
       toast({
-        title: "Analysis Complete",
-        description: `AI has successfully optimized pricing in ${currencyCode}.`,
+        title: "Analyse terminée",
+        description: `L'IA a optimisé avec succès les prix en ${currencyCode}.`,
       });
     } catch (error) {
       toast({
         variant: "destructive",
-        title: "Analysis Failed",
-        description: "Could not generate insights at this time.",
+        title: "Échec de l'analyse",
+        description: "Impossible de générer des insights pour le moment.",
       });
     } finally {
       setLoading(false);
@@ -51,7 +51,7 @@ export default function AIInsightsPage() {
 
   const formatDate = (dateStr: string) => {
     if (!mounted) return dateStr;
-    return new Date(dateStr).toLocaleDateString('en-US', { day: 'numeric', month: 'short' });
+    return new Date(dateStr).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
   };
 
   return (
@@ -63,7 +63,7 @@ export default function AIInsightsPage() {
             <div className="p-2 bg-accent/20 rounded-lg">
               <Wand2 className="w-5 h-5 text-accent" />
             </div>
-            <h1 className="text-xl font-headline font-bold">Revenue Intelligence</h1>
+            <h1 className="text-xl font-headline font-bold">Intelligence des revenus</h1>
           </div>
           <Button 
             onClick={handleRunAnalysis} 
@@ -71,7 +71,7 @@ export default function AIInsightsPage() {
             className="bg-accent text-accent-foreground hover:bg-accent/90"
           >
             {loading ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : <RefreshCw className="w-4 h-4 mr-2" />}
-            Refresh AI Analysis
+            Rafraîchir l'analyse IA
           </Button>
         </header>
 
@@ -82,13 +82,13 @@ export default function AIInsightsPage() {
                 <Wand2 className="w-10 h-10 text-muted-foreground" />
               </div>
               <div>
-                <h2 className="text-2xl font-headline font-bold">Ready to Optimize?</h2>
+                <h2 className="text-2xl font-headline font-bold">Prêt à optimiser ?</h2>
                 <p className="text-muted-foreground max-w-sm mx-auto mt-2">
-                  Click the button to analyze market data, competitor rates, and local events to maximize your RevPAR.
+                  Cliquez sur le bouton pour analyser les données du marché, les tarifs des concurrents et les événements locaux afin de maximiser votre RevPAR.
                 </p>
               </div>
               <Button onClick={handleRunAnalysis} disabled={loading} size="lg" className="bg-primary px-10">
-                Run Initial Analysis
+                Lancer l'analyse initiale
               </Button>
             </div>
           ) : (
@@ -96,8 +96,8 @@ export default function AIInsightsPage() {
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <Card className="lg:col-span-2 bg-card/30 border-muted">
                   <CardHeader>
-                    <CardTitle className="font-headline text-lg">Dynamic Pricing Suggestions</CardTitle>
-                    <CardDescription>Optimized rates based on current market signals</CardDescription>
+                    <CardTitle className="font-headline text-lg">Suggestions de tarification dynamique</CardTitle>
+                    <CardDescription>Tarifs optimisés basés sur les signaux actuels du marché</CardDescription>
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-4">
@@ -112,12 +112,12 @@ export default function AIInsightsPage() {
                             <div>
                               <p className="text-sm font-medium">{suggestion.reasoning}</p>
                               <p className="text-[10px] text-muted-foreground mt-1 flex items-center gap-1">
-                                <CheckCircle2 className="w-3 h-3 text-primary" /> Verified by Market Sentiment
+                                <CheckCircle2 className="w-3 h-3 text-primary" /> Vérifié par sentiment de marché
                               </p>
                             </div>
                           </div>
                           <div className="text-right">
-                            <p className="text-[10px] uppercase text-muted-foreground">Suggested Rate</p>
+                            <p className="text-[10px] uppercase text-muted-foreground">Tarif suggéré</p>
                             <p className="text-xl font-headline font-bold text-accent">{currencySymbol} {suggestion.suggestedRate}</p>
                           </div>
                         </div>
@@ -130,7 +130,7 @@ export default function AIInsightsPage() {
                   <Card className="bg-accent/10 border-accent/20">
                     <CardHeader>
                       <CardTitle className="font-headline text-lg flex items-center gap-2">
-                        <TrendingUp className="w-5 h-5" /> Strategic Recommendation
+                        <TrendingUp className="w-5 h-5" /> Recommandation stratégique
                       </CardTitle>
                     </CardHeader>
                     <CardContent>
@@ -142,13 +142,13 @@ export default function AIInsightsPage() {
 
                   <Card className="bg-card/30 border-muted">
                     <CardHeader>
-                      <CardTitle className="font-headline text-lg">Occupancy Forecast</CardTitle>
+                      <CardTitle className="font-headline text-lg">Prévisions d'occupation</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-4">
                       {data.occupancyForecast.map((forecast, idx) => (
                         <div key={idx} className="space-y-1">
                           <div className="flex justify-between text-xs">
-                            <span>{mounted ? new Date(forecast.date).toLocaleDateString() : forecast.date}</span>
+                            <span>{mounted ? new Date(forecast.date).toLocaleDateString('fr-FR') : forecast.date}</span>
                             <span className="font-bold">{forecast.forecastedOccupancyPercentage}%</span>
                           </div>
                           <div className="h-2 bg-muted rounded-full overflow-hidden">

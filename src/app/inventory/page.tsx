@@ -10,10 +10,8 @@ import {
   Droplets, 
   Wrench, 
   Search, 
-  Map as MapIcon,
   Settings2,
   Plus,
-  CalendarCheck,
   Loader2
 } from "lucide-react";
 import { useState, useMemo, useEffect } from "react";
@@ -112,7 +110,7 @@ export default function InventoryPage() {
     if (!db || !editingRoom) return;
     setDocumentNonBlocking(doc(db, "hotels", HOTEL_ID, "rooms", editingRoom.id), editingRoom, { merge: true });
     setIsEditDialogOpen(false);
-    toast({ title: "Room Updated", description: `Room ${editingRoom.num} synchronized.` });
+    toast({ title: "Chambre mise à jour", description: `La chambre ${editingRoom.num} a été synchronisée.` });
   };
 
   const handleAddRoom = () => {
@@ -129,7 +127,7 @@ export default function InventoryPage() {
     setDocumentNonBlocking(doc(db, "hotels", HOTEL_ID, "rooms", id), roomData, { merge: true });
     setIsAddDialogOpen(false);
     setNewRoom({ num: '', type: 'Standard', status: 'available', floor: 1, price: 0 });
-    toast({ title: "Room Added", description: `Unit ${roomData.num} is now active.` });
+    toast({ title: "Chambre ajoutée", description: `L'unité ${roomData.num} est désormais active.` });
   };
 
   return (
@@ -138,42 +136,42 @@ export default function InventoryPage() {
       <main className="flex-1 flex flex-col overflow-hidden">
         <header className="h-16 border-b bg-card/30 backdrop-blur-md px-8 flex items-center justify-between sticky top-0 z-40">
           <div className="flex items-center gap-3">
-            <h1 className="text-xl font-headline font-bold">Property Inventory</h1>
-            {isLoading ? <Loader2 className="w-4 h-4 animate-spin opacity-50" /> : <Badge variant="secondary" className="ml-2">{rooms?.length || 0} Units</Badge>}
+            <h1 className="text-xl font-headline font-bold">Inventaire de la propriété</h1>
+            {isLoading ? <Loader2 className="w-4 h-4 animate-spin opacity-50" /> : <Badge variant="secondary" className="ml-2">{rooms?.length || 0} Unités</Badge>}
           </div>
           <div className="flex items-center gap-3">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <input 
-                placeholder="Find room..." 
+                placeholder="Trouver une chambre..." 
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="bg-muted/30 border-muted rounded-full pl-10 pr-4 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-primary w-48"
               />
             </div>
             <Button variant="outline" size="sm" className="gap-2" onClick={() => setIsAddDialogOpen(true)}>
-              <Plus className="w-4 h-4" /> Add Unit
+              <Plus className="w-4 h-4" /> Ajouter une unité
             </Button>
           </div>
         </header>
 
         <div className="flex-1 p-8 space-y-8 overflow-y-auto no-scrollbar">
           <div className="flex flex-wrap gap-4 p-4 bg-card/50 border border-muted rounded-xl justify-center shadow-sm">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest"><div className="w-2.5 h-2.5 rounded-full bg-primary" /> Available</div>
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest"><div className="w-2.5 h-2.5 rounded-full bg-accent" /> Occupied</div>
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest"><div className="w-2.5 h-2.5 rounded-full bg-destructive" /> Dirty</div>
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest"><div className="w-2.5 h-2.5 rounded-full bg-primary" /> Disponible</div>
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest"><div className="w-2.5 h-2.5 rounded-full bg-accent" /> Occupée</div>
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest"><div className="w-2.5 h-2.5 rounded-full bg-destructive" /> Sale</div>
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest"><div className="w-2.5 h-2.5 rounded-full bg-muted" /> Maintenance</div>
           </div>
 
           {isLoading ? (
             <div className="flex flex-col items-center justify-center h-64 gap-4">
               <Loader2 className="w-10 h-10 animate-spin text-primary opacity-20" />
-              <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Scanning Inventory...</p>
+              <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Scan de l'inventaire...</p>
             </div>
           ) : floors.map(floor => (
             <section key={floor} className="space-y-4">
               <div className="flex items-center gap-4">
-                <h2 className="text-sm font-headline font-bold uppercase tracking-[0.3em] text-muted-foreground">Level {floor}</h2>
+                <h2 className="text-sm font-headline font-bold uppercase tracking-[0.3em] text-muted-foreground">Étage {floor}</h2>
                 <div className="h-[1px] flex-1 bg-muted" />
               </div>
               <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
@@ -212,33 +210,32 @@ export default function InventoryPage() {
         </div>
       </main>
 
-      {/* Edit Room Dialog */}
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
         <DialogContent className="sm:max-w-[425px] bg-card border-muted text-card-foreground">
           <DialogHeader>
-            <DialogTitle className="font-headline font-bold text-xl">Unit Management: {editingRoom?.num}</DialogTitle>
-            <DialogDescription>Adjust operational status and pricing.</DialogDescription>
+            <DialogTitle className="font-headline font-bold text-xl">Gestion de l'unité : {editingRoom?.num}</DialogTitle>
+            <DialogDescription>Ajustez le statut opérationnel et les tarifs.</DialogDescription>
           </DialogHeader>
           {editingRoom && (
             <div className="grid gap-4 py-4">
               <div className="grid gap-2">
-                <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">Room Type</Label>
+                <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">Type de chambre</Label>
                 <Input value={editingRoom.type || ""} onChange={(e) => setEditingRoom({...editingRoom, type: e.target.value})} className="bg-muted/30 border-muted" />
               </div>
               <div className="grid gap-2">
-                <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">Rate per Night ({currencySymbol})</Label>
+                <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">Tarif par nuit ({currencySymbol})</Label>
                 <Input type="number" value={editingRoom.price || ""} onChange={(e) => setEditingRoom({...editingRoom, price: parseInt(e.target.value) || 0})} className="bg-muted/30 border-muted" />
               </div>
               <div className="grid gap-2">
-                <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">Status</Label>
+                <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">Statut</Label>
                 <Select value={editingRoom.status} onValueChange={(val: RoomStatus) => setEditingRoom({...editingRoom, status: val})}>
                   <SelectTrigger className="bg-muted/30 border-muted">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="bg-popover border-muted text-popover-foreground">
-                    <SelectItem value="available">Available</SelectItem>
-                    <SelectItem value="occupied">Occupied</SelectItem>
-                    <SelectItem value="dirty">Dirty</SelectItem>
+                    <SelectItem value="available">Disponible</SelectItem>
+                    <SelectItem value="occupied">Occupée</SelectItem>
+                    <SelectItem value="dirty">Sale</SelectItem>
                     <SelectItem value="maintenance">Maintenance</SelectItem>
                   </SelectContent>
                 </Select>
@@ -246,32 +243,31 @@ export default function InventoryPage() {
             </div>
           )}
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setIsEditDialogOpen(false)}>Cancel</Button>
-            <Button onClick={handleSaveRoom} className="bg-primary px-8">Update Unit</Button>
+            <Button variant="ghost" onClick={() => setIsEditDialogOpen(false)}>Annuler</Button>
+            <Button onClick={handleSaveRoom} className="bg-primary px-8">Mettre à jour l'unité</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Add Room Dialog */}
       <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
         <DialogContent className="sm:max-w-[425px] bg-card border-muted text-card-foreground">
           <DialogHeader>
-            <DialogTitle className="font-headline font-bold text-xl">Provision New Unit</DialogTitle>
-            <DialogDescription>Register a new room in the property database.</DialogDescription>
+            <DialogTitle className="font-headline font-bold text-xl">Provisionner une nouvelle unité</DialogTitle>
+            <DialogDescription>Enregistrez une nouvelle chambre dans la base de données.</DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">Unit Number</Label>
-                <Input placeholder="e.g. 101" value={newRoom.num || ""} onChange={(e) => setNewRoom({...newRoom, num: e.target.value})} className="bg-muted/30 border-muted" />
+                <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">Numéro d'unité</Label>
+                <Input placeholder="ex: 101" value={newRoom.num || ""} onChange={(e) => setNewRoom({...newRoom, num: e.target.value})} className="bg-muted/30 border-muted" />
               </div>
               <div className="space-y-2">
-                <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">Floor</Label>
+                <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">Étage</Label>
                 <Input type="number" value={newRoom.floor || ""} onChange={(e) => setNewRoom({...newRoom, floor: parseInt(e.target.value) || 1})} className="bg-muted/30 border-muted" />
               </div>
             </div>
             <div className="space-y-2">
-              <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">Unit Class</Label>
+              <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">Classe d'unité</Label>
               <Select value={newRoom.type} onValueChange={(val) => setNewRoom({...newRoom, type: val})}>
                 <SelectTrigger className="bg-muted/30 border-muted">
                   <SelectValue />
@@ -284,13 +280,13 @@ export default function InventoryPage() {
               </Select>
             </div>
             <div className="space-y-2">
-              <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">Base Rate ({currencySymbol})</Label>
+              <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">Tarif de base ({currencySymbol})</Label>
               <Input type="number" placeholder="0" value={newRoom.price || ""} onChange={(e) => setNewRoom({...newRoom, price: parseInt(e.target.value) || 0})} className="bg-muted/30 border-muted" />
             </div>
           </div>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setIsAddDialogOpen(false)}>Cancel</Button>
-            <Button onClick={handleAddRoom} className="bg-primary px-8">Add to Roster</Button>
+            <Button variant="ghost" onClick={() => setIsAddDialogOpen(false)}>Annuler</Button>
+            <Button onClick={handleAddRoom} className="bg-primary px-8">Ajouter à la liste</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

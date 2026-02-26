@@ -112,8 +112,8 @@ export default function StaffManagementPage() {
     if (!db || !userProfile?.hotelId || !newStaff.firstName || !newStaff.email) {
       toast({
         variant: "destructive",
-        title: "Information Required",
-        description: "First Name and Email are mandatory.",
+        title: "Information requise",
+        description: "Le prénom et l'email sont obligatoires.",
       });
       return;
     }
@@ -123,10 +123,10 @@ export default function StaffManagementPage() {
       id: staffId,
       hotelId: userProfile.hotelId,
       firstName: newStaff.firstName,
-      lastName: newStaff.lastName,
+      lastName: newStaff.lastName || "",
       email: newStaff.email,
-      phone: newStaff.phone,
-      password: newStaff.password,
+      phone: newStaff.phone || "",
+      password: newStaff.password || "",
       role: newStaff.role,
       isActive: true,
       createdAt: new Date().toISOString(),
@@ -136,7 +136,7 @@ export default function StaffManagementPage() {
     setDocumentNonBlocking(doc(db, "users", staffId), staffData, { merge: true });
     setIsAddStaffOpen(false);
     setNewStaff({ firstName: "", lastName: "", email: "", phone: "", password: "", role: "reception" });
-    toast({ title: "Staff Added", description: `${newStaff.firstName} has been synchronized.` });
+    toast({ title: "Personnel ajouté", description: `${newStaff.firstName} a été synchronisé.` });
   };
 
   const handleUpdateStaff = () => {
@@ -147,7 +147,7 @@ export default function StaffManagementPage() {
     });
     setIsEditStaffOpen(false);
     setEditingStaff(null);
-    toast({ title: "Staff Updated", description: "Profile synchronization complete." });
+    toast({ title: "Profil mis à jour", description: "La synchronisation du profil est terminée." });
   };
 
   const handleToggleStatus = (member: any) => {
@@ -161,7 +161,7 @@ export default function StaffManagementPage() {
   const handleDeleteStaff = (member: any) => {
     if (!db) return;
     deleteDocumentNonBlocking(doc(db, "users", member.id));
-    toast({ title: "Staff Removed", description: `${member.firstName} has been deleted.` });
+    toast({ title: "Personnel supprimé", description: `${member.firstName} a été supprimé.` });
   };
 
   const getRoleIcon = (role: string) => {
@@ -183,14 +183,14 @@ export default function StaffManagementPage() {
             <div className="p-2 bg-primary/10 rounded-lg">
               <UserCog className="w-5 h-5 text-primary" />
             </div>
-            <h1 className="text-xl font-headline font-bold">Staff Roster</h1>
+            <h1 className="text-xl font-headline font-bold">Liste du personnel</h1>
           </div>
           <Button 
             onClick={() => setIsAddStaffOpen(true)}
             className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-full px-6 gap-2"
           >
             <UserPlus className="w-4 h-4" />
-            <span className="font-medium text-sm">Add Member</span>
+            <span className="font-medium text-sm">Ajouter un membre</span>
           </Button>
         </header>
 
@@ -198,7 +198,7 @@ export default function StaffManagementPage() {
           <div className="relative w-full max-w-md">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input 
-              placeholder="Search by name, role, email..." 
+              placeholder="Chercher par nom, rôle, email..." 
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-12 bg-card/30 border-muted rounded-full focus-visible:ring-primary/50 h-10"
@@ -210,9 +210,9 @@ export default function StaffManagementPage() {
               <Table>
                 <TableHeader className="bg-muted/30">
                   <TableRow className="border-muted hover:bg-transparent">
-                    <TableHead className="text-[10px] font-bold uppercase tracking-[0.2em] py-5 pl-8 text-muted-foreground">Member</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase tracking-[0.2em] py-5 text-muted-foreground">Role</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase tracking-[0.2em] py-5 text-muted-foreground">Status</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-[0.2em] py-5 pl-8 text-muted-foreground">Membre</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-[0.2em] py-5 text-muted-foreground">Rôle</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-[0.2em] py-5 text-muted-foreground">Statut</TableHead>
                     <TableHead className="text-[10px] font-bold uppercase tracking-[0.2em] py-5 pr-8 text-right text-muted-foreground">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -240,7 +240,7 @@ export default function StaffManagementPage() {
                         </TableCell>
                         <TableCell className="py-5">
                           <Badge variant={member.isActive ? "default" : "secondary"} className={cn("text-[9px] uppercase font-black px-2 py-0.5", member.isActive ? "bg-primary/20 text-primary" : "bg-muted")}>
-                            {member.isActive ? "Active" : "Inactive"}
+                            {member.isActive ? "Actif" : "Inactif"}
                           </Badge>
                         </TableCell>
                         <TableCell className="py-5 pr-8 text-right">
@@ -252,14 +252,14 @@ export default function StaffManagementPage() {
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-48 bg-card border-muted shadow-2xl">
                               <DropdownMenuItem className="text-xs cursor-pointer gap-2" onClick={() => { setEditingStaff({...member}); setIsEditStaffOpen(true); }}>
-                                <Pencil className="w-3.5 h-3.5" /> Edit Profile
+                                <Pencil className="w-3.5 h-3.5" /> Modifier le profil
                               </DropdownMenuItem>
                               <DropdownMenuItem className="text-xs cursor-pointer gap-2" onClick={() => handleToggleStatus(member)}>
-                                <Power className="w-3.5 h-3.5" /> {member.isActive ? 'Deactivate' : 'Activate'}
+                                <Power className="w-3.5 h-3.5" /> {member.isActive ? 'Désactiver' : 'Activer'}
                               </DropdownMenuItem>
                               <DropdownMenuSeparator />
                               <DropdownMenuItem className="text-xs cursor-pointer text-destructive focus:text-destructive gap-2" onClick={() => handleDeleteStaff(member)}>
-                                <UserMinus className="w-3.5 h-3.5" /> Remove Member
+                                <UserMinus className="w-3.5 h-3.5" /> Supprimer le membre
                               </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
@@ -269,7 +269,7 @@ export default function StaffManagementPage() {
                   ) : (
                     <TableRow>
                       <TableCell colSpan={4} className="h-48 text-center text-muted-foreground">
-                        <p className="text-sm font-medium">No team members found</p>
+                        <p className="text-sm font-medium">Aucun membre d'équipe trouvé</p>
                       </TableCell>
                     </TableRow>
                   )}
@@ -280,85 +280,83 @@ export default function StaffManagementPage() {
         </div>
       </main>
 
-      {/* Add Staff Dialog */}
       <Dialog open={isAddStaffOpen} onOpenChange={setIsAddStaffOpen}>
         <DialogContent className="sm:max-w-[450px] bg-card border-muted text-card-foreground">
-          <DialogHeader><DialogTitle className="font-headline font-bold text-xl">New Staff Member</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle className="font-headline font-bold text-xl">Nouveau membre du personnel</DialogTitle></DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1">
-                <Label className="text-[10px] uppercase font-bold opacity-60">First Name</Label>
+                <Label className="text-[10px] uppercase font-bold opacity-60">Prénom</Label>
                 <Input value={newStaff.firstName || ""} onChange={(e) => setNewStaff({...newStaff, firstName: e.target.value})} className="bg-muted/30 border-muted" />
               </div>
               <div className="space-y-1">
-                <Label className="text-[10px] uppercase font-bold opacity-60">Last Name</Label>
+                <Label className="text-[10px] uppercase font-bold opacity-60">Nom</Label>
                 <Input value={newStaff.lastName || ""} onChange={(e) => setNewStaff({...newStaff, lastName: e.target.value})} className="bg-muted/30 border-muted" />
               </div>
             </div>
             <div className="space-y-1">
-              <Label className="text-[10px] uppercase font-bold opacity-60">Email Address</Label>
+              <Label className="text-[10px] uppercase font-bold opacity-60">Adresse Email</Label>
               <Input type="email" value={newStaff.email || ""} onChange={(e) => setNewStaff({...newStaff, email: e.target.value})} className="bg-muted/30 border-muted" />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1">
-                <Label className="text-[10px] uppercase font-bold opacity-60">Phone</Label>
+                <Label className="text-[10px] uppercase font-bold opacity-60">Téléphone</Label>
                 <Input value={newStaff.phone || ""} onChange={(e) => setNewStaff({...newStaff, phone: e.target.value})} className="bg-muted/30 border-muted" />
               </div>
               <div className="space-y-1">
-                <Label className="text-[10px] uppercase font-bold opacity-60">Password</Label>
+                <Label className="text-[10px] uppercase font-bold opacity-60">Mot de passe</Label>
                 <Input type="password" value={newStaff.password || ""} onChange={(e) => setNewStaff({...newStaff, password: e.target.value})} className="bg-muted/30 border-muted" />
               </div>
             </div>
             <div className="space-y-1">
-              <Label className="text-[10px] uppercase font-bold opacity-60">System Role</Label>
+              <Label className="text-[10px] uppercase font-bold opacity-60">Rôle système</Label>
               <Select value={newStaff.role} onValueChange={(val) => setNewStaff({...newStaff, role: val})}>
                 <SelectTrigger className="bg-muted/30 border-muted"><SelectValue /></SelectTrigger>
                 <SelectContent className="bg-popover border-muted">
                   <SelectItem value="admin">Admin</SelectItem>
                   <SelectItem value="manager">Manager</SelectItem>
-                  <SelectItem value="reception">Reception</SelectItem>
+                  <SelectItem value="reception">Réception</SelectItem>
                 </SelectContent>
               </Select>
             </div>
           </div>
-          <DialogFooter><Button onClick={handleAddStaff} className="bg-primary px-8">Confirm Addition</Button></DialogFooter>
+          <DialogFooter><Button onClick={handleAddStaff} className="bg-primary px-8">Confirmer l'ajout</Button></DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Edit Staff Dialog */}
       <Dialog open={isEditStaffOpen} onOpenChange={setIsEditStaffOpen}>
         <DialogContent className="sm:max-w-[425px] bg-card border-muted text-card-foreground">
-          <DialogHeader><DialogTitle className="font-headline font-bold text-xl">Edit Staff Profile</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle className="font-headline font-bold text-xl">Modifier le profil du personnel</DialogTitle></DialogHeader>
           {editingStaff && (
             <div className="grid gap-4 py-4">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <Label className="text-[10px] uppercase font-bold opacity-60">First Name</Label>
+                  <Label className="text-[10px] uppercase font-bold opacity-60">Prénom</Label>
                   <Input value={editingStaff.firstName || ""} onChange={(e) => setEditingStaff({...editingStaff, firstName: e.target.value})} className="bg-muted/30 border-muted" />
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-[10px] uppercase font-bold opacity-60">Last Name</Label>
+                  <Label className="text-[10px] uppercase font-bold opacity-60">Nom</Label>
                   <Input value={editingStaff.lastName || ""} onChange={(e) => setEditingStaff({...editingStaff, lastName: e.target.value})} className="bg-muted/30 border-muted" />
                 </div>
               </div>
               <div className="space-y-1">
-                <Label className="text-[10px] uppercase font-bold opacity-60">Phone</Label>
+                <Label className="text-[10px] uppercase font-bold opacity-60">Téléphone</Label>
                 <Input value={editingStaff.phone || ""} onChange={(e) => setEditingStaff({...editingStaff, phone: e.target.value})} className="bg-muted/30 border-muted" />
               </div>
               <div className="space-y-1">
-                <Label className="text-[10px] uppercase font-bold opacity-60">Role</Label>
+                <Label className="text-[10px] uppercase font-bold opacity-60">Rôle</Label>
                 <Select value={editingStaff.role} onValueChange={(val) => setEditingStaff({...editingStaff, role: val})}>
                   <SelectTrigger className="bg-muted/30 border-muted"><SelectValue /></SelectTrigger>
                   <SelectContent className="bg-popover border-muted">
                     <SelectItem value="admin">Admin</SelectItem>
                     <SelectItem value="manager">Manager</SelectItem>
-                    <SelectItem value="reception">Reception</SelectItem>
+                    <SelectItem value="reception">Réception</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
             </div>
           )}
-          <DialogFooter><Button onClick={handleUpdateStaff} className="bg-primary px-8">Save Changes</Button></DialogFooter>
+          <DialogFooter><Button onClick={handleUpdateStaff} className="bg-primary px-8">Enregistrer les modifications</Button></DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

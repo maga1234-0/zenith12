@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Sidebar } from "@/components/layout/sidebar";
@@ -23,16 +24,12 @@ export default function SettingsPage() {
 
   const handleSave = async () => {
     setIsSaving(true);
-    
-    // Simulate API call
     await new Promise(resolve => setTimeout(resolve, 800));
-    
     updateSettings({ systemName: localName });
-    
     setIsSaving(false);
     toast({
-      title: "Settings updated",
-      description: "Your configuration changes have been saved successfully.",
+      title: "Paramètres mis à jour",
+      description: "Vos modifications de configuration ont été enregistrées avec succès.",
     });
   };
 
@@ -43,7 +40,7 @@ export default function SettingsPage() {
         <header className="h-16 border-b bg-card/30 backdrop-blur-md px-8 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <SettingsIcon className="w-5 h-5 text-muted-foreground" />
-            <h1 className="text-xl font-headline font-bold">System Configuration</h1>
+            <h1 className="text-xl font-headline font-bold">Configuration du système</h1>
           </div>
           <Button 
             onClick={handleSave} 
@@ -55,19 +52,19 @@ export default function SettingsPage() {
             ) : (
               <Save className="w-4 h-4" />
             )}
-            {isSaving ? "Saving..." : "Save Changes"}
+            {isSaving ? "Enregistrement..." : "Enregistrer"}
           </Button>
         </header>
 
         <div className="flex-1 p-8 space-y-8 overflow-y-auto no-scrollbar max-w-4xl">
           <section className="space-y-4">
             <h2 className="text-lg font-headline font-bold flex items-center gap-2">
-              <Shield className="w-5 h-5 text-primary" /> Core Settings
+              <Shield className="w-5 h-5 text-primary" /> Paramètres de base
             </h2>
             <Card className="bg-card/30 border-muted">
               <CardContent className="space-y-6 pt-6">
                 <div className="grid gap-2">
-                  <Label htmlFor="system-name">System Display Name</Label>
+                  <Label htmlFor="system-name">Nom d'affichage du système</Label>
                   <Input 
                     id="system-name" 
                     value={localName} 
@@ -77,8 +74,8 @@ export default function SettingsPage() {
                 </div>
                 <div className="flex items-center justify-between">
                   <div className="space-y-1">
-                    <p className="text-sm font-medium">Automatic Backups</p>
-                    <p className="text-xs text-muted-foreground">Perform daily database backups at 03:00 AM</p>
+                    <p className="text-sm font-medium">Sauvegardes automatiques</p>
+                    <p className="text-xs text-muted-foreground">Sauvegarder quotidiennement la base de données à 03h00 du matin</p>
                   </div>
                   <Switch 
                     checked={settings.autoBackups} 
@@ -91,21 +88,21 @@ export default function SettingsPage() {
 
           <section className="space-y-4">
             <h2 className="text-lg font-headline font-bold flex items-center gap-2">
-              <Bell className="w-5 h-5 text-accent" /> Notification Preferences
+              <Bell className="w-5 h-5 text-accent" /> Préférences de notification
             </h2>
             <Card className="bg-card/30 border-muted">
               <CardContent className="space-y-6 pt-6">
                 <div className="flex items-center justify-between">
                   <div className="space-y-1">
-                    <p className="text-sm font-medium">Booking Alerts</p>
-                    <p className="text-xs text-muted-foreground">Notify staff on new web reservations</p>
+                    <p className="text-sm font-medium">Alertes de réservation</p>
+                    <p className="text-xs text-muted-foreground">Notifier le personnel lors de nouvelles réservations web</p>
                   </div>
                   <Switch defaultChecked />
                 </div>
                 <div className="flex items-center justify-between">
                   <div className="space-y-1">
-                    <p className="text-sm font-medium">Overdue Invoice Notifications</p>
-                    <p className="text-xs text-muted-foreground">Email reminders for pending guest payments</p>
+                    <p className="text-sm font-medium">Notifications de factures impayées</p>
+                    <p className="text-xs text-muted-foreground">Rappels par email pour les paiements clients en attente</p>
                   </div>
                   <Switch />
                 </div>
@@ -115,13 +112,13 @@ export default function SettingsPage() {
 
           <section className="space-y-4">
             <h2 className="text-lg font-headline font-bold flex items-center gap-2">
-              <Languages className="w-5 h-5 text-chart-3" /> Localization
+              <Languages className="w-5 h-5 text-chart-3" /> Localisation
             </h2>
             <Card className="bg-card/30 border-muted">
               <CardContent className="space-y-6 pt-6">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label>Default Currency</Label>
+                    <Label>Devise par défaut</Label>
                     <select 
                       value={settings.currency}
                       onChange={(e) => updateSettings({ currency: e.target.value })}
@@ -133,14 +130,14 @@ export default function SettingsPage() {
                     </select>
                   </div>
                   <div className="space-y-2">
-                    <Label>System Language</Label>
+                    <Label>Langue du système</Label>
                     <select 
                       value={settings.language}
                       onChange={(e) => updateSettings({ language: e.target.value })}
                       className="w-full h-10 bg-muted/30 border border-muted rounded-md px-3 text-sm focus:outline-none"
                     >
-                      <option>English (UK)</option>
                       <option>French (FR)</option>
+                      <option>English (UK)</option>
                       <option>German (DE)</option>
                     </select>
                   </div>

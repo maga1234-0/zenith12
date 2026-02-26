@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -23,12 +24,11 @@ export default function LoginPage() {
     setIsLoading(true);
     try {
       initiateEmailSignIn(auth, email, password);
-      // Auth state change is handled by AuthGate
     } catch (error) {
       toast({
         variant: "destructive",
-        title: "Login Failed",
-        description: "Please check your credentials and try again.",
+        title: "Échec de la connexion",
+        description: "Veuillez vérifier vos identifiants et réessayer.",
       });
       setIsLoading(false);
     }
@@ -41,7 +41,6 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4 relative overflow-hidden">
-      {/* Background Decorative Elements */}
       <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-primary/10 rounded-full blur-[120px]" />
       <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-accent/5 rounded-full blur-[120px]" />
 
@@ -51,18 +50,18 @@ export default function LoginPage() {
             <Building2 className="w-10 h-10 text-primary-foreground" />
           </div>
           <h1 className="text-3xl font-headline font-bold tracking-tight">Zenith Stay</h1>
-          <p className="text-muted-foreground text-sm uppercase tracking-[0.2em]">Property Management System</p>
+          <p className="text-muted-foreground text-sm uppercase tracking-[0.2em]">Système de gestion hôtelière</p>
         </div>
 
         <Card className="bg-card/30 backdrop-blur-xl border-muted shadow-2xl">
           <CardHeader>
-            <CardTitle className="text-xl font-headline font-bold">Welcome Back</CardTitle>
-            <CardDescription>Enter your staff credentials to access the dashboard.</CardDescription>
+            <CardTitle className="text-xl font-headline font-bold">Bienvenue</CardTitle>
+            <CardDescription>Entrez vos identifiants pour accéder au tableau de bord.</CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleEmailLogin} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="email">Email Address</Label>
+                <Label htmlFor="email">Adresse Email</Label>
                 <Input 
                   id="email" 
                   type="email" 
@@ -75,8 +74,8 @@ export default function LoginPage() {
               </div>
               <div className="space-y-2">
                 <div className="flex justify-between">
-                  <Label htmlFor="password">Password</Label>
-                  <Button variant="link" className="h-auto p-0 text-xs text-muted-foreground">Forgot password?</Button>
+                  <Label htmlFor="password">Mot de passe</Label>
+                  <Button variant="link" className="h-auto p-0 text-xs text-muted-foreground">Mot de passe oublié ?</Button>
                 </div>
                 <Input 
                   id="password" 
@@ -89,7 +88,7 @@ export default function LoginPage() {
               </div>
               <Button type="submit" className="w-full bg-primary h-11" disabled={isLoading}>
                 {isLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <LogIn className="w-4 h-4 mr-2" />}
-                Sign In
+                Se connecter
               </Button>
             </form>
           </CardContent>
@@ -99,18 +98,18 @@ export default function LoginPage() {
                 <span className="w-full border-t border-muted" />
               </div>
               <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-background px-2 text-muted-foreground">Or continue as</span>
+                <span className="bg-background px-2 text-muted-foreground">Ou continuer en tant que</span>
               </div>
             </div>
             <Button variant="outline" className="w-full border-muted hover:bg-muted/10 h-11" onClick={handleGuestLogin} disabled={isLoading}>
               <Sparkles className="w-4 h-4 mr-2 text-accent" />
-              Guest Administrator
+              Administrateur invité
             </Button>
           </CardFooter>
         </Card>
 
         <p className="text-center text-xs text-muted-foreground">
-          System Generation II • Secure Environment
+          Génération Système II • Environnement sécurisé
         </p>
       </div>
     </div>

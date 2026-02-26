@@ -1,8 +1,10 @@
+
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Bed, Users, TrendingUp, DollarSign } from "lucide-react";
 import { useMemo } from "react";
+import { useSettings } from "@/context/settings-context";
 
 interface StatsGridProps {
   rooms: any[];
@@ -10,6 +12,8 @@ interface StatsGridProps {
 }
 
 export function StatsGrid({ rooms, reservations }: StatsGridProps) {
+  const { currencySymbol } = useSettings();
+  
   const calculations = useMemo(() => {
     const totalRooms = rooms.length || 1;
     const occupiedRooms = rooms.filter(r => r.status === 'occupied').length;
@@ -21,35 +25,35 @@ export function StatsGrid({ rooms, reservations }: StatsGridProps) {
 
     return [
       {
-        title: "Occupancy Rate",
+        title: "Taux d'occupation",
         value: `${occupancyRate.toFixed(1)}%`,
-        trend: occupiedRooms > 0 ? "Live Data" : "No Guests",
+        trend: occupiedRooms > 0 ? "Données en direct" : "Aucun client",
         icon: Bed,
         color: "text-primary",
       },
       {
-        title: "ADR",
-        value: `€${adr.toFixed(2)}`,
-        trend: "Average Daily Rate",
+        title: "ADR (Prix moyen)",
+        value: `${currencySymbol}${adr.toFixed(2)}`,
+        trend: "Tarif journalier moyen",
         icon: DollarSign,
         color: "text-accent",
       },
       {
         title: "RevPAR",
-        value: `€${revPar.toFixed(2)}`,
-        trend: "Revenue Per Room",
+        value: `${currencySymbol}${revPar.toFixed(2)}`,
+        trend: "Revenu par chambre",
         icon: TrendingUp,
         color: "text-chart-2",
       },
       {
-        title: "Active Guests",
-        value: reservations.filter(r => r.status === 'Confirmed' || r.status === 'Arrived').length.toString(),
-        trend: "Total Records",
+        title: "Clients actifs",
+        value: reservations.filter(r => r.status === 'Confirmé' || r.status === 'Arrivé').length.toString(),
+        trend: "Total des enregistrements",
         icon: Users,
         color: "text-chart-3",
       },
     ];
-  }, [rooms, reservations]);
+  }, [rooms, reservations, currencySymbol]);
 
   return (
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">

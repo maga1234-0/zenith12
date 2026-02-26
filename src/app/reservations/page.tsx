@@ -69,13 +69,12 @@ export default function ReservationsPage() {
     roomId: "",
     roomNumber: "",
     roomType: "Standard",
-    status: "Confirmed",
+    status: "Confirmé",
     amount: "",
     checkInDate: "",
     checkOutDate: "",
   });
 
-  // Fetch rooms for the selector
   const roomsQuery = useMemoFirebase(() => {
     if (!db || !user) return null;
     return query(collection(db, "hotels", HOTEL_ID, "rooms"));
@@ -126,8 +125,8 @@ export default function ReservationsPage() {
     if (!db || !newBooking.guestName || !newBooking.roomId) {
       toast({
         variant: "destructive",
-        title: "Missing Info",
-        description: "Please select a room and enter guest name.",
+        title: "Infos manquantes",
+        description: "Veuillez sélectionner une chambre et entrer le nom du client.",
       });
       return;
     }
@@ -150,15 +149,15 @@ export default function ReservationsPage() {
       roomId: "",
       roomNumber: "",
       roomType: "Standard",
-      status: "Confirmed",
+      status: "Confirmé",
       amount: "",
       checkInDate: "",
       checkOutDate: "",
     });
 
     toast({
-      title: "Booking Initiated",
-      description: `Reservation ${resId} for ${newBooking.guestName} is being processed.`,
+      title: "Réservation initiée",
+      description: `La réservation ${resId} pour ${newBooking.guestName} est en cours de traitement.`,
     });
   };
 
@@ -171,12 +170,12 @@ export default function ReservationsPage() {
             <div className="p-2 bg-primary/10 rounded-lg">
               <Building2 className="w-5 h-5 text-primary" />
             </div>
-            <h1 className="text-xl font-headline font-bold">Booking Engine</h1>
+            <h1 className="text-xl font-headline font-bold">Moteur de réservation</h1>
           </div>
           <div className="flex items-center gap-3">
             <Link href="/inventory">
               <Button variant="outline" size="sm" className="rounded-full gap-2 text-xs">
-                <Settings className="w-4 h-4" /> Manage Units
+                <Settings className="w-4 h-4" /> Gérer les unités
               </Button>
             </Link>
 
@@ -184,30 +183,30 @@ export default function ReservationsPage() {
               <DialogTrigger asChild>
                 <Button className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-full px-6 gap-2">
                   <Plus className="w-4 h-4" />
-                  <span className="font-medium text-sm">New Booking</span>
+                  <span className="font-medium text-sm">Nouvelle réservation</span>
                 </Button>
               </DialogTrigger>
               <DialogContent className="sm:max-w-[500px] bg-card border-muted text-card-foreground">
                 <DialogHeader>
-                  <DialogTitle className="font-headline font-bold text-xl">Create New Reservation</DialogTitle>
+                  <DialogTitle className="font-headline font-bold text-xl">Créer une nouvelle réservation</DialogTitle>
                   <DialogDescription>
-                    Enter guest information and booking details below.
+                    Entrez les informations du client et les détails de la réservation ci-dessous.
                   </DialogDescription>
                 </DialogHeader>
                 <div className="grid gap-4 py-4">
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Label htmlFor="guestName" className="text-xs uppercase font-bold text-muted-foreground">Guest Name</Label>
+                      <Label htmlFor="guestName" className="text-xs uppercase font-bold text-muted-foreground">Nom du client</Label>
                       <Input 
                         id="guestName" 
-                        placeholder="John Doe" 
+                        placeholder="Jean Dupont" 
                         value={newBooking.guestName || ""}
                         onChange={(e) => setNewBooking({...newBooking, guestName: e.target.value})}
                         className="bg-muted/30 border-muted"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="amount" className="text-xs uppercase font-bold text-muted-foreground">Total Amount ({currencySymbol})</Label>
+                      <Label htmlFor="amount" className="text-xs uppercase font-bold text-muted-foreground">Montant total ({currencySymbol})</Label>
                       <Input 
                         id="amount" 
                         type="number" 
@@ -220,37 +219,37 @@ export default function ReservationsPage() {
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Label className="text-xs uppercase font-bold text-muted-foreground">Select Room</Label>
+                      <Label className="text-xs uppercase font-bold text-muted-foreground">Choisir une chambre</Label>
                       <Select value={newBooking.roomId} onValueChange={handleRoomSelect}>
                         <SelectTrigger className="bg-muted/30 border-muted">
-                          <SelectValue placeholder="Choose unit" />
+                          <SelectValue placeholder="Choisir une unité" />
                         </SelectTrigger>
                         <SelectContent className="bg-popover border-muted">
                           {rooms?.map(room => (
                             <SelectItem key={room.id} value={room.id}>
-                              Room {room.num} ({room.type})
+                              Chambre {room.num} ({room.type})
                             </SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
                     </div>
                     <div className="space-y-2">
-                      <Label className="text-xs uppercase font-bold text-muted-foreground">Status</Label>
+                      <Label className="text-xs uppercase font-bold text-muted-foreground">Statut</Label>
                       <Select value={newBooking.status} onValueChange={(val) => setNewBooking({...newBooking, status: val})}>
                         <SelectTrigger className="bg-muted/30 border-muted">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent className="bg-popover border-muted">
-                          <SelectItem value="Confirmed">Confirmed</SelectItem>
-                          <SelectItem value="Pending">Pending</SelectItem>
-                          <SelectItem value="Waitlist">Waitlist</SelectItem>
+                          <SelectItem value="Confirmé">Confirmé</SelectItem>
+                          <SelectItem value="En attente">En attente</SelectItem>
+                          <SelectItem value="Liste d'attente">Liste d'attente</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Label htmlFor="checkIn" className="text-xs uppercase font-bold text-muted-foreground">Check-in</Label>
+                      <Label htmlFor="checkIn" className="text-xs uppercase font-bold text-muted-foreground">Arrivée</Label>
                       <Input 
                         id="checkIn" 
                         type="date" 
@@ -260,7 +259,7 @@ export default function ReservationsPage() {
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="checkOut" className="text-xs uppercase font-bold text-muted-foreground">Check-out</Label>
+                      <Label htmlFor="checkOut" className="text-xs uppercase font-bold text-muted-foreground">Départ</Label>
                       <Input 
                         id="checkOut" 
                         type="date" 
@@ -272,8 +271,8 @@ export default function ReservationsPage() {
                   </div>
                 </div>
                 <DialogFooter>
-                  <Button variant="ghost" onClick={() => setIsNewBookingOpen(false)}>Cancel</Button>
-                  <Button className="bg-primary px-8" onClick={handleCreateBooking}>Confirm Booking</Button>
+                  <Button variant="ghost" onClick={() => setIsNewBookingOpen(false)}>Annuler</Button>
+                  <Button className="bg-primary px-8" onClick={handleCreateBooking}>Confirmer la réservation</Button>
                 </DialogFooter>
               </DialogContent>
             </Dialog>
@@ -285,12 +284,12 @@ export default function ReservationsPage() {
             <div className="relative w-full max-w-sm">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input 
-                placeholder="Search guest, room or ID..." 
+                placeholder="Chercher client, chambre ou ID..." 
                 className="pl-12 bg-card/30 border-muted rounded-full focus-visible:ring-primary/50"
               />
             </div>
             <Button variant="outline" className="gap-2 bg-card/30 border-muted rounded-full text-xs">
-              <Calendar className="w-4 h-4" /> Filter by Date
+              <Calendar className="w-4 h-4" /> Filtrer par date
             </Button>
           </div>
 
@@ -299,11 +298,11 @@ export default function ReservationsPage() {
               <Table>
                 <TableHeader className="bg-muted/30">
                   <TableRow className="border-muted hover:bg-transparent">
-                    <TableHead className="text-[10px] font-bold uppercase tracking-[0.2em] py-5 pl-8 text-muted-foreground">Guest Profile</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase tracking-[0.2em] py-5 text-muted-foreground">Unit</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase tracking-[0.2em] py-5 text-muted-foreground">Duration</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase tracking-[0.2em] py-5 text-muted-foreground">Revenue</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase tracking-[0.2em] py-5 text-muted-foreground">Status</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-[0.2em] py-5 pl-8 text-muted-foreground">Profil client</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-[0.2em] py-5 text-muted-foreground">Unité</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-[0.2em] py-5 text-muted-foreground">Durée</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-[0.2em] py-5 text-muted-foreground">Revenu</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-[0.2em] py-5 text-muted-foreground">Statut</TableHead>
                     <TableHead className="text-[10px] font-bold uppercase tracking-[0.2em] py-5 pr-8 text-right text-muted-foreground">Action</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -325,14 +324,14 @@ export default function ReservationsPage() {
                         </TableCell>
                         <TableCell className="py-5">
                           <div className="flex flex-col gap-0.5">
-                            <span className="font-bold text-sm text-foreground">Room {res.roomNumber || 'N/A'}</span>
+                            <span className="font-bold text-sm text-foreground">Chambre {res.roomNumber || 'N/A'}</span>
                             <span className="text-[10px] text-muted-foreground uppercase tracking-tight">{res.roomType}</span>
                           </div>
                         </TableCell>
                         <TableCell className="py-5">
                           <div className="flex flex-col gap-0.5">
                             <span className="text-xs text-foreground font-medium">{formatDate(res.checkInDate)}</span>
-                            <span className="text-[10px] text-muted-foreground">to {formatDate(res.checkOutDate)}</span>
+                            <span className="text-[10px] text-muted-foreground">au {formatDate(res.checkOutDate)}</span>
                           </div>
                         </TableCell>
                         <TableCell className="py-5">
@@ -343,10 +342,10 @@ export default function ReservationsPage() {
                             variant="outline" 
                             className={cn(
                               "rounded-md px-2.5 py-0.5 border-none text-[9px] font-black uppercase tracking-widest",
-                              res.status === 'Confirmed' && "bg-primary/20 text-primary",
-                              res.status === 'In Progress' && "bg-accent/20 text-accent",
-                              res.status === 'Arrived' && "bg-chart-2/20 text-chart-2",
-                              res.status === 'Completed' && "bg-muted text-muted-foreground",
+                              res.status === 'Confirmé' && "bg-primary/20 text-primary",
+                              res.status === 'En cours' && "bg-accent/20 text-accent",
+                              res.status === 'Arrivé' && "bg-chart-2/20 text-chart-2",
+                              res.status === 'Terminé' && "bg-muted text-muted-foreground",
                             )}
                           >
                             {res.status}
@@ -362,7 +361,7 @@ export default function ReservationsPage() {
                   ) : (
                     <TableRow>
                       <TableCell colSpan={6} className="h-48 text-center text-muted-foreground">
-                        <p className="text-sm">No reservations recorded for this property.</p>
+                        <p className="text-sm">Aucune réservation enregistrée pour cet établissement.</p>
                       </TableCell>
                     </TableRow>
                   )}

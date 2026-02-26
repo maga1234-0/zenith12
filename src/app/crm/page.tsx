@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Sidebar } from "@/components/layout/sidebar";
@@ -12,9 +13,9 @@ import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
 const mockGuests = [
-  { id: 1, name: "Jean-Pierre Raffarin", stays: 12, loyalty: "Platinum", avatar: "https://picsum.photos/seed/p1/100/100", pref: "High Floor, Sparkling Water" },
-  { id: 2, name: "Sophie Marceau", stays: 4, loyalty: "Gold", avatar: "https://picsum.photos/seed/p2/100/100", pref: "Quiet Room, Late Checkout" },
-  { id: 3, name: "David Guetta", stays: 25, loyalty: "VIP Black", avatar: "https://picsum.photos/seed/p3/100/100", pref: "Party Friendly, Soundproof" },
+  { id: 1, name: "Jean-Pierre Raffarin", stays: 12, loyalty: "Platine", avatar: "https://picsum.photos/seed/p1/100/100", pref: "Étage élevé, Eau pétillante" },
+  { id: 2, name: "Sophie Marceau", stays: 4, loyalty: "Or", avatar: "https://picsum.photos/seed/p2/100/100", pref: "Chambre calme, Départ tardif" },
+  { id: 3, name: "David Guetta", stays: 25, loyalty: "VIP Noir", avatar: "https://picsum.photos/seed/p3/100/100", pref: "Prêt pour la fête, Insonorisé" },
 ];
 
 export default function GuestCRMPage() {
@@ -30,14 +31,14 @@ export default function GuestCRMPage() {
       });
       setExtractedGuest(result);
       toast({
-        title: "Scan Successful",
-        description: `Successfully extracted info for ${result.fullName}`,
+        title: "Scan réussi",
+        description: `Informations extraites avec succès pour ${result.fullName}`,
       });
     } catch (error) {
       toast({
         variant: "destructive",
-        title: "Scan Failed",
-        description: "Could not process document image.",
+        title: "Échec du scan",
+        description: "Impossible de traiter l'image du document.",
       });
     } finally {
       setScanning(false);
@@ -50,14 +51,14 @@ export default function GuestCRMPage() {
       <main className="flex-1 flex flex-col overflow-hidden">
         <header className="h-16 border-b bg-card/30 backdrop-blur-md px-8 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <h1 className="text-xl font-headline font-bold">Guest Relations (CRM)</h1>
+            <h1 className="text-xl font-headline font-bold">Relations clients (CRM)</h1>
           </div>
           <div className="flex items-center gap-3">
             <Button onClick={handleScanID} variant="outline" size="sm" className="gap-2 border-accent text-accent hover:bg-accent/10" disabled={scanning}>
               {scanning ? <RefreshCw className="w-4 h-4 animate-spin" /> : <FileUp className="w-4 h-4" />}
-              AI ID Scan
+              Scan ID par IA
             </Button>
-            <Button size="sm" className="gap-2 bg-primary"><UserPlus className="w-4 h-4" /> New Guest Profile</Button>
+            <Button size="sm" className="gap-2 bg-primary"><UserPlus className="w-4 h-4" /> Nouveau profil client</Button>
           </div>
         </header>
 
@@ -66,14 +67,14 @@ export default function GuestCRMPage() {
             <div className="relative">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
               <input 
-                placeholder="Search global guest database..." 
+                placeholder="Rechercher dans la base de données clients..." 
                 className="w-full bg-card border-muted rounded-xl pl-12 pr-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 shadow-sm"
               />
             </div>
 
             <Card className="bg-card/50 border-muted">
               <CardHeader className="pb-0">
-                <CardTitle className="text-sm text-muted-foreground uppercase tracking-wider">Top Frequent Travelers</CardTitle>
+                <CardTitle className="text-sm text-muted-foreground uppercase tracking-wider">Top voyageurs fréquents</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="divide-y divide-muted">
@@ -88,13 +89,13 @@ export default function GuestCRMPage() {
                           <p className="font-headline font-bold">{guest.name}</p>
                           <div className="text-xs text-muted-foreground flex items-center gap-2">
                             <Badge variant="outline" className="text-[8px] h-4 px-1 border-accent text-accent">{guest.loyalty}</Badge>
-                            <span>{guest.stays} stays in record</span>
+                            <span>{guest.stays} séjours enregistrés</span>
                           </div>
                         </div>
                       </div>
                       <div className="text-right">
                         <div className="flex items-center gap-1 text-primary text-xs font-medium mb-1">
-                          <Heart className="w-3 h-3 fill-current" /> Preference Active
+                          <Heart className="w-3 h-3 fill-current" /> Préférence active
                         </div>
                         <p className="text-[10px] text-muted-foreground truncate max-w-[150px]">{guest.pref}</p>
                       </div>
@@ -109,7 +110,7 @@ export default function GuestCRMPage() {
             <Card className="bg-card/30 border-dashed border-2 border-muted">
               <CardHeader>
                 <CardTitle className="text-lg font-headline flex items-center gap-2">
-                  <Sparkles className="w-5 h-5 text-accent" /> AI Check-in Capture
+                  <Sparkles className="w-5 h-5 text-accent" /> Capture d'enregistrement IA
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -117,24 +118,24 @@ export default function GuestCRMPage() {
                   <div className="space-y-4 animate-in fade-in slide-in-from-bottom-2">
                     <div className="p-4 bg-primary/5 rounded-xl space-y-3">
                       <div className="flex justify-between border-b border-primary/10 pb-2">
-                        <span className="text-[10px] text-muted-foreground uppercase">Full Name</span>
+                        <span className="text-[10px] text-muted-foreground uppercase">Nom complet</span>
                         <span className="text-sm font-bold">{extractedGuest.fullName}</span>
                       </div>
                       <div className="flex justify-between border-b border-primary/10 pb-2">
-                        <span className="text-[10px] text-muted-foreground uppercase">Nationality</span>
+                        <span className="text-[10px] text-muted-foreground uppercase">Nationalité</span>
                         <span className="text-sm">{extractedGuest.nationality}</span>
                       </div>
                       <div className="flex justify-between border-b border-primary/10 pb-2">
-                        <span className="text-[10px] text-muted-foreground uppercase">Doc Number</span>
+                        <span className="text-[10px] text-muted-foreground uppercase">Numéro doc</span>
                         <span className="text-sm font-mono">{extractedGuest.documentNumber}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-[10px] text-muted-foreground uppercase">Expiry</span>
+                        <span className="text-[10px] text-muted-foreground uppercase">Expiration</span>
                         <span className="text-sm text-destructive">{extractedGuest.dateOfExpiry}</span>
                       </div>
                     </div>
-                    <Button className="w-full bg-primary" onClick={() => setExtractedGuest(null)}>Save to Guest Profile</Button>
-                    <Button variant="ghost" className="w-full text-xs" onClick={() => setExtractedGuest(null)}>Discard</Button>
+                    <Button className="w-full bg-primary" onClick={() => setExtractedGuest(null)}>Sauvegarder au profil client</Button>
+                    <Button variant="ghost" className="w-full text-xs" onClick={() => setExtractedGuest(null)}>Ignorer</Button>
                   </div>
                 ) : (
                   <div className="py-8 text-center space-y-4">
@@ -142,11 +143,11 @@ export default function GuestCRMPage() {
                       <FileUp className="w-8 h-8 text-muted-foreground" />
                     </div>
                     <div>
-                      <p className="text-sm font-medium">Digital ID Scan</p>
-                      <p className="text-xs text-muted-foreground mt-1">Upload a photo of a guest's ID to automatically extract data.</p>
+                      <p className="text-sm font-medium">Scan d'identité numérique</p>
+                      <p className="text-xs text-muted-foreground mt-1">Téléchargez une photo de la pièce d'identité du client pour extraire les données automatiquement.</p>
                     </div>
                     <Button variant="outline" size="sm" className="w-full" onClick={handleScanID} disabled={scanning}>
-                      {scanning ? "Processing..." : "Select Document Image"}
+                      {scanning ? "Traitement..." : "Sélectionner l'image du document"}
                     </Button>
                   </div>
                 )}
@@ -156,12 +157,12 @@ export default function GuestCRMPage() {
             <Card className="bg-primary/10 border-primary/20">
               <CardHeader>
                 <CardTitle className="text-sm font-headline uppercase tracking-widest flex items-center gap-2">
-                  <Languages className="w-4 h-4" /> Multilingual Support
+                  <Languages className="w-4 h-4" /> Support multilingue
                 </CardTitle>
               </CardHeader>
               <CardContent>
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  Your system currently supports French, English, and German for guest communications. Automated translations are active for direct messages.
+                  Votre système supporte actuellement le français, l'anglais et l'allemand pour les communications clients. Les traductions automatiques sont actives.
                 </p>
               </CardContent>
             </Card>

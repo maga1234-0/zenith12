@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -28,18 +29,18 @@ import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from "@/co
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 const navItems = [
-  { icon: LayoutDashboard, label: "Dashboard", href: "/" },
-  { icon: CalendarDays, label: "Reservations", href: "/reservations" },
-  { icon: BedDouble, label: "Inventory", href: "/inventory" },
-  { icon: Users, label: "Guest CRM", href: "/crm" },
-  { icon: UserCheck, label: "Staff Roster", href: "/staff" },
-  { icon: Wand2, label: "AI Insights", href: "/ai-insights" },
-  { icon: ClipboardList, label: "Housekeeping", href: "/housekeeping" },
-  { icon: ListRestart, label: "Operations Log", href: "/activity" },
+  { icon: LayoutDashboard, label: "Tableau de bord", href: "/" },
+  { icon: CalendarDays, label: "Réservations", href: "/reservations" },
+  { icon: BedDouble, label: "Inventaire", href: "/inventory" },
+  { icon: Users, label: "CRM Client", href: "/crm" },
+  { icon: UserCheck, label: "Personnel", href: "/staff" },
+  { icon: Wand2, label: "Insights IA", href: "/ai-insights" },
+  { icon: ClipboardList, label: "Gouvernance", href: "/housekeeping" },
+  { icon: ListRestart, label: "Journal d'opérations", href: "/activity" },
   { icon: CreditCard, label: "Finance", href: "/finance" },
-  { icon: BarChart3, label: "Analytics", href: "/analytics" },
-  { icon: Building2, label: "Establishments", href: "/hotels" },
-  { icon: ShieldCheck, label: "Security", href: "/security" },
+  { icon: BarChart3, label: "Analytique", href: "/analytics" },
+  { icon: Building2, label: "Établissements", href: "/hotels" },
+  { icon: ShieldCheck, label: "Sécurité", href: "/security" },
 ];
 
 export function Sidebar() {
@@ -141,7 +142,7 @@ export function Sidebar() {
             className="w-full rounded-none h-12 text-muted-foreground hover:bg-muted border-b"
           >
             {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4 mr-2" />}
-            {!isCollapsed && <span className="text-xs uppercase font-bold tracking-widest">Collapse Menu</span>}
+            {!isCollapsed && <span className="text-xs uppercase font-bold tracking-widest">Réduire le menu</span>}
           </Button>
         )}
         <Link
@@ -153,7 +154,7 @@ export function Sidebar() {
           )}
         >
           <Settings className="w-5 h-5" />
-          {(!isCollapsed || mobile) && <span className="text-sm font-medium">Settings</span>}
+          {(!isCollapsed || mobile) && <span className="text-sm font-medium">Paramètres</span>}
         </Link>
       </div>
     </div>
@@ -161,7 +162,6 @@ export function Sidebar() {
 
   return (
     <>
-      {/* Desktop Sidebar */}
       <aside className={cn(
         "hidden lg:flex flex-col h-screen sticky top-0 overflow-hidden transition-all duration-300",
         isCollapsed ? "w-20" : "w-64"
@@ -169,7 +169,6 @@ export function Sidebar() {
         <NavContent />
       </aside>
 
-      {/* Mobile Trigger */}
       <div className="lg:hidden fixed bottom-6 right-6 z-50">
         <Sheet open={isOpen} onOpenChange={setIsOpen}>
           <SheetTrigger asChild>
@@ -179,7 +178,7 @@ export function Sidebar() {
           </SheetTrigger>
           <SheetContent side="left" className="p-0 w-72 border-none">
             <SheetHeader className="sr-only">
-              <SheetTitle>Navigation Menu</SheetTitle>
+              <SheetTitle>Menu de navigation</SheetTitle>
             </SheetHeader>
             <NavContent mobile />
           </SheetContent>
