@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Sidebar } from "@/components/layout/sidebar";
@@ -94,7 +95,7 @@ export default function StaffManagementPage() {
 
   const { data: userProfile } = useDoc(userDocRef);
 
-  // Staff query strictly filtered by hotelId
+  // Staff query strictly filtered by hotelId to satisfy security rules
   const staffQuery = useMemoFirebase(() => {
     if (!db || !user || !userProfile?.hotelId) return null;
     return query(

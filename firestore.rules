@@ -1,3 +1,4 @@
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -6,14 +7,15 @@ service cloud.firestore {
      * ZENITH STAY PMS SECURITY RULES
      * 
      * Access is partitioned by 'hotelId'.
-     * Optimized to avoid recursive evaluation and strictly enforce multi-tenancy.
+     * Optimized to avoid recursive evaluation loops.
      */
 
     function isSignedIn() {
       return request.auth != null;
     }
 
-    // Non-recursive helper to get requester's profile data
+    // Helper to get requester's profile data without triggering recursion
+    // We only call this when we know we aren't evaluating the requester's own document check
     function getRequesterData() {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
@@ -30,17 +32,18 @@ service cloud.firestore {
 
     // --- Users Collection ---
     match /users/{userId} {
-      // 1. Own profile access (Fastest check, no recursion)
+      // 1. Own profile access (Fastest check, NO recursion because it returns immediately)
       allow get, create, update: if isSignedIn() && request.auth.uid == userId;
 
-      // 2. Staff management and listing
+      // 2. Staff management and listing (Requires profile lookup)
       // Listing requires the query to be filtered by hotelId
-      allow list: if isSignedIn() && resource.data.hotelId == getRequesterData().hotelId;
+      allow list: if isSignedIn() && 
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.hotelId == resource.data.hotelId;
 
-      // 3. Admin management of other profiles
+      // 3. Admin/Manager access to other profiles
       allow get, update, delete: if isSignedIn() && 
-        getRequesterData().hotelId == resource.data.hotelId &&
-        getRequesterData().role == 'admin';
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.hotelId == resource.data.hotelId &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['admin', 'manager'];
     }
     
     // Alerts subcollection
