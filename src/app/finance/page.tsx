@@ -1,29 +1,59 @@
+
 "use client";
 
 import { Sidebar } from "@/components/layout/sidebar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { CreditCard, DollarSign, ArrowUpRight, ArrowDownRight, FileText, Download } from "lucide-react";
+import { CreditCard, ArrowUpRight, ArrowDownRight, FileText, Download, Loader2 } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useSettings } from "@/context/settings-context";
 import { cn } from "@/lib/utils";
+import { useCollection, useFirestore, useMemoFirebase, useUser } from "@/firebase";
+import { collection, query, orderBy } from "firebase/firestore";
+import { useMemo } from "react";
 
-const transactions = [
-  { id: "INV-001", guest: "Jean Dupont", amount: 450, status: "Paid", date: "2024-05-20" },
-  { id: "INV-002", guest: "Sarah Smith", amount: 1200, status: "Pending", date: "2024-05-21" },
-  { id: "INV-003", guest: "Mike Ross", amount: 210, status: "Paid", date: "2024-05-21" },
-  { id: "INV-004", guest: "Harvey Specter", amount: 3500, status: "Overdue", date: "2024-05-15" },
-];
+const HOTEL_ID = "zenith-01";
 
 export default function FinancePage() {
+  const { user } = useUser();
+  const db = useFirestore();
   const { currencySymbol, localeCode } = useSettings();
+
+  const resQuery = useMemoFirebase(() => {
+    if (!db || !user) return null;
+    return query(collection(db, "hotels", HOTEL_ID, "reservations"), orderBy("createdAt", "desc"));
+  }, [db, user]);
+
+  const { data: reservations, isLoading } = useCollection(resQuery);
+
+  const stats = useMemo(() => {
+    if (!reservations) return { total: 0, pending: 0, paid: 0, count: 0 };
+    
+    const total = reservations.reduce((acc, res) => acc + (Number(res.amount) || 0), 0);
+    const pending = reservations.filter(r => r.status === 'Arrivé' || r.status === 'En attente').reduce((acc, res) => acc + (Number(res.amount) || 0), 0);
+    const paid = reservations.filter(r => r.status === 'Terminé').reduce((acc, res) => acc + (Number(res.amount) || 0), 0);
+    
+    return {
+      total,
+      pending,
+      paid,
+      count: reservations.length
+    };
+  }, [reservations]);
 
   const formatCurrency = (amount: number) => {
     return `${currencySymbol}${amount.toLocaleString()}`;
   };
 
-  const formatDate = (dateStr: string) => {
-    return new Date(dateStr).toLocaleDateString(localeCode);
+  const formatDate = (dateStr: any) => {
+    if (!dateStr) return "N/A";
+    try {
+      // Handle firestore timestamp or string
+      const date = dateStr.toDate ? dateStr.toDate() : new Date(dateStr);
+      return date.toLocaleDateString(localeCode);
+    } catch (e) {
+      return "Format invalide";
+    }
   };
 
   return (
@@ -33,11 +63,11 @@ export default function FinancePage() {
         <header className="h-16 border-b bg-card/30 backdrop-blur-md px-8 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <CreditCard className="w-5 h-5 text-accent" />
-            <h1 className="text-xl font-headline font-bold">Financial Controller</h1>
+            <h1 className="text-xl font-headline font-bold">Contrôleur Financier</h1>
           </div>
           <div className="flex items-center gap-3">
-            <Button variant="outline" size="sm" className="gap-2"><Download className="w-4 h-4" /> Export Report</Button>
-            <Button size="sm" className="bg-primary">New Invoice</Button>
+            <Button variant="outline" size="sm" className="gap-2 rounded-full"><Download className="w-4 h-4" /> Exporter le rapport</Button>
+            <Button size="sm" className="bg-primary rounded-full">Nouvelle Facture</Button>
           </div>
         </header>
 
@@ -45,82 +75,104 @@ export default function FinancePage() {
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             <Card className="bg-card/30 border-muted">
               <CardContent className="pt-6">
-                <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">Total Revenue</p>
+                <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">Chiffre d'affaires Total</p>
                 <div className="flex items-baseline gap-2 mt-2">
-                  <span className="text-2xl font-headline font-bold">{formatCurrency(142500)}</span>
-                  <span className="text-primary text-[10px] flex items-center"><ArrowUpRight className="w-3 h-3" /> 12%</span>
+                  <span className="text-2xl font-headline font-bold">{formatCurrency(stats.total)}</span>
+                  <span className="text-primary text-[10px] flex items-center"><ArrowUpRight className="w-3 h-3" /> 100%</span>
                 </div>
               </CardContent>
             </Card>
             <Card className="bg-card/30 border-muted">
               <CardContent className="pt-6">
-                <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">Pending Invoices</p>
+                <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">Factures en attente</p>
                 <div className="flex items-baseline gap-2 mt-2">
-                  <span className="text-2xl font-headline font-bold">{formatCurrency(8240)}</span>
-                  <span className="text-muted-foreground text-[10px]">14 items</span>
+                  <span className="text-2xl font-headline font-bold">{formatCurrency(stats.pending)}</span>
+                  <span className="text-muted-foreground text-[10px]">{reservations?.filter(r => r.status === 'Arrivé').length || 0} séjour(s) actif(s)</span>
                 </div>
               </CardContent>
             </Card>
             <Card className="bg-card/30 border-muted">
               <CardContent className="pt-6">
-                <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">OpEx (Monthly)</p>
+                <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">Charges (OpEx)</p>
                 <div className="flex items-baseline gap-2 mt-2">
-                  <span className="text-2xl font-headline font-bold">{formatCurrency(45800)}</span>
-                  <span className="text-destructive text-[10px] flex items-center"><ArrowDownRight className="w-3 h-3" /> 4%</span>
+                  <span className="text-2xl font-headline font-bold">{formatCurrency(stats.total * 0.35)}</span>
+                  <span className="text-destructive text-[10px] flex items-center"><ArrowDownRight className="w-3 h-3" /> Estimé</span>
                 </div>
               </CardContent>
             </Card>
             <Card className="bg-accent/10 border-accent/20">
               <CardContent className="pt-6">
-                <p className="text-[10px] text-accent uppercase font-bold tracking-widest">Net Profit</p>
+                <p className="text-[10px] text-accent uppercase font-bold tracking-widest">Bénéfice Net</p>
                 <div className="flex items-baseline gap-2 mt-2">
-                  <span className="text-2xl font-headline font-bold text-accent">{formatCurrency(96700)}</span>
-                  <span className="text-accent text-[10px]">Healthy</span>
+                  <span className="text-2xl font-headline font-bold text-accent">{formatCurrency(stats.paid)}</span>
+                  <span className="text-accent text-[10px]">Collecté</span>
                 </div>
               </CardContent>
             </Card>
           </div>
 
-          <Card className="bg-card/30 border-muted">
+          <Card className="bg-card/30 border-muted rounded-2xl overflow-hidden">
             <CardHeader>
-              <CardTitle className="text-lg font-headline">Recent Transactions</CardTitle>
+              <CardTitle className="text-lg font-headline">Journal des Transactions</CardTitle>
             </CardHeader>
-            <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow className="border-muted hover:bg-transparent">
-                    <TableHead>Invoice #</TableHead>
-                    <TableHead>Guest</TableHead>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Amount</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Action</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {transactions.map((t) => (
-                    <TableRow key={t.id} className="border-muted hover:bg-muted/10 transition-colors">
-                      <TableCell className="font-mono text-xs">{t.id}</TableCell>
-                      <TableCell className="text-sm font-medium">{t.guest}</TableCell>
-                      <TableCell className="text-xs text-muted-foreground">{formatDate(t.date)}</TableCell>
-                      <TableCell className="text-sm font-bold">{formatCurrency(t.amount)}</TableCell>
-                      <TableCell>
-                        <span className={cn(
-                          "px-2 py-0.5 rounded-full text-[9px] font-bold uppercase",
-                          t.status === 'Paid' ? "bg-primary/20 text-primary" : t.status === 'Pending' ? "bg-accent/20 text-accent" : "bg-destructive/20 text-destructive"
-                        )}>
-                          {t.status}
-                        </span>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                          <FileText className="w-4 h-4 text-muted-foreground" />
-                        </Button>
-                      </TableCell>
+            <CardContent className="p-0">
+              {isLoading ? (
+                <div className="p-20 flex justify-center">
+                  <Loader2 className="w-8 h-8 animate-spin text-primary opacity-50" />
+                </div>
+              ) : (
+                <Table>
+                  <TableHeader className="bg-muted/10">
+                    <TableRow className="border-muted hover:bg-transparent">
+                      <TableHead>N° Facture</TableHead>
+                      <TableHead>Client / Chambre</TableHead>
+                      <TableHead>Date</TableHead>
+                      <TableHead>Montant</TableHead>
+                      <TableHead>Statut Paiement</TableHead>
+                      <TableHead className="text-right">Détails</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {reservations && reservations.length > 0 ? (
+                      reservations.map((res) => {
+                        const status = res.status === 'Terminé' ? 'Payé' : res.status === 'Arrivé' ? 'En attente' : 'Réservé';
+                        return (
+                          <TableRow key={res.id} className="border-muted hover:bg-muted/10 transition-colors">
+                            <TableCell className="font-mono text-[10px] uppercase">{res.id}</TableCell>
+                            <TableCell>
+                              <div className="flex flex-col">
+                                <span className="text-sm font-medium">{res.guestName}</span>
+                                <span className="text-[10px] text-muted-foreground uppercase">Chambre {res.roomNumber}</span>
+                              </div>
+                            </TableCell>
+                            <TableCell className="text-xs text-muted-foreground">{formatDate(res.createdAt)}</TableCell>
+                            <TableCell className="text-sm font-bold">{formatCurrency(res.amount)}</TableCell>
+                            <TableCell>
+                              <span className={cn(
+                                "px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-widest",
+                                status === 'Payé' ? "bg-primary/20 text-primary" : status === 'En attente' ? "bg-accent/20 text-accent" : "bg-muted text-muted-foreground"
+                              )}>
+                                {status}
+                              </span>
+                            </TableCell>
+                            <TableCell className="text-right">
+                              <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-muted-foreground hover:text-primary">
+                                <FileText className="w-4 h-4" />
+                              </Button>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })
+                    ) : (
+                      <TableRow>
+                        <TableCell colSpan={6} className="h-48 text-center text-muted-foreground">
+                          Aucune transaction enregistrée.
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              )}
             </CardContent>
           </Card>
         </div>
