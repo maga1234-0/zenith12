@@ -3,53 +3,61 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // Helper functions
     function isSignedIn() {
       return request.auth != null;
     }
 
+    // Safer getUserData that won't crash if the document doesn't exist yet
     function getUserData() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      let userPath = /databases/$(database)/documents/users/$(request.auth.uid);
+      return exists(userPath) ? get(userPath).data : null;
     }
 
     function isSuperAdmin() {
-      return isSignedIn() && getUserData().role == 'super_admin';
+      let data = getUserData();
+      return isSignedIn() && data != null && data.role == 'super_admin';
     }
 
     function isAdminHotel(hotelId) {
-      return isSignedIn() && getUserData().hotelId == hotelId && getUserData().role == 'admin_hotel';
+      let data = getUserData();
+      return isSignedIn() && data != null && data.hotelId == hotelId && data.role == 'admin_hotel';
     }
 
     function isManager(hotelId) {
-      return isSignedIn() && getUserData().hotelId == hotelId && getUserData().role == 'manager';
+      let data = getUserData();
+      return isSignedIn() && data != null && data.hotelId == hotelId && data.role == 'manager';
     }
 
     function isStaff(hotelId) {
-      return isSignedIn() && getUserData().hotelId == hotelId && getUserData().role in ['admin_hotel', 'manager', 'reception', 'staff', 'auditor'];
+      let data = getUserData();
+      return isSignedIn() && data != null && data.hotelId == hotelId && data.role in ['admin_hotel', 'manager', 'reception', 'staff', 'auditor'];
+    }
+
+    // Support for collectionGroup queries (Dashboard global view)
+    match /{path=**}/rooms/{roomId} {
+      allow read: if isSuperAdmin() || isStaff(resource.data.hotelId);
+    }
+
+    match /{path=**}/reservations/{resId} {
+      allow read: if isSuperAdmin() || isStaff(resource.data.hotelId);
     }
 
     // Access to users
     match /users/{userId} {
-      // Basic profile access for all authenticated users
-      allow get: if isSignedIn();
+      // Allow user to read their own profile even during provisioning
+      allow get: if isSignedIn() && (request.auth.uid == userId || isSuperAdmin());
       
-      // Listing users is restricted to super admins OR hotel management roles for their own hotel
-      // Included 'auditor' as they need to see the staff list for governance
+      // Listing users
       allow list: if isSuperAdmin() || 
-        (isSignedIn() && getUserData().role in ['admin_hotel', 'manager', 'auditor'] && (resource == null || resource.data.hotelId == getUserData().hotelId));
+        (isSignedIn() && getUserData().role in ['admin_hotel', 'manager', 'auditor']);
 
-      // Profile creation: super admin, the user themselves, or a hotel admin/manager for their hotel
-      allow create: if isSuperAdmin() || 
+      allow create, update: if isSuperAdmin() || 
         (isSignedIn() && request.auth.uid == userId) ||
-        (isSignedIn() && getUserData().role in ['admin_hotel', 'manager'] && request.resource.data.hotelId == getUserData().hotelId);
+        (isSignedIn() && getUserData().role in ['admin_hotel', 'manager']);
 
-      // Profile updates: super admin, the user themselves, or a hotel admin/manager for their hotel
-      allow update: if isSuperAdmin() || 
-        (isSignedIn() && request.auth.uid == userId) ||
-        (isSignedIn() && getUserData().role in ['admin_hotel', 'manager'] && resource.data.hotelId == getUserData().hotelId);
-
-      // Profile deletion: super admin or hotel admin for their hotel
       allow delete: if isSuperAdmin() ||
-        (isSignedIn() && getUserData().role == 'admin_hotel' && resource.data.hotelId == getUserData().hotelId);
+        (isSignedIn() && getUserData().role == 'admin_hotel');
     }
 
     match /hotels/{hotelId} {
@@ -57,15 +65,11 @@ service cloud.firestore {
       allow write: if isSuperAdmin() || isAdminHotel(hotelId);
 
       match /rooms/{roomId} {
-        allow read: if isSuperAdmin() || isStaff(hotelId);
-        allow write: if isSuperAdmin() || isAdminHotel(hotelId) || isManager(hotelId) || 
-          (isSignedIn() && getUserData().hotelId == hotelId && getUserData().role in ['reception', 'staff']);
+        allow read, write: if isSuperAdmin() || isStaff(hotelId);
       }
 
       match /reservations/{resId} {
-        allow read: if isSuperAdmin() || isStaff(hotelId);
-        allow write: if isSuperAdmin() || isAdminHotel(hotelId) || isManager(hotelId) || 
-          (isSignedIn() && getUserData().hotelId == hotelId && getUserData().role == 'reception');
+        allow read, write: if isSuperAdmin() || isStaff(hotelId);
       }
     }
   }

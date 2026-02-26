@@ -301,7 +301,7 @@ export default function Dashboard() {
               <CardHeader className="flex flex-row items-center justify-between border-b border-muted/50 pb-6 print:border-b-2 print:border-black">
                 <div>
                   <CardTitle className="text-lg font-headline font-bold print:text-black">Analyse d'Activité Hebdomadaire</CardTitle>
-                  <p className="text-xs text-muted-foreground mt-1 print:text-black">Revenu réel vs Taux d'occupation %</p>
+                  <p className="text-xs text-muted-foreground mt-1 print:text-black">Revenu réel vs Taux d'occupaton %</p>
                 </div>
                 <div className="flex items-center gap-4 print:hidden">
                   <div className="flex items-center gap-1.5">
@@ -353,3 +353,4 @@ export default function Dashboard() {
     </div>
   );
 }
+
