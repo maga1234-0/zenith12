@@ -92,6 +92,13 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     return <>{children}</>;
   }
 
+  // Hydration stable loading text
+  const getLoadingMessage = () => {
+    if (!mounted) return 'Chargement sécurisé...';
+    if (isProvisioning) return 'Initialisation des accès...';
+    return 'Vérification des habilitations...';
+  };
+
   const showLoading = isUserLoading || (user && (isProfileLoading || (!profile && isProvisioning) || !profile));
 
   if (!mounted || showLoading) {
@@ -106,7 +113,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
           <div className="space-y-3">
             <h2 className="text-lg font-headline font-bold uppercase tracking-[0.4em] text-foreground">Zenith Stay</h2>
             <p className="text-[10px] uppercase tracking-widest text-muted-foreground animate-pulse">
-              {!mounted ? 'Chargement sécurisé...' : (isProvisioning ? 'Initialisation des accès...' : 'Vérification des habilitations...')}
+              {getLoadingMessage()}
             </p>
           </div>
 

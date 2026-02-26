@@ -9,7 +9,6 @@ import { Badge } from "@/components/ui/badge";
 import { 
   UserPlus, 
   Search, 
-  Shield, 
   ShieldAlert, 
   ShieldCheck, 
   Loader2, 
@@ -72,26 +71,28 @@ export default function StaffManagementPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [isMounted, setIsMounted] = useState(false);
   
-  const [newStaff, setNewStaff] = useState({
-    firstName: "",
-    lastName: "",
-    email: "",
-    phone: "",
-    password: "",
-    role: "reception",
-    hotelId: ""
-  });
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
-
   const userDocRef = useMemoFirebase(() => {
     if (!db || !user) return null;
     return doc(db, 'users', user.uid);
   }, [db, user]);
 
   const { data: profile } = useDoc(userDocRef);
+
+  const [newStaff, setNewStaff] = useState({
+    firstName: "",
+    lastName: "",
+    email: "",
+    phone: "",
+    role: "reception",
+    hotelId: ""
+  });
+
+  useEffect(() => {
+    setIsMounted(true);
+    if (profile) {
+      setNewStaff(prev => ({ ...prev, hotelId: profile.hotelId }));
+    }
+  }, [profile]);
 
   const staffQuery = useMemoFirebase(() => {
     if (!db || !profile) return null;
@@ -100,7 +101,7 @@ export default function StaffManagementPage() {
     }
     return query(
       collection(db, "users"),
-      where("hotelId", "==", profile.hotelId || "zenith-01")
+      where("hotelId", "==", profile.hotelId)
     );
   }, [db, profile]);
 
@@ -137,7 +138,7 @@ export default function StaffManagementPage() {
 
     setDocumentNonBlocking(doc(db, "users", staffId), staffData, { merge: true });
     setIsAddStaffOpen(false);
-    setNewStaff({ firstName: "", lastName: "", email: "", phone: "", password: "", role: "reception", hotelId: profile.hotelId || "" });
+    setNewStaff({ firstName: "", lastName: "", email: "", phone: "", role: "reception", hotelId: profile.hotelId });
     toast({ title: "Personnel ajouté", description: `${newStaff.firstName} a été créé.` });
   };
 
@@ -166,6 +167,8 @@ export default function StaffManagementPage() {
 
   if (!isMounted) return null;
 
+  const canManageStaff = profile?.role === 'super_admin' || profile?.role === 'admin_hotel' || profile?.role === 'manager';
+
   return (
     <div className="flex min-h-screen bg-background text-foreground">
       <Sidebar />
@@ -175,9 +178,11 @@ export default function StaffManagementPage() {
             <UserCog className="w-5 h-5 text-primary" />
             <h1 className="text-xl font-headline font-bold">Gestion des accès & Habilitations</h1>
           </div>
-          <Button onClick={() => setIsAddStaffOpen(true)} className="bg-primary rounded-full px-6 gap-2">
-            <UserPlus className="w-4 h-4" /> Ajouter un collaborateur
-          </Button>
+          {canManageStaff && (
+            <Button onClick={() => setIsAddStaffOpen(true)} className="bg-primary rounded-full px-6 gap-2">
+              <UserPlus className="w-4 h-4" /> Ajouter un collaborateur
+            </Button>
+          )}
         </header>
 
         <div className="flex-1 p-8 space-y-6 overflow-y-auto no-scrollbar">
@@ -214,7 +219,7 @@ export default function StaffManagementPage() {
                       <TableCell>
                         <div className="flex items-center gap-2">
                           {getRoleIcon(member.role)}
-                          <span className="text-xs uppercase font-bold text-muted-foreground">{member.role.replace('_', ' ')}</span>
+                          <span className="text-xs uppercase font-bold text-muted-foreground">{member.role?.replace('_', ' ')}</span>
                         </div>
                       </TableCell>
                       <TableCell className="text-xs font-mono uppercase text-muted-foreground">{member.hotelId || 'N/A'}</TableCell>
@@ -224,15 +229,17 @@ export default function StaffManagementPage() {
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right pr-8">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild><Button variant="ghost" size="icon"><MoreVertical className="w-4 h-4" /></Button></DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="w-52 bg-card border-muted">
-                            <DropdownMenuItem onClick={() => { setEditingStaff({...member}); setIsEditStaffOpen(true); }} className="text-xs cursor-pointer gap-2"><Pencil className="w-3.5 h-3.5" /> Éditer</DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => updateDocumentNonBlocking(doc(db, "users", member.id), { isActive: !member.isActive })} className="text-xs cursor-pointer gap-2"><Power className="w-3.5 h-3.5" /> {member.isActive ? 'Désactiver' : 'Activer'}</DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem onClick={() => handleDeleteStaff(member)} className="text-xs cursor-pointer text-destructive gap-2"><UserMinus className="w-3.5 h-3.5" /> Supprimer</DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                        {canManageStaff && (
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild><Button variant="ghost" size="icon"><MoreVertical className="w-4 h-4" /></Button></DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-52 bg-card border-muted">
+                              <DropdownMenuItem onClick={() => { setEditingStaff({...member}); setIsEditStaffOpen(true); }} className="text-xs cursor-pointer gap-2"><Pencil className="w-3.5 h-3.5" /> Éditer</DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => updateDocumentNonBlocking(doc(db, "users", member.id), { isActive: !member.isActive })} className="text-xs cursor-pointer gap-2"><Power className="w-3.5 h-3.5" /> {member.isActive ? 'Désactiver' : 'Activer'}</DropdownMenuItem>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem onClick={() => handleDeleteStaff(member)} className="text-xs cursor-pointer text-destructive gap-2"><UserMinus className="w-3.5 h-3.5" /> Supprimer</DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        )}
                       </TableCell>
                     </TableRow>
                   ))}
@@ -254,7 +261,7 @@ export default function StaffManagementPage() {
               </div>
               <div className="space-y-1">
                 <Label className="text-[10px] uppercase font-bold opacity-60">Nom</Label>
-                <Input value={newStaff.lastName} onChange={(e) => setNewStaff({...newStaff, lastName: e.target.value})} className="bg-muted/30 border-muted h-11" />
+                <Input value={newStaff.lastName} onChange={(e) => setNewStaff({...newStaff, lastName: (e.target as HTMLInputElement).value})} className="bg-muted/30 border-muted h-11" />
               </div>
             </div>
             <div className="space-y-1">
@@ -267,7 +274,7 @@ export default function StaffManagementPage() {
                 <Select value={newStaff.role} onValueChange={(val) => setNewStaff({...newStaff, role: val})}>
                   <SelectTrigger className="bg-muted/30 border-muted h-11"><SelectValue /></SelectTrigger>
                   <SelectContent className="bg-popover border-muted">
-                    <SelectItem value="super_admin">Super Admin</SelectItem>
+                    {profile?.role === 'super_admin' && <SelectItem value="super_admin">Super Admin</SelectItem>}
                     <SelectItem value="admin_hotel">Hôtel Admin</SelectItem>
                     <SelectItem value="manager">Manager</SelectItem>
                     <SelectItem value="reception">Réception</SelectItem>
@@ -279,7 +286,7 @@ export default function StaffManagementPage() {
               <div className="space-y-1">
                 <Label className="text-[10px] uppercase font-bold opacity-60">Établissement</Label>
                 <Input 
-                  value={profile?.role === 'super_admin' ? newStaff.hotelId : (profile?.hotelId || "zenith-01")} 
+                  value={profile?.role === 'super_admin' ? newStaff.hotelId : (profile?.hotelId || "")} 
                   onChange={(e) => profile?.role === 'super_admin' && setNewStaff({...newStaff, hotelId: e.target.value})} 
                   disabled={profile?.role !== 'super_admin'} 
                   className="bg-muted/30 border-muted h-11" 
