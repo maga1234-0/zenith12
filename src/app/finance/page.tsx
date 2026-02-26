@@ -236,108 +236,108 @@ export default function FinancePage() {
       </main>
 
       <Dialog open={isInvoiceOpen} onOpenChange={setIsInvoiceOpen}>
-        <DialogContent className="sm:max-w-[700px] bg-card border-muted text-card-foreground p-0 overflow-hidden print:max-w-none print:w-full print:h-full print:border-none print:bg-white print:text-black">
+        <DialogContent className="sm:max-w-[550px] bg-white text-slate-900 p-0 border-none overflow-hidden shadow-2xl print:max-w-none print:w-full print:h-full print:bg-white print:text-black print:shadow-none">
           <DialogHeader className="sr-only">
             <DialogTitle>Détails de la Facture {selectedInvoice?.id}</DialogTitle>
           </DialogHeader>
-          <div className="p-8 space-y-8">
+          <div className="p-8 space-y-6">
             <div className="flex justify-between items-start">
-              <div className="flex items-center gap-4">
-                <div className="w-16 h-16 bg-primary rounded-2xl flex items-center justify-center shadow-lg print:shadow-none">
-                  <Building2 className="w-10 h-10 text-primary-foreground" />
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 bg-slate-900 rounded-xl flex items-center justify-center shadow-lg">
+                  <Building2 className="w-7 h-7 text-white" />
                 </div>
                 <div>
-                  <h2 className="text-2xl font-headline font-bold uppercase tracking-tighter">{settings.systemName}</h2>
-                  <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-medium">Établissement Hôtelier • {settings.language}</p>
+                  <h2 className="text-xl font-headline font-bold uppercase tracking-tighter">{settings.systemName}</h2>
+                  <p className="text-[8px] text-slate-500 uppercase tracking-widest font-bold">Luxury Hospitality • {settings.language}</p>
                 </div>
               </div>
               <div className="text-right">
-                <h3 className="text-lg font-headline font-bold uppercase tracking-widest text-primary">Facture</h3>
-                <p className="text-sm font-mono uppercase text-muted-foreground">{selectedInvoice?.id}</p>
+                <h3 className="text-sm font-headline font-bold uppercase tracking-widest text-slate-400">Facture Officielle</h3>
+                <p className="text-xs font-mono uppercase font-bold text-slate-900">{selectedInvoice?.id}</p>
                 <div className="mt-2">
                   <Badge variant="outline" className={cn(
-                    "uppercase text-[10px] font-black tracking-widest px-3 py-1",
-                    selectedInvoice?.status === 'Terminé' ? "border-primary text-primary" : "border-accent text-accent"
+                    "uppercase text-[9px] font-black tracking-widest px-2 py-0.5 border-none",
+                    selectedInvoice?.status === 'Terminé' ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"
                   )}>
-                    {selectedInvoice?.status === 'Terminé' ? 'Payée' : 'En attente'}
+                    {selectedInvoice?.status === 'Terminé' ? 'Payée' : 'Paiement en attente'}
                   </Badge>
                 </div>
               </div>
             </div>
 
-            <Separator className="bg-muted/50" />
+            <Separator className="bg-slate-100" />
 
-            <div className="grid grid-cols-2 gap-12">
-              <div className="space-y-4">
-                <div className="flex items-center gap-2 text-muted-foreground uppercase text-[10px] font-bold tracking-widest">
-                  <User className="w-3 h-3" /> Facturé à
+            <div className="grid grid-cols-2 gap-8">
+              <div className="space-y-2">
+                <div className="flex items-center gap-2 text-slate-400 uppercase text-[9px] font-bold tracking-widest">
+                  <User className="w-3 h-3" /> Destinataire
                 </div>
                 <div>
-                  <p className="text-lg font-bold">{selectedInvoice?.guestName}</p>
-                  <p className="text-sm text-muted-foreground">{selectedInvoice?.guestPhone || "Aucun téléphone enregistré"}</p>
+                  <p className="text-base font-bold text-slate-900">{selectedInvoice?.guestName}</p>
+                  <p className="text-xs text-slate-500">{selectedInvoice?.guestPhone || "Contact non spécifié"}</p>
                 </div>
               </div>
-              <div className="space-y-4 text-right">
-                <div className="flex items-center gap-2 justify-end text-muted-foreground uppercase text-[10px] font-bold tracking-widest">
-                  <CalendarDays className="w-3 h-3" /> Détails du séjour
+              <div className="space-y-2 text-right">
+                <div className="flex items-center gap-2 justify-end text-slate-400 uppercase text-[9px] font-bold tracking-widest">
+                  <CalendarDays className="w-3 h-3" /> Période de séjour
                 </div>
-                <div>
-                  <p className="text-sm"><span className="text-muted-foreground uppercase text-[9px] mr-2">Arrivée</span> {formatDate(selectedInvoice?.checkInDate)}</p>
-                  <p className="text-sm"><span className="text-muted-foreground uppercase text-[9px] mr-2">Départ</span> {formatDate(selectedInvoice?.checkOutDate)}</p>
+                <div className="text-xs">
+                  <p className="text-slate-900"><span className="text-slate-400 uppercase text-[8px] font-bold mr-1">Arrivée:</span> {formatDate(selectedInvoice?.checkInDate)}</p>
+                  <p className="text-slate-900"><span className="text-slate-400 uppercase text-[8px] font-bold mr-1">Départ:</span> {formatDate(selectedInvoice?.checkOutDate)}</p>
                 </div>
               </div>
             </div>
 
-            <div className="rounded-2xl border border-muted overflow-hidden">
+            <div className="rounded-xl border border-slate-100 overflow-hidden">
               <Table>
-                <TableHeader className="bg-muted/20">
-                  <TableRow className="hover:bg-transparent">
-                    <TableHead className="text-[10px] font-bold uppercase py-4">Description</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase py-4">Unité</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase py-4 text-right">Montant</TableHead>
+                <TableHeader className="bg-slate-50">
+                  <TableRow className="hover:bg-transparent border-slate-100">
+                    <TableHead className="text-[9px] font-bold uppercase py-3 text-slate-500">Service / Description</TableHead>
+                    <TableHead className="text-[9px] font-bold uppercase py-3 text-slate-500">Unité</TableHead>
+                    <TableHead className="text-[9px] font-bold uppercase py-3 text-right text-slate-500">Total</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   <TableRow className="border-none hover:bg-transparent">
-                    <TableCell className="py-6">
-                      <p className="font-bold">Hébergement - Séjour Complet</p>
-                      <p className="text-xs text-muted-foreground">Tarif applicable pour {selectedInvoice?.roomType}</p>
+                    <TableCell className="py-4">
+                      <p className="font-bold text-sm text-slate-900">Hébergement</p>
+                      <p className="text-[10px] text-slate-500 italic">Tarif préférentiel {selectedInvoice?.roomType}</p>
                     </TableCell>
-                    <TableCell className="py-6 font-medium">Chambre {selectedInvoice?.roomNumber}</TableCell>
-                    <TableCell className="py-6 text-right font-headline font-bold text-lg">{formatCurrency(selectedInvoice?.amount)}</TableCell>
+                    <TableCell className="py-4 text-xs font-medium text-slate-600">N° {selectedInvoice?.roomNumber}</TableCell>
+                    <TableCell className="py-4 text-right font-headline font-bold text-base text-slate-900">{formatCurrency(selectedInvoice?.amount)}</TableCell>
                   </TableRow>
                 </TableBody>
               </Table>
             </div>
 
-            <div className="flex justify-end">
-              <div className="w-1/3 space-y-3">
-                <div className="flex justify-between text-xs">
-                  <span className="text-muted-foreground">Sous-total</span>
-                  <span>{formatCurrency(selectedInvoice?.amount)}</span>
+            <div className="flex justify-end pt-2">
+              <div className="w-1/2 space-y-2">
+                <div className="flex justify-between text-[11px]">
+                  <span className="text-slate-400 font-medium">Sous-total HT</span>
+                  <span className="text-slate-900 font-bold">{formatCurrency(selectedInvoice?.amount)}</span>
                 </div>
-                <div className="flex justify-between text-xs">
-                  <span className="text-muted-foreground">Taxes (0%)</span>
-                  <span>{formatCurrency(0)}</span>
+                <div className="flex justify-between text-[11px]">
+                  <span className="text-slate-400 font-medium">TVA (0%)</span>
+                  <span className="text-slate-900 font-bold">{formatCurrency(0)}</span>
                 </div>
-                <Separator className="bg-muted/50" />
-                <div className="flex justify-between items-baseline pt-2">
-                  <span className="text-sm font-bold uppercase tracking-widest">Total</span>
-                  <span className="text-2xl font-headline font-bold text-primary">{formatCurrency(selectedInvoice?.amount)}</span>
+                <Separator className="bg-slate-100" />
+                <div className="flex justify-between items-baseline pt-1">
+                  <span className="text-xs font-bold uppercase tracking-widest text-slate-900">Net à payer</span>
+                  <span className="text-xl font-headline font-bold text-slate-900">{formatCurrency(selectedInvoice?.amount)}</span>
                 </div>
               </div>
             </div>
 
-            <div className="pt-8 text-center space-y-2">
-              <p className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Merci d'avoir choisi {settings.systemName}</p>
-              <p className="text-[8px] text-muted-foreground/60 leading-relaxed italic">Cette facture est un document officiel généré par notre système de gestion. Pour toute question, veuillez contacter la réception.</p>
+            <div className="pt-6 border-t border-slate-100 text-center space-y-2">
+              <p className="text-[9px] uppercase font-bold text-slate-400 tracking-[0.2em]">Merci pour votre confiance</p>
+              <p className="text-[8px] text-slate-400/80 leading-relaxed max-w-[80%] mx-auto italic">Ce document tient lieu de facture. Les conditions générales de vente s'appliquent. Logiciel de gestion {settings.systemName} v2.0.</p>
             </div>
           </div>
 
-          <DialogFooter className="bg-muted/20 p-4 border-t print:hidden">
-            <Button variant="ghost" onClick={() => setIsInvoiceOpen(false)} className="rounded-full">Fermer</Button>
-            <Button onClick={handlePrintInvoice} className="bg-primary hover:bg-primary/90 rounded-full gap-2 px-8">
-              <Printer className="w-4 h-4" /> Imprimer la facture
+          <DialogFooter className="bg-slate-50 p-4 border-t border-slate-100 print:hidden">
+            <Button variant="ghost" onClick={() => setIsInvoiceOpen(false)} className="rounded-full text-xs font-bold text-slate-500">Annuler</Button>
+            <Button onClick={handlePrintInvoice} className="bg-slate-900 hover:bg-slate-800 text-white rounded-full gap-2 px-6 h-9 text-xs font-bold shadow-lg">
+              <Printer className="w-3.5 h-3.5" /> Imprimer la Facture
             </Button>
           </DialogFooter>
         </DialogContent>
