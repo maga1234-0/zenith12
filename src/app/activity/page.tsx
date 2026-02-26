@@ -1,27 +1,26 @@
+
 "use client";
 
 import { Sidebar } from "@/components/layout/sidebar";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ListRestart, Search, Filter, Download, CalendarCheck, Wand2, ShieldAlert, LogIn } from "lucide-react";
+import { ListRestart, Search, Filter, Download, CalendarCheck, ShieldAlert, LogIn } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
 const activityLogs = [
-  { id: 1, type: "booking", action: "New Reservation: RES-8821", user: "System", time: "2 mins ago", severity: "info", icon: CalendarCheck },
-  { id: 2, type: "ai", action: "Dynamic Pricing Suggestion: +15% Weekend Rate", user: "AI Engine", time: "15 mins ago", severity: "accent", icon: Wand2 },
-  { id: 3, type: "checkin", action: "Guest Checked In: Room 102", user: "Reception-Paris", time: "45 mins ago", severity: "info", icon: LogIn },
-  { id: 4, type: "security", action: "Multiple Failed Login Attempts (45.122.9.231)", user: "Firewall", time: "1 hour ago", severity: "error", icon: ShieldAlert },
-  { id: 5, type: "maintenance", action: "AC Failure Reported: Room 102", user: "Maria S. (Housekeeping)", time: "2 hours ago", severity: "error", icon: ListRestart },
-  { id: 6, type: "finance", action: "Invoice Generated: INV-004", user: "System", time: "4 hours ago", severity: "info", icon: ListRestart },
+  { id: 1, type: "booking", action: "Nouvelle Réservation: RES-8821", user: "Système", time: "Il y a 2 mins", severity: "info", icon: CalendarCheck },
+  { id: 3, type: "checkin", action: "Client Enregistré: Chambre 102", user: "Réception-Paris", time: "Il y a 45 mins", severity: "info", icon: LogIn },
+  { id: 4, type: "security", action: "Tentatives de connexion échouées (45.122.9.231)", user: "Firewall", time: "Il y a 1 heure", severity: "error", icon: ShieldAlert },
+  { id: 5, type: "maintenance", action: "Panne AC signalée: Chambre 102", user: "Maria S. (Gouvernance)", time: "Il y a 2 heures", severity: "error", icon: ListRestart },
+  { id: 6, type: "finance", action: "Facture générée: INV-004", user: "Système", time: "Il y a 4 heures", severity: "info", icon: ListRestart },
 ];
 
 export default function ActivityLogPage() {
   const getSeverityColor = (severity: string) => {
     switch (severity) {
       case 'error': return "text-destructive bg-destructive/10";
-      case 'accent': return "text-accent bg-accent/10";
       default: return "text-primary bg-primary/10";
     }
   };
@@ -33,11 +32,11 @@ export default function ActivityLogPage() {
         <header className="h-16 border-b bg-card/30 backdrop-blur-md px-8 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <ListRestart className="w-5 h-5 text-primary" />
-            <h1 className="text-xl font-headline font-bold">Operations Log</h1>
+            <h1 className="text-xl font-headline font-bold">Journal d'opérations</h1>
           </div>
           <div className="flex items-center gap-3">
-            <Button variant="outline" size="sm" className="gap-2"><Download className="w-4 h-4" /> Export CSV</Button>
-            <Button size="sm" className="bg-primary gap-2"><Filter className="w-4 h-4" /> Filter Log</Button>
+            <Button variant="outline" size="sm" className="gap-2"><Download className="w-4 h-4" /> Exporter CSV</Button>
+            <Button size="sm" className="bg-primary gap-2"><Filter className="w-4 h-4" /> Filtrer le journal</Button>
           </div>
         </header>
 
@@ -45,7 +44,7 @@ export default function ActivityLogPage() {
           <div className="relative max-w-md">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <input 
-              placeholder="Search activity by keyword, user or room..." 
+              placeholder="Rechercher une activité par mot-clé, utilisateur ou chambre..." 
               className="w-full bg-card border-muted rounded-xl pl-10 pr-4 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-primary shadow-sm"
             />
           </div>
@@ -56,11 +55,11 @@ export default function ActivityLogPage() {
                 <TableHeader className="bg-muted/10">
                   <TableRow className="border-muted">
                     <TableHead className="w-10"></TableHead>
-                    <TableHead>Event Action</TableHead>
-                    <TableHead>Triggered By</TableHead>
-                    <TableHead>Timestamp</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Detail</TableHead>
+                    <TableHead>Action d'événement</TableHead>
+                    <TableHead>Déclenché par</TableHead>
+                    <TableHead>Horodatage</TableHead>
+                    <TableHead>Statut</TableHead>
+                    <TableHead className="text-right">Détail</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -80,7 +79,7 @@ export default function ActivityLogPage() {
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right">
-                        <Button variant="ghost" size="sm" className="text-[10px] uppercase font-bold text-muted-foreground">View JSON</Button>
+                        <Button variant="ghost" size="sm" className="text-[10px] uppercase font-bold text-muted-foreground">Voir JSON</Button>
                       </TableCell>
                     </TableRow>
                   ))}
