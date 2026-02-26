@@ -325,7 +325,7 @@ export default function StaffManagementPage() {
         setIsAddStaffOpen(open);
         if (!open) setShowAddPassword(false);
       }}>
-        <DialogContent className="sm:max-w-[450px] bg-card border-muted text-card-foreground rounded-3xl">
+        <DialogContent className="sm:max-w-[425px] bg-card border-muted text-card-foreground rounded-3xl">
           <DialogHeader>
             <DialogTitle className="font-headline font-bold text-xl uppercase tracking-tighter">Nouveau collaborateur</DialogTitle>
             <DialogDescription>Enregistrez un nouveau membre de l'équipe et définissez ses accès.</DialogDescription>
@@ -406,7 +406,7 @@ export default function StaffManagementPage() {
         setIsEditStaffOpen(open);
         if (!open) setShowEditPassword(false);
       }}>
-        <DialogContent className="sm:max-w-[450px] bg-card border-muted text-card-foreground rounded-3xl">
+        <DialogContent className="sm:max-w-[425px] bg-card border-muted text-card-foreground rounded-3xl">
           <DialogHeader>
             <DialogTitle className="font-headline font-bold text-xl uppercase tracking-tighter">Profil collaborateur</DialogTitle>
             <DialogDescription>{canManageStaff && currentUserRole !== 'manager' ? "Modifiez les informations du collaborateur." : "Détails du membre de l'équipe."}</DialogDescription>

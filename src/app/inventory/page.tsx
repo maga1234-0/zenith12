@@ -354,7 +354,7 @@ export default function InventoryPage() {
 
       {/* Dialog: Ajouter une Unité */}
       <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
-        <DialogContent className="sm:max-w-[425px] bg-card border-muted text-card-foreground">
+        <DialogContent className="sm:max-w-[400px] bg-card border-muted text-card-foreground">
           <DialogHeader>
             <DialogTitle className="font-headline font-bold text-xl uppercase">Nouvelle Unité</DialogTitle>
             <DialogDescription>Enregistrez une nouvelle chambre dans l'inventaire.</DialogDescription>
@@ -411,7 +411,7 @@ export default function InventoryPage() {
 
       {/* Dialog: Édition Rapide (Statut) */}
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-        <DialogContent className="sm:max-w-[425px] bg-card border-muted text-card-foreground">
+        <DialogContent className="sm:max-w-[400px] bg-card border-muted text-card-foreground">
           <DialogHeader>
             <DialogTitle className="font-headline font-bold text-xl">Mise à jour chambre : {editingRoom?.num}</DialogTitle>
             <DialogDescription>Ajustez le statut opérationnel de l'unité.</DialogDescription>
@@ -456,7 +456,7 @@ export default function InventoryPage() {
 
       {/* Dialog: Réservation Rapide depuis l'Inventaire */}
       <Dialog open={isBookingDialogOpen} onOpenChange={setIsBookingDialogOpen}>
-        <DialogContent className="sm:max-w-[425px] bg-card border-muted text-card-foreground">
+        <DialogContent className="sm:max-w-[400px] bg-card border-muted text-card-foreground">
           <DialogHeader>
             <DialogTitle className="font-headline font-bold text-xl">Réservation Rapide : {bookingRoom?.num}</DialogTitle>
             <DialogDescription>Enregistrez une arrivée immédiate.</DialogDescription>

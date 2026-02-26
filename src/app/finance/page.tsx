@@ -264,7 +264,7 @@ export default function FinancePage() {
       </main>
 
       <Dialog open={isInvoiceOpen} onOpenChange={setIsInvoiceOpen}>
-        <DialogContent className="sm:max-w-[550px] bg-white text-slate-900 p-0 border-none overflow-hidden shadow-2xl print:max-w-none print:w-full print:h-full print:bg-white print:text-black print:shadow-none">
+        <DialogContent className="sm:max-w-[520px] bg-white text-slate-900 p-0 border-none overflow-hidden shadow-2xl print:max-w-none print:w-full print:h-full print:bg-white print:text-black print:shadow-none">
           <DialogHeader className="sr-only">
             <DialogTitle>Détails de la Facture {selectedInvoice?.id}</DialogTitle>
           </DialogHeader>

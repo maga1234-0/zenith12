@@ -294,7 +294,7 @@ export default function ReservationsPage() {
                       <span className="font-medium text-sm">Nouvelle réservation</span>
                     </Button>
                   </DialogTrigger>
-                  <DialogContent className="sm:max-w-[500px] bg-card border-muted text-card-foreground">
+                  <DialogContent className="sm:max-w-[450px] bg-card border-muted text-card-foreground">
                     <DialogHeader>
                       <DialogTitle className="font-headline font-bold text-xl">Créer une nouvelle réservation</DialogTitle>
                       <DialogDescription>
