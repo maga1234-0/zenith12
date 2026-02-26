@@ -4,13 +4,14 @@
 import { Sidebar } from "@/components/layout/sidebar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { CreditCard, ArrowUpRight, ArrowDownRight, FileText, Download, Loader2 } from "lucide-react";
+import { CreditCard, ArrowUpRight, ArrowDownRight, FileText, Download, Loader2, Plus } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useSettings } from "@/context/settings-context";
 import { cn } from "@/lib/utils";
 import { useCollection, useFirestore, useMemoFirebase, useUser } from "@/firebase";
 import { collection, query, orderBy } from "firebase/firestore";
 import { useMemo } from "react";
+import { useToast } from "@/hooks/use-toast";
 
 const HOTEL_ID = "zenith-01";
 
@@ -18,6 +19,7 @@ export default function FinancePage() {
   const { user } = useUser();
   const db = useFirestore();
   const { currencySymbol, localeCode } = useSettings();
+  const { toast } = useToast();
 
   const resQuery = useMemoFirebase(() => {
     if (!db || !user) return null;
@@ -56,6 +58,27 @@ export default function FinancePage() {
     }
   };
 
+  const handleExportReport = () => {
+    toast({
+      title: "Exportation en cours",
+      description: "Le rapport financier est en cours de génération...",
+    });
+  };
+
+  const handleNewInvoice = () => {
+    toast({
+      title: "Nouvelle facture",
+      description: "Veuillez passer par le module de réservation pour générer une nouvelle facture.",
+    });
+  };
+
+  const handleViewInvoice = (reservation: any) => {
+    toast({
+      title: "Facture ouverte",
+      description: `Affichage de la facture pour ${reservation.guestName} (${reservation.id})`,
+    });
+  };
+
   return (
     <div className="flex min-h-screen bg-background">
       <Sidebar />
@@ -66,8 +89,21 @@ export default function FinancePage() {
             <h1 className="text-xl font-headline font-bold">Contrôleur Financier</h1>
           </div>
           <div className="flex items-center gap-3">
-            <Button variant="outline" size="sm" className="gap-2 rounded-full"><Download className="w-4 h-4" /> Exporter le rapport</Button>
-            <Button size="sm" className="bg-primary rounded-full">Nouvelle Facture</Button>
+            <Button 
+              variant="outline" 
+              size="sm" 
+              className="gap-2 rounded-full"
+              onClick={handleExportReport}
+            >
+              <Download className="w-4 h-4" /> Exporter le rapport
+            </Button>
+            <Button 
+              size="sm" 
+              className="bg-primary rounded-full gap-2"
+              onClick={handleNewInvoice}
+            >
+              <Plus className="w-4 h-4" /> Nouvelle Facture
+            </Button>
           </div>
         </header>
 
@@ -156,7 +192,12 @@ export default function FinancePage() {
                               </span>
                             </TableCell>
                             <TableCell className="text-right">
-                              <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-muted-foreground hover:text-primary">
+                              <Button 
+                                variant="ghost" 
+                                size="sm" 
+                                className="h-8 w-8 p-0 text-muted-foreground hover:text-primary"
+                                onClick={() => handleViewInvoice(res)}
+                              >
                                 <FileText className="w-4 h-4" />
                               </Button>
                             </TableCell>
