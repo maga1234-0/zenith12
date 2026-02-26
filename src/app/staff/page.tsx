@@ -115,6 +115,10 @@ export default function StaffManagementPage() {
     });
   }, [staff, searchQuery]);
 
+  const role = profile?.role || 'staff';
+  const isReadOnly = role === 'auditor';
+  const canManageStaff = !isReadOnly && (role === 'super_admin' || role === 'admin_hotel');
+
   const handleAddStaff = () => {
     if (!db || !profile || !newStaff.firstName || !newStaff.email || isReadOnly) {
       toast({ variant: "destructive", title: "Erreur", description: "Le prénom et l'email sont requis." });
@@ -166,10 +170,6 @@ export default function StaffManagementPage() {
   };
 
   if (!isMounted) return null;
-
-  const role = profile?.role || 'staff';
-  const isReadOnly = role === 'auditor';
-  const canManageStaff = !isReadOnly && (role === 'super_admin' || role === 'admin_hotel');
 
   return (
     <div className="flex min-h-screen bg-background text-foreground">
@@ -238,7 +238,7 @@ export default function StaffManagementPage() {
                       <TableCell className="text-right pr-8">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon">
+                            <Button variant="ghost" size="icon" className="h-8 w-8">
                               <MoreVertical className="w-4 h-4" />
                             </Button>
                           </DropdownMenuTrigger>
@@ -247,9 +247,9 @@ export default function StaffManagementPage() {
                             
                             <DropdownMenuItem 
                               onSelect={(e) => {
-                                e.preventDefault();
+                                e.preventDefault(); // Solution au blocage : évite le conflit de focus
                                 setEditingStaff({...member});
-                                setTimeout(() => setIsEditStaffOpen(true), 10);
+                                setTimeout(() => setIsEditStaffOpen(true), 100);
                               }} 
                               className="text-xs cursor-pointer gap-2"
                             >
@@ -261,9 +261,9 @@ export default function StaffManagementPage() {
                                 <DropdownMenuSeparator />
                                 <DropdownMenuItem 
                                   onSelect={(e) => {
-                                    e.preventDefault();
+                                    e.preventDefault(); // Solution au blocage
                                     setEditingStaff({...member});
-                                    setTimeout(() => setIsEditStaffOpen(true), 10);
+                                    setTimeout(() => setIsEditStaffOpen(true), 100);
                                   }} 
                                   className="text-xs cursor-pointer gap-2"
                                 >
