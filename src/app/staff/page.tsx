@@ -96,7 +96,6 @@ export default function StaffManagementPage() {
       return query(collection(db, "users"));
     }
     
-    // For admins, managers, and auditors: only show staff from their hotel
     return query(
       collection(db, "users"),
       where("hotelId", "==", profile.hotelId || HOTEL_ID)
@@ -119,8 +118,12 @@ export default function StaffManagementPage() {
   const isSuperAdmin = currentUserRole === 'super_admin';
 
   const handleAddStaff = () => {
-    if (!db || !profile || !newStaff.firstName || !newStaff.email || isReadOnly) {
-      toast({ variant: "destructive", title: "Erreur", description: "Le prénom et l'email sont requis." });
+    if (!db || !profile || !newStaff.firstName || !newStaff.email || !newStaff.phone || isReadOnly) {
+      toast({ 
+        variant: "destructive", 
+        title: "Informations manquantes", 
+        description: "Le prénom, l'email et le numéro de téléphone sont requis." 
+      });
       return;
     }
 
@@ -133,7 +136,7 @@ export default function StaffManagementPage() {
       firstName: newStaff.firstName,
       lastName: newStaff.lastName || "",
       email: newStaff.email,
-      phone: newStaff.phone || "",
+      phone: newStaff.phone,
       role: newStaff.role,
       isActive: true,
       createdAt: new Date().toISOString(),
@@ -146,7 +149,12 @@ export default function StaffManagementPage() {
   };
 
   const handleUpdateStaff = () => {
-    if (!db || !editingStaff || isReadOnly) return;
+    if (!db || !editingStaff || isReadOnly || !editingStaff.phone) {
+      if (editingStaff && !editingStaff.phone) {
+        toast({ variant: "destructive", title: "Erreur", description: "Le numéro de téléphone est obligatoire." });
+      }
+      return;
+    }
     updateDocumentNonBlocking(doc(db, "users", editingStaff.id), editingStaff);
     setIsEditStaffOpen(false);
     toast({ title: "Profil mis à jour", description: "Les modifications ont été enregistrées." });
@@ -253,12 +261,10 @@ export default function StaffManagementPage() {
                           <Mail className="w-3.5 h-3.5 text-primary" />
                           <span className="truncate">{member.email}</span>
                         </div>
-                        {member.phone && (
-                          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                            <PhoneIcon className="w-3.5 h-3.5 text-primary" />
-                            <span>{member.phone}</span>
-                          </div>
-                        )}
+                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                          <PhoneIcon className="w-3.5 h-3.5 text-primary" />
+                          <span>{member.phone || "Non renseigné"}</span>
+                        </div>
                       </div>
                     </CardContent>
                     <CardFooter className="pt-0 pb-6 px-6 flex gap-2">
@@ -314,7 +320,7 @@ export default function StaffManagementPage() {
           <div className="grid gap-4 py-4">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1">
-                <Label className="text-[10px] uppercase font-bold opacity-60">Prénom</Label>
+                <Label className="text-[10px] uppercase font-bold opacity-60">Prénom *</Label>
                 <Input value={newStaff.firstName} onChange={(e) => setNewStaff({...newStaff, firstName: e.target.value})} className="bg-muted/30 border-muted h-11 rounded-xl" />
               </div>
               <div className="space-y-1">
@@ -323,8 +329,12 @@ export default function StaffManagementPage() {
               </div>
             </div>
             <div className="space-y-1">
-              <Label className="text-[10px] uppercase font-bold opacity-60">Adresse Email</Label>
+              <Label className="text-[10px] uppercase font-bold opacity-60">Adresse Email *</Label>
               <Input type="email" value={newStaff.email} onChange={(e) => setNewStaff({...newStaff, email: e.target.value})} className="bg-muted/30 border-muted h-11 rounded-xl" />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-[10px] uppercase font-bold opacity-60">Téléphone *</Label>
+              <Input placeholder="+33 ..." value={newStaff.phone} onChange={(e) => setNewStaff({...newStaff, phone: e.target.value})} className="bg-muted/30 border-muted h-11 rounded-xl" />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1">
@@ -403,6 +413,15 @@ export default function StaffManagementPage() {
                   type="email" 
                   value={editingStaff.email} 
                   onChange={(e) => setEditingStaff({...editingStaff, email: e.target.value})} 
+                  disabled={!canManageStaff || currentUserRole === 'manager'}
+                  className="bg-muted/30 border-muted h-11 rounded-xl" 
+                />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-[10px] uppercase font-bold opacity-60">Téléphone *</Label>
+                <Input 
+                  value={editingStaff.phone || ""} 
+                  onChange={(e) => setEditingStaff({...editingStaff, phone: e.target.value})} 
                   disabled={!canManageStaff || currentUserRole === 'manager'}
                   className="bg-muted/30 border-muted h-11 rounded-xl" 
                 />

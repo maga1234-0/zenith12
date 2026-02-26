@@ -33,7 +33,7 @@
         "isActive": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["id", "hotelId", "firstName", "email", "role", "isActive", "createdAt"]
+      "required": ["id", "hotelId", "firstName", "email", "phone", "role", "isActive", "createdAt"]
     },
     "Room": {
       "title": "Room",
