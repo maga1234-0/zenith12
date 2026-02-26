@@ -58,9 +58,9 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   }, [settings.currency]);
 
   const localeCode = useMemo(() => {
-    if (settings.language.includes("French")) return "fr-FR";
-    if (settings.language.includes("German")) return "de-DE";
-    if (settings.language.includes("US")) return "en-US";
+    if (settings.language.toLowerCase().includes("french")) return "fr-FR";
+    if (settings.language.toLowerCase().includes("german")) return "de-DE";
+    if (settings.language.toLowerCase().includes("us")) return "en-US";
     return "en-GB";
   }, [settings.language]);
 

@@ -7,15 +7,16 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // Helper to get basic user data without recursion
-    // A user can always read/write their own profile
+    // Simplified user access to break recursion loops
     match /users/{userId} {
+      // Allow reading and writing own profile directly
       allow read, write: if isSignedIn() && request.auth.uid == userId;
       
-      // Allow listing users if signed in
-      allow list: if isSignedIn();
+      // Allow listing/getting users if they belong to the same hotel as the requester
+      // We check the hotelId from the requester's own document
+      allow list: if isSignedIn() && 
+        resource.data.hotelId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.hotelId;
       
-      // Allow getting a specific user if signed in (e.g. for hotel staff collaboration)
       allow get: if isSignedIn();
     }
 
