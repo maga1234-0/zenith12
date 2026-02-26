@@ -57,3 +57,42 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+@media print {
+  .print\:hidden {
+    display: none !important;
+  }
+  
+  body {
+    background: white !important;
+    color: black !important;
+  }
+
+  main {
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+  }
+
+  .bg-card\/30 {
+    background-color: transparent !important;
+    border: 1px solid #eee !important;
+  }
+
+  .border-muted {
+    border-color: #eee !important;
+  }
+
+  .text-muted-foreground {
+    color: #666 !important;
+  }
+
+  .font-headline {
+    color: black !important;
+  }
+
+  /* Ensure charts are visible but styled for print if needed */
+  .recharts-cartesian-grid-horizontal line {
+    stroke: #eee !important;
+  }
+}

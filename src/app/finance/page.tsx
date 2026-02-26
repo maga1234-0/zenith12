@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Sidebar } from "@/components/layout/sidebar";
@@ -72,9 +71,12 @@ export default function FinancePage() {
 
   const handleExportReport = () => {
     toast({
-      title: "Exportation en cours",
-      description: "Le rapport financier est en cours de génération...",
+      title: "Génération du PDF",
+      description: "Le journal financier est prêt pour l'exportation.",
     });
+    setTimeout(() => {
+      window.print();
+    }, 1000);
   };
 
   const handleNewInvoice = () => {
@@ -108,10 +110,10 @@ export default function FinancePage() {
             <Button 
               variant="outline" 
               size="sm" 
-              className="gap-2 rounded-full"
+              className="gap-2 rounded-full border-muted"
               onClick={handleExportReport}
             >
-              <Download className="w-4 h-4" /> Exporter le rapport
+              <Download className="w-4 h-4" /> Télécharger PDF
             </Button>
             <Button 
               size="sm" 

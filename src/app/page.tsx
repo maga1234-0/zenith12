@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Sidebar } from "@/components/layout/sidebar";
@@ -74,12 +73,13 @@ export default function Dashboard() {
 
   const handleExportPDF = () => {
     toast({
-      title: "Préparation du rapport",
-      description: "Le rapport PDF est en cours de génération...",
+      title: "Génération du PDF",
+      description: "Votre rapport de performance est prêt pour l'enregistrement.",
     });
+    // Let the toast show for a brief moment before triggering print
     setTimeout(() => {
       window.print();
-    }, 500);
+    }, 1000);
   };
 
   const chartData = useMemo(() => {
@@ -102,7 +102,6 @@ export default function Dashboard() {
           revenueByDay[dayIndex] += Number(res.amount) || 0;
         }
         
-        // On compte la réservation comme une occupation pour ce jour là
         if (res.status !== 'Annulée') {
           occupancyCountByDay[dayIndex] += 1;
         }
@@ -202,18 +201,18 @@ export default function Dashboard() {
         <div className="flex-1 overflow-y-auto p-8 space-y-8 no-scrollbar print:p-0">
           <div className="flex justify-between items-end print:mb-8">
             <div>
-              <h2 className="text-3xl font-headline font-bold text-foreground">Tableau de Bord</h2>
-              <p className="text-muted-foreground mt-1 text-sm">Performances en temps réel pour Zenith Stay</p>
+              <h2 className="text-3xl font-headline font-bold text-foreground print:text-black">Tableau de Bord</h2>
+              <p className="text-muted-foreground mt-1 text-sm print:text-black">Performances en temps réel pour Zenith Stay</p>
             </div>
             <div className="flex gap-2 print:hidden">
               <Button 
                 onClick={handleExportPDF}
                 variant="outline" 
                 size="sm" 
-                className="bg-card/50 text-xs font-bold uppercase tracking-widest gap-2"
+                className="bg-card/50 text-xs font-bold uppercase tracking-widest gap-2 rounded-full border-muted"
               >
                 <FileText className="w-4 h-4" />
-                Générer Rapport PDF
+                Télécharger Rapport PDF
               </Button>
             </div>
           </div>
