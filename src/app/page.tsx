@@ -91,16 +91,11 @@ export default function Dashboard() {
     const revenueByDay = new Array(7).fill(0);
     
     reservations.forEach(res => {
-      // On ne compte que les réservations payées (Terminées) ou confirmées pour le revenu réel vs projection
       const date = res.createdAt?.toDate ? res.createdAt.toDate() : (res.createdAt ? new Date(res.createdAt) : null);
-      if (date) {
-        // Obtenir l'index du jour (0-6, avec Lundi = 0)
+      if (date && res.status === 'Terminé') {
         const dayIndex = (date.getDay() + 6) % 7;
         const amount = Number(res.amount) || 0;
-        
-        if (res.status === 'Terminé') {
-          revenueByDay[dayIndex] += amount;
-        }
+        revenueByDay[dayIndex] += amount;
       }
     });
 
@@ -109,7 +104,6 @@ export default function Dashboard() {
       return {
         name: day,
         rev: realRev,
-        // La projection est basée sur le réel plus une estimation (ici +20% symbolique si du réel existe)
         preview: realRev > 0 ? realRev * 1.2 : 0
       };
     });
@@ -230,7 +224,7 @@ export default function Dashboard() {
                   </div>
                   <div className="flex items-center gap-1.5">
                     <div className="w-3 h-3 rounded-full bg-accent" />
-                    <span className="text-[10px] uppercase font-bold text-muted-foreground">Projection</span>
+                    <span className="text-[10px] uppercase font-bold text-muted-foreground">Projection (+20%)</span>
                   </div>
                 </div>
               </CardHeader>
@@ -268,7 +262,10 @@ export default function Dashboard() {
                       contentStyle={{ backgroundColor: 'hsl(var(--card))', borderRadius: '12px', border: '1px solid hsl(var(--border))', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.5)' }}
                       itemStyle={{ fontSize: '12px', fontWeight: 'bold' }}
                       labelStyle={{ fontSize: '10px', textTransform: 'uppercase', color: 'hsl(var(--muted-foreground))', marginBottom: '4px' }}
-                      formatter={(value: any) => [`${currencySymbol}${value}`, 'Revenu']}
+                      formatter={(value: any, name: string) => {
+                        const label = name === 'rev' ? 'Revenu Réel' : 'Projection (+20%)';
+                        return [`${currencySymbol}${value}`, label];
+                      }}
                     />
                     <Area 
                       type="monotone" 
