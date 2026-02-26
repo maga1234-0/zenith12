@@ -35,7 +35,7 @@ const navItems = [
   { icon: BedDouble, label: "Inventaire", href: "/inventory", roles: ['super_admin', 'admin_hotel', 'manager', 'reception', 'staff'] },
   { icon: Users, label: "CRM Client", href: "/crm", roles: ['super_admin', 'admin_hotel', 'manager', 'reception'] },
   { icon: UserCheck, label: "Personnel", href: "/staff", roles: ['super_admin', 'admin_hotel', 'manager'] },
-  { icon: ClipboardList, label: "Gouvernance", href: "/housekeeping", roles: ['super_admin', 'admin_hotel', 'manager', 'staff'] },
+  { icon: ClipboardList, label: "Gouvernance", href: "/housekeeping", roles: ['super_admin', 'admin_hotel', 'manager'] },
   { icon: ListRestart, label: "Journal d'opérations", href: "/activity", roles: ['super_admin', 'admin_hotel', 'manager', 'auditor'] },
   { icon: CreditCard, label: "Finance", href: "/finance", roles: ['super_admin', 'admin_hotel', 'manager', 'auditor', 'reception'] },
   { icon: BarChart3, label: "Analytique", href: "/analytics", roles: ['super_admin', 'admin_hotel', 'manager', 'auditor'] },

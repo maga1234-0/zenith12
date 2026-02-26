@@ -2,9 +2,11 @@
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Bed, TrendingUp, DollarSign, Banknote } from "lucide-react";
+import { Bed, TrendingUp, DollarSign, Banknote, ShieldAlert } from "lucide-react";
 import { useMemo, useState, useEffect } from "react";
 import { useSettings } from "@/context/settings-context";
+import { useUser, useDoc, useMemoFirebase, useFirestore } from "@/firebase";
+import { doc } from "firebase/firestore";
 
 interface StatsGridProps {
   rooms: any[];
@@ -13,19 +15,58 @@ interface StatsGridProps {
 
 export function StatsGrid({ rooms, reservations }: StatsGridProps) {
   const { currencySymbol } = useSettings();
+  const { user } = useUser();
+  const db = useFirestore();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  const userDocRef = useMemoFirebase(() => {
+    if (!user || !db) return null;
+    return doc(db, 'users', user.uid);
+  }, [user, db]);
+  const { data: profile } = useDoc(userDocRef);
   
+  const role = profile?.role || 'staff';
+  const isBasicView = role === 'staff';
+
   const calculations = useMemo(() => {
     if (!mounted) return [];
 
     const totalRooms = rooms.length || 1;
     const occupiedRooms = rooms.filter(r => r.status === 'occupied').length;
+    const dirtyRooms = rooms.filter(r => r.status === 'dirty').length;
+    const maintenanceRooms = rooms.filter(r => r.status === 'maintenance').length;
     const occupancyRate = (occupiedRooms / totalRooms) * 100;
     
+    if (isBasicView) {
+      return [
+        {
+          title: "Taux d'occupation",
+          value: `${occupancyRate.toFixed(1)}%`,
+          trend: `${occupiedRooms} chambres occupées`,
+          icon: Bed,
+          color: "text-primary",
+        },
+        {
+          title: "Chambres à nettoyer",
+          value: dirtyRooms,
+          trend: "Tâches Housekeeping",
+          icon: Bed,
+          color: "text-destructive",
+        },
+        {
+          title: "En Maintenance",
+          value: maintenanceRooms,
+          trend: "Interventions techniques",
+          icon: ShieldAlert,
+          color: "text-accent",
+        }
+      ];
+    }
+
     const totalRevenue = reservations.reduce((acc, res) => acc + (Number(res.amount) || 0), 0);
     const netProfit = reservations
       .filter(r => r.status === 'Terminé')
@@ -64,7 +105,7 @@ export function StatsGrid({ rooms, reservations }: StatsGridProps) {
         color: "text-chart-3",
       },
     ];
-  }, [rooms, reservations, currencySymbol, mounted]);
+  }, [rooms, reservations, currencySymbol, mounted, isBasicView]);
 
   if (!mounted) {
     return (
@@ -79,7 +120,10 @@ export function StatsGrid({ rooms, reservations }: StatsGridProps) {
   }
 
   return (
-    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+    <div className={cn(
+      "grid gap-4",
+      isBasicView ? "md:grid-cols-3" : "md:grid-cols-2 lg:grid-cols-4"
+    )}>
       {calculations.map((stat) => (
         <Card key={stat.title} className="bg-card/50 backdrop-blur-sm border-muted transition-all hover:border-primary/50">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -98,4 +142,8 @@ export function StatsGrid({ rooms, reservations }: StatsGridProps) {
       ))}
     </div>
   );
+}
+
+function cn(...classes: any[]) {
+  return classes.filter(Boolean).join(' ');
 }

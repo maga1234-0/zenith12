@@ -14,7 +14,8 @@ import {
   Plus,
   Loader2,
   CalendarCheck,
-  User
+  User,
+  Info
 } from "lucide-react";
 import { useState, useMemo } from "react";
 import {
@@ -115,7 +116,10 @@ export default function InventoryPage() {
 
   const hotelId = profile?.hotelId || "zenith-01";
   const role = profile?.role || 'staff';
+  
   const canManageInventory = role === 'super_admin' || role === 'admin_hotel' || role === 'manager';
+  const canUpdateStatus = canManageInventory || role === 'staff' || role === 'reception';
+  const isOnlyStaff = role === 'staff';
 
   const roomsQuery = useMemoFirebase(() => {
     if (!db || !hotelId) return null;
@@ -137,12 +141,14 @@ export default function InventoryPage() {
   }, [filteredRooms]);
 
   const handleEditClick = (room: Room) => {
+    if (!canUpdateStatus) return;
     setEditingRoom({ ...room });
     setIsEditDialogOpen(true);
   };
 
   const handleBookClick = (e: React.MouseEvent, room: Room) => {
     e.stopPropagation();
+    if (isOnlyStaff) return;
     setBookingRoom(room);
     setIsBookingDialogOpen(true);
     setNewBooking({
@@ -234,7 +240,7 @@ export default function InventoryPage() {
       <main className="flex-1 flex flex-col overflow-hidden">
         <header className="h-16 border-b bg-card/30 backdrop-blur-md px-8 flex items-center justify-between sticky top-0 z-40">
           <div className="flex items-center gap-3">
-            <h1 className="text-xl font-headline font-bold">Inventaire de la propriété</h1>
+            <h1 className="text-xl font-headline font-bold">Inventaire & Tâches de chambre</h1>
             {isLoading ? <Loader2 className="w-4 h-4 animate-spin opacity-50" /> : <Badge variant="secondary" className="ml-2">{rooms?.length || 0} Unités</Badge>}
           </div>
           <div className="flex items-center gap-3">
@@ -256,6 +262,17 @@ export default function InventoryPage() {
         </header>
 
         <div className="flex-1 p-8 space-y-8 overflow-y-auto no-scrollbar">
+          {isOnlyStaff && (
+            <Card className="bg-primary/5 border-primary/20">
+              <CardContent className="p-4 flex items-center gap-3">
+                <Info className="w-5 h-5 text-primary" />
+                <p className="text-xs">
+                  <strong>Mode Opérationnel :</strong> Cliquez sur une chambre pour modifier son statut (Propre/Sale/Maintenance).
+                </p>
+              </CardContent>
+            </Card>
+          )}
+
           <div className="flex flex-wrap gap-6 p-6 bg-card/30 border border-muted rounded-2xl justify-center shadow-inner">
             <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest"><div className="w-3 h-3 rounded-full bg-primary" /> Disponible</div>
             <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest"><div className="w-3 h-3 rounded-full bg-accent" /> Occupée</div>
@@ -281,7 +298,8 @@ export default function InventoryPage() {
                     onClick={() => handleEditClick(room)}
                     className={cn(
                       "transition-all cursor-pointer hover:shadow-2xl border-2 relative group rounded-3xl overflow-hidden",
-                      roomStatusStyles[room.status] || "border-muted"
+                      roomStatusStyles[room.status] || "border-muted",
+                      !canUpdateStatus && "cursor-default"
                     )}
                   >
                     <div className="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity z-10">
@@ -319,13 +337,15 @@ export default function InventoryPage() {
                             {roomStatusLabels[room.status]}
                           </span>
                         </div>
-                        <div className="flex items-baseline gap-1">
-                          <span className="text-lg font-headline font-bold">{currencySymbol}{room.price}</span>
-                          <span className="text-[8px] uppercase font-bold text-muted-foreground tracking-tighter">/ nuit</span>
-                        </div>
+                        {!isOnlyStaff && (
+                          <div className="flex items-baseline gap-1">
+                            <span className="text-lg font-headline font-bold">{currencySymbol}{room.price}</span>
+                            <span className="text-[8px] uppercase font-bold text-muted-foreground tracking-tighter">/ nuit</span>
+                          </div>
+                        )}
                       </div>
                       
-                      {room.status === 'available' && (
+                      {room.status === 'available' && !isOnlyStaff && (
                         <Button 
                           onClick={(e) => handleBookClick(e, room)}
                           className="w-full h-10 mt-2 bg-primary hover:bg-primary/90 text-primary-foreground text-[10px] uppercase font-black tracking-widest gap-2 rounded-2xl shadow-lg shadow-primary/20"
@@ -342,114 +362,14 @@ export default function InventoryPage() {
         </div>
       </main>
 
-      <Dialog open={isBookingDialogOpen} onOpenChange={setIsBookingDialogOpen}>
-        <DialogContent className="sm:max-w-[550px] bg-card border-muted text-card-foreground">
-          <DialogHeader>
-            <DialogTitle className="font-headline font-bold text-xl uppercase tracking-tight">Réservation Rapide</DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground uppercase tracking-widest">Générez instantanément un dossier client</DialogDescription>
-          </DialogHeader>
-          <div className="grid grid-cols-2 gap-x-6 gap-y-4 py-6">
-            <div className="space-y-2">
-              <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">Nom du client</Label>
-              <Input 
-                placeholder="Jean Dupont" 
-                value={newBooking.guestName}
-                onChange={(e) => setNewBooking({...newBooking, guestName: e.target.value})}
-                className="bg-muted/30 border-muted focus:ring-primary h-11"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">Téléphone</Label>
-              <Input 
-                placeholder="+33 6 ..." 
-                value={newBooking.guestPhone}
-                onChange={(e) => setNewBooking({...newBooking, guestPhone: e.target.value})}
-                className="bg-muted/30 border-muted focus:ring-primary h-11"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">Choisir une chambre</Label>
-              <Select value={newBooking.roomId} onValueChange={handleBookingRoomChange}>
-                <SelectTrigger className="bg-muted/30 border-muted h-11">
-                  <SelectValue placeholder="Choisir une unité" />
-                </SelectTrigger>
-                <SelectContent className="bg-popover border-muted text-popover-foreground">
-                  {rooms?.map(room => (
-                    <SelectItem key={room.id} value={room.id} disabled={room.status !== 'available'}>
-                      Chambre {room.num} ({room.type})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">Montant total ({currencySymbol})</Label>
-              <Input 
-                type="number"
-                placeholder="0.00" 
-                value={newBooking.amount}
-                onChange={(e) => setNewBooking({...newBooking, amount: parseFloat(e.target.value) || 0})}
-                className="bg-muted/30 border-muted focus:ring-primary h-11"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">Statut</Label>
-              <Select value={newBooking.status} onValueChange={(val) => setNewBooking({...newBooking, status: val})}>
-                <SelectTrigger className="bg-muted/30 border-muted h-11">
-                  <SelectValue placeholder="Confirmé" />
-                </SelectTrigger>
-                <SelectContent className="bg-popover border-muted text-popover-foreground">
-                  <SelectItem value="Confirmé">Confirmé</SelectItem>
-                  <SelectItem value="En attente">En attente</SelectItem>
-                  <SelectItem value="Arrivé">Arrivé</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">Arrivée</Label>
-              <Input 
-                type="date"
-                value={newBooking.checkInDate}
-                onChange={(e) => setNewBooking({...newBooking, checkInDate: e.target.value})}
-                className="bg-muted/30 border-muted focus:ring-primary h-11"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">Départ</Label>
-              <Input 
-                type="date"
-                value={newBooking.checkOutDate}
-                onChange={(e) => setNewBooking({...newBooking, checkOutDate: e.target.value})}
-                className="bg-muted/30 border-muted focus:ring-primary h-11"
-              />
-            </div>
-          </div>
-          <DialogFooter className="border-t border-muted/50 pt-6">
-            <Button variant="ghost" onClick={() => setIsBookingDialogOpen(false)} className="text-xs uppercase font-bold tracking-widest">Annuler</Button>
-            <Button onClick={handleConfirmBooking} className="bg-primary px-8 rounded-full shadow-lg shadow-primary/20 text-xs uppercase font-bold tracking-widest">Confirmer la réservation</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
         <DialogContent className="sm:max-w-[425px] bg-card border-muted text-card-foreground">
           <DialogHeader>
-            <DialogTitle className="font-headline font-bold text-xl">Gestion d'unité : {editingRoom?.num}</DialogTitle>
-            <DialogDescription>Ajustez les paramètres opérationnels de la chambre.</DialogDescription>
+            <DialogTitle className="font-headline font-bold text-xl">Mise à jour chambre : {editingRoom?.num}</DialogTitle>
+            <DialogDescription>Ajustez le statut opérationnel de l'unité.</DialogDescription>
           </DialogHeader>
           {editingRoom && (
             <div className="grid gap-4 py-4">
-              <div className="grid gap-2">
-                <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">Type de chambre</Label>
-                <Input disabled={!canManageInventory} value={editingRoom.type || ""} onChange={(e) => setEditingRoom({...editingRoom, type: e.target.value})} className="bg-muted/30 border-muted" />
-              </div>
-              <div className="grid gap-2">
-                <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">Tarif ({currencySymbol})</Label>
-                <Input disabled={!canManageInventory} type="number" value={editingRoom.price || ""} onChange={(e) => setEditingRoom({...editingRoom, price: parseInt(e.target.value) || 0})} className="bg-muted/30 border-muted" />
-              </div>
               <div className="grid gap-2">
                 <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">Statut opérationnel</Label>
                 <Select value={editingRoom.status} onValueChange={(val: RoomStatus) => setEditingRoom({...editingRoom, status: val})}>
@@ -457,18 +377,31 @@ export default function InventoryPage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="bg-popover border-muted text-popover-foreground">
-                    <SelectItem value="available">Disponible</SelectItem>
+                    <SelectItem value="available">Disponible (Propre)</SelectItem>
                     <SelectItem value="occupied">Occupée</SelectItem>
-                    <SelectItem value="dirty">À nettoyer</SelectItem>
-                    <SelectItem value="maintenance">Maintenance</SelectItem>
+                    <SelectItem value="dirty">À nettoyer (Sale)</SelectItem>
+                    <SelectItem value="maintenance">Maintenance (Incident)</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
+              
+              {!isOnlyStaff && (
+                <>
+                  <div className="grid gap-2">
+                    <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">Type de chambre</Label>
+                    <Input disabled={!canManageInventory} value={editingRoom.type || ""} onChange={(e) => setEditingRoom({...editingRoom, type: e.target.value})} className="bg-muted/30 border-muted" />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">Tarif ({currencySymbol})</Label>
+                    <Input disabled={!canManageInventory} type="number" value={editingRoom.price || ""} onChange={(e) => setEditingRoom({...editingRoom, price: parseInt(e.target.value) || 0})} className="bg-muted/30 border-muted" />
+                  </div>
+                </>
+              )}
             </div>
           )}
           <DialogFooter className="flex justify-between items-center sm:justify-between w-full">
             <Button variant="ghost" onClick={() => setIsEditDialogOpen(false)}>Annuler</Button>
-            <Button onClick={handleSaveRoom} className="bg-primary px-8 rounded-full">Mettre à jour</Button>
+            <Button onClick={handleSaveRoom} className="bg-primary px-8 rounded-full">Sauvegarder</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
