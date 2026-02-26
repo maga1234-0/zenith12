@@ -2,12 +2,12 @@
 "use client";
 
 import { useState } from "react";
-import { useAuth, initiateEmailSignIn, initiateAnonymousSignIn } from "@/firebase";
+import { useAuth, initiateEmailSignIn } from "@/firebase";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Building2, Loader2, LogIn, Sparkles, ShieldCheck } from "lucide-react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Building2, Loader2, LogIn, ShieldCheck } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 export default function LoginPage() {
@@ -38,11 +38,6 @@ export default function LoginPage() {
     }, 3000);
   };
 
-  const handleGuestLogin = () => {
-    setIsLoading(true);
-    initiateAnonymousSignIn(auth);
-  };
-
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4 relative overflow-hidden">
       {/* Éléments de design en arrière-plan */}
@@ -67,7 +62,7 @@ export default function LoginPage() {
             <CardTitle className="text-2xl font-headline font-bold">Authentification</CardTitle>
             <CardDescription className="text-sm">Accédez à votre console de gestion sécurisée.</CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="pb-8">
             <form onSubmit={handleEmailLogin} className="space-y-5">
               <div className="space-y-2">
                 <Label htmlFor="email" className="text-[10px] uppercase font-bold tracking-widest opacity-70">Identifiant professionnel</Label>
@@ -107,25 +102,6 @@ export default function LoginPage() {
               </Button>
             </form>
           </CardContent>
-          <CardFooter className="flex flex-col space-y-6 pb-8">
-            <div className="relative w-full">
-              <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t border-muted/50" />
-              </div>
-              <div className="relative flex justify-center text-[9px] uppercase font-black tracking-[0.2em]">
-                <span className="bg-card/40 px-3 text-muted-foreground">Accès alternatif</span>
-              </div>
-            </div>
-            <Button 
-              variant="outline" 
-              className="w-full border-muted/50 hover:bg-muted/20 h-12 rounded-xl transition-all group" 
-              onClick={handleGuestLogin} 
-              disabled={isLoading}
-            >
-              <Sparkles className="w-5 h-5 mr-2 text-accent group-hover:animate-pulse" />
-              Session Administrateur Invité
-            </Button>
-          </CardFooter>
         </Card>
 
         <div className="flex items-center justify-center gap-2 text-muted-foreground/40 text-[9px] uppercase font-bold tracking-widest">
