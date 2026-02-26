@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Sidebar } from "@/components/layout/sidebar";
@@ -98,6 +99,13 @@ export default function InventoryPage() {
   const [newBooking, setNewBooking] = useState({
     guestName: '',
     guestPhone: '',
+    roomId: '',
+    roomNumber: '',
+    roomType: '',
+    status: 'Confirmé',
+    amount: 0,
+    checkInDate: '',
+    checkOutDate: '',
   });
 
   const roomsQuery = useMemoFirebase(() => {
@@ -128,18 +136,39 @@ export default function InventoryPage() {
     e.stopPropagation();
     setBookingRoom(room);
     setIsBookingDialogOpen(true);
+    setNewBooking({
+      guestName: '',
+      guestPhone: '',
+      roomId: room.id,
+      roomNumber: room.num,
+      roomType: room.type,
+      status: 'Confirmé',
+      amount: room.price,
+      checkInDate: new Date().toISOString().split('T')[0],
+      checkOutDate: new Date(Date.now() + 86400000).toISOString().split('T')[0],
+    });
   };
 
-  const handleSaveRoom = () => {
-    if (!db || !editingRoom) return;
-    setDocumentNonBlocking(doc(db, "hotels", HOTEL_ID, "rooms", editingRoom.id), editingRoom, { merge: true });
-    setIsEditDialogOpen(false);
-    toast({ title: "Mise à jour réussie", description: `L'unité ${editingRoom.num} a été actualisée.` });
+  const handleBookingRoomChange = (roomId: string) => {
+    const selected = rooms?.find(r => r.id === roomId);
+    if (selected) {
+      setNewBooking(prev => ({
+        ...prev,
+        roomId: selected.id,
+        roomNumber: selected.num,
+        roomType: selected.type,
+        amount: selected.price
+      }));
+    }
   };
 
   const handleConfirmBooking = () => {
-    if (!db || !bookingRoom || !newBooking.guestName) {
-      toast({ variant: "destructive", title: "Information manquante", description: "Le nom du client est requis." });
+    if (!db || !newBooking.roomId || !newBooking.guestName) {
+      toast({ 
+        variant: "destructive", 
+        title: "Information manquante", 
+        description: "Veuillez sélectionner une chambre et un nom de client." 
+      });
       return;
     }
 
@@ -148,23 +177,29 @@ export default function InventoryPage() {
       id: resId,
       guestName: newBooking.guestName,
       guestPhone: newBooking.guestPhone,
-      roomId: bookingRoom.id,
-      roomNumber: bookingRoom.num,
-      roomType: bookingRoom.type,
-      status: "Confirmé",
-      amount: bookingRoom.price,
-      checkInDate: new Date().toISOString().split('T')[0],
-      checkOutDate: new Date(Date.now() + 86400000).toISOString().split('T')[0],
+      roomId: newBooking.roomId,
+      roomNumber: newBooking.roomNumber,
+      roomType: newBooking.roomType,
+      status: newBooking.status,
+      amount: newBooking.amount,
+      checkInDate: newBooking.checkInDate,
+      checkOutDate: newBooking.checkOutDate,
       createdAt: serverTimestamp(),
     };
 
     addDocumentNonBlocking(collection(db, "hotels", HOTEL_ID, "reservations"), resData);
-    updateDocumentNonBlocking(doc(db, "hotels", HOTEL_ID, "rooms", bookingRoom.id), { status: 'occupied' });
+    updateDocumentNonBlocking(doc(db, "hotels", HOTEL_ID, "rooms", newBooking.roomId), { status: 'occupied' });
     
     setIsBookingDialogOpen(false);
     setBookingRoom(null);
-    setNewBooking({ guestName: '', guestPhone: '' });
-    toast({ title: "Réservation créée", description: `La chambre ${bookingRoom.num} est désormais enregistrée pour ${newBooking.guestName}.` });
+    toast({ title: "Réservation créée", description: `La chambre ${newBooking.roomNumber} est désormais enregistrée pour ${newBooking.guestName}.` });
+  };
+
+  const handleSaveRoom = () => {
+    if (!db || !editingRoom) return;
+    setDocumentNonBlocking(doc(db, "hotels", HOTEL_ID, "rooms", editingRoom.id), editingRoom, { merge: true });
+    setIsEditDialogOpen(false);
+    toast({ title: "Mise à jour réussie", description: `L'unité ${editingRoom.num} a été actualisée.` });
   };
 
   const handleAddRoom = () => {
@@ -297,41 +332,93 @@ export default function InventoryPage() {
       </main>
 
       <Dialog open={isBookingDialogOpen} onOpenChange={setIsBookingDialogOpen}>
-        <DialogContent className="sm:max-w-[425px] bg-card border-muted text-card-foreground">
+        <DialogContent className="sm:max-w-[550px] bg-card border-muted text-card-foreground">
           <DialogHeader>
-            <DialogTitle className="font-headline font-bold text-xl">Réservation Rapide</DialogTitle>
-            <DialogDescription>Chambre {bookingRoom?.num} • {bookingRoom?.type}</DialogDescription>
+            <DialogTitle className="font-headline font-bold text-xl uppercase tracking-tight">Réservation Rapide</DialogTitle>
+            <DialogDescription className="text-xs text-muted-foreground uppercase tracking-widest">Générez instantanément un dossier client</DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4 py-4">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-4 py-6">
             <div className="space-y-2">
               <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">Nom du client</Label>
               <Input 
-                placeholder="Entrez le nom complet" 
+                placeholder="Jean Dupont" 
                 value={newBooking.guestName}
                 onChange={(e) => setNewBooking({...newBooking, guestName: e.target.value})}
-                className="bg-muted/30 border-muted focus:ring-primary"
+                className="bg-muted/30 border-muted focus:ring-primary h-11"
               />
             </div>
             <div className="space-y-2">
-              <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">Numéro de téléphone</Label>
+              <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">Téléphone</Label>
               <Input 
-                placeholder="ex: +33 6 12 34 56 78" 
+                placeholder="+33 6 ..." 
                 value={newBooking.guestPhone}
                 onChange={(e) => setNewBooking({...newBooking, guestPhone: e.target.value})}
-                className="bg-muted/30 border-muted focus:ring-primary"
+                className="bg-muted/30 border-muted focus:ring-primary h-11"
               />
             </div>
-            <div className="p-4 bg-primary/5 border border-primary/20 rounded-2xl">
-              <div className="flex justify-between text-xs items-center">
-                <span className="text-muted-foreground font-medium uppercase tracking-widest">Total estimé :</span>
-                <span className="font-bold text-xl text-primary">{currencySymbol}{bookingRoom?.price}</span>
-              </div>
-              <p className="text-[9px] text-muted-foreground mt-3 italic text-center">* Les dates de séjour doivent être ajustées dans la page des réservations.</p>
+
+            <div className="space-y-2">
+              <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">Choisir une chambre</Label>
+              <Select value={newBooking.roomId} onValueChange={handleBookingRoomChange}>
+                <SelectTrigger className="bg-muted/30 border-muted h-11">
+                  <SelectValue placeholder="Choisir une unité" />
+                </SelectTrigger>
+                <SelectContent className="bg-popover border-muted text-popover-foreground">
+                  {rooms?.map(room => (
+                    <SelectItem key={room.id} value={room.id} disabled={room.status !== 'available'}>
+                      Chambre {room.num} ({room.type})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">Montant total ({currencySymbol})</Label>
+              <Input 
+                type="number"
+                placeholder="0.00" 
+                value={newBooking.amount}
+                onChange={(e) => setNewBooking({...newBooking, amount: parseFloat(e.target.value) || 0})}
+                className="bg-muted/30 border-muted focus:ring-primary h-11"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">Statut</Label>
+              <Select value={newBooking.status} onValueChange={(val) => setNewBooking({...newBooking, status: val})}>
+                <SelectTrigger className="bg-muted/30 border-muted h-11">
+                  <SelectValue placeholder="Confirmé" />
+                </SelectTrigger>
+                <SelectContent className="bg-popover border-muted text-popover-foreground">
+                  <SelectItem value="Confirmé">Confirmé</SelectItem>
+                  <SelectItem value="En attente">En attente</SelectItem>
+                  <SelectItem value="Arrivé">Arrivé</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">Arrivée</Label>
+              <Input 
+                type="date"
+                value={newBooking.checkInDate}
+                onChange={(e) => setNewBooking({...newBooking, checkInDate: e.target.value})}
+                className="bg-muted/30 border-muted focus:ring-primary h-11"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">Départ</Label>
+              <Input 
+                type="date"
+                value={newBooking.checkOutDate}
+                onChange={(e) => setNewBooking({...newBooking, checkOutDate: e.target.value})}
+                className="bg-muted/30 border-muted focus:ring-primary h-11"
+              />
             </div>
           </div>
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setIsBookingDialogOpen(false)}>Annuler</Button>
-            <Button onClick={handleConfirmBooking} className="bg-primary px-8 rounded-full">Réserver</Button>
+          <DialogFooter className="border-t border-muted/50 pt-6">
+            <Button variant="ghost" onClick={() => setIsBookingDialogOpen(false)} className="text-xs uppercase font-bold tracking-widest">Annuler</Button>
+            <Button onClick={handleConfirmBooking} className="bg-primary px-8 rounded-full shadow-lg shadow-primary/20 text-xs uppercase font-bold tracking-widest">Confirmer la réservation</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
