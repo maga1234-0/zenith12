@@ -3,43 +3,55 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { LogIn, LogOut, CalendarCheck } from "lucide-react";
+import { LogIn, LogOut, CalendarCheck, Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useMemo } from "react";
 
-const activities = [
-  {
-    id: 1,
-    type: "booking",
-    user: "Jean Dupont",
-    action: "Nouvelle Réservation",
-    time: "Il y a 2 mins",
-    status: "Confirmé",
-    room: "204 - Deluxe",
-    icon: CalendarCheck,
-  },
-  {
-    id: 3,
-    type: "checkin",
-    user: "Marie Curie",
-    action: "Client Enregistré",
-    time: "Il y a 45 mins",
-    status: "Actif",
-    room: "102 - Suite",
-    icon: LogIn,
-  },
-  {
-    id: 4,
-    type: "checkout",
-    user: "Robert De Niro",
-    action: "Client Départ",
-    time: "Il y a 2 heures",
-    status: "Terminé",
-    room: "305 - Standard",
-    icon: LogOut,
-  },
-];
+interface RecentActivityProps {
+  reservations: any[];
+}
 
-export function RecentActivity() {
+export function RecentActivity({ reservations }: RecentActivityProps) {
+  const activities = useMemo(() => {
+    if (!reservations) return [];
+    
+    return [...reservations]
+      .sort((a, b) => {
+        const dateA = a.createdAt?.toDate ? a.createdAt.toDate() : new Date(a.createdAt || 0);
+        const dateB = b.createdAt?.toDate ? b.createdAt.toDate() : new Date(b.createdAt || 0);
+        return dateB.getTime() - dateA.getTime();
+      })
+      .slice(0, 5)
+      .map(res => {
+        let action = "Nouvelle Réservation";
+        let icon = CalendarCheck;
+        
+        if (res.status === 'Arrivé') {
+          action = "Client Enregistré";
+          icon = LogIn;
+        } else if (res.status === 'Terminé') {
+          action = "Client Départ";
+          icon = LogOut;
+        } else if (res.status === 'En attente') {
+          action = "Réservation en attente";
+          icon = Clock;
+        }
+
+        const date = res.createdAt?.toDate ? res.createdAt.toDate() : new Date(res.createdAt || 0);
+        const timeStr = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+        return {
+          id: res.id,
+          user: res.guestName,
+          action,
+          time: timeStr,
+          status: res.status,
+          room: `Chambre ${res.roomNumber || 'N/A'} - ${res.roomType}`,
+          icon,
+        };
+      });
+  }, [reservations]);
+
   return (
     <Card className="col-span-1 bg-card/30 border-muted">
       <CardHeader>
@@ -49,29 +61,35 @@ export function RecentActivity() {
       </CardHeader>
       <CardContent>
         <div className="space-y-6">
-          {activities.map((item) => (
-            <div key={item.id} className="flex gap-4 items-start relative pb-6 border-l-2 border-muted ml-3 last:pb-0 last:border-0">
-              <div className={cn(
-                "absolute -left-[13px] p-1.5 rounded-full z-10 bg-muted text-foreground"
-              )}>
-                <item.icon className="w-3.5 h-3.5" />
-              </div>
-              <div className="flex-1 pl-4">
-                <div className="flex justify-between items-start">
-                  <div>
-                    <p className="text-sm font-semibold">{item.action}</p>
-                    <p className="text-xs text-muted-foreground">{item.user} • {item.room}</p>
+          {activities.length > 0 ? (
+            activities.map((item) => (
+              <div key={item.id} className="flex gap-4 items-start relative pb-6 border-l-2 border-muted ml-3 last:pb-0 last:border-0">
+                <div className={cn(
+                  "absolute -left-[13px] p-1.5 rounded-full z-10 bg-muted text-foreground"
+                )}>
+                  <item.icon className="w-3.5 h-3.5" />
+                </div>
+                <div className="flex-1 pl-4">
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <p className="text-sm font-semibold">{item.action}</p>
+                      <p className="text-xs text-muted-foreground">{item.user} • {item.room}</p>
+                    </div>
+                    <span className="text-[10px] text-muted-foreground whitespace-nowrap">{item.time}</span>
                   </div>
-                  <span className="text-[10px] text-muted-foreground whitespace-nowrap">{item.time}</span>
-                </div>
-                <div className="mt-2">
-                  <Badge variant="secondary" className="text-[9px] h-5 px-2">
-                    {item.status}
-                  </Badge>
+                  <div className="mt-2">
+                    <Badge variant="secondary" className="text-[9px] h-5 px-2">
+                      {item.status}
+                    </Badge>
+                  </div>
                 </div>
               </div>
+            ))
+          ) : (
+            <div className="text-center py-10">
+              <p className="text-sm text-muted-foreground">Aucune activité récente.</p>
             </div>
-          ))}
+          )}
         </div>
       </CardContent>
     </Card>

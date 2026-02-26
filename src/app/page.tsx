@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Sidebar } from "@/components/layout/sidebar";
@@ -300,7 +301,7 @@ export default function Dashboard() {
             </Card>
 
             <div className="print:hidden">
-              <RecentActivity />
+              <RecentActivity reservations={reservations || []} />
             </div>
           </div>
         </div>
