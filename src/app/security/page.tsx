@@ -27,20 +27,28 @@ export default function SecurityPage() {
 
   const { data: profile } = useDoc(userDocRef);
 
-  // Safety delay to ensure provisioning is synced on server before listing
+  // Safety delay to ensure provisioning is fully synced on server before listing
   useEffect(() => {
-    if (profile) {
-      const timer = setTimeout(() => setIsReady(true), 500);
+    if (profile?.role) {
+      const timer = setTimeout(() => setIsReady(true), 1000);
       return () => clearTimeout(timer);
     }
   }, [profile]);
 
   const usersQuery = useMemoFirebase(() => {
-    if (!db || !profile || !isReady) return null;
+    if (!db || !profile || !profile.role || !isReady) return null;
+    
+    // Super admins can list all users
     if (profile.role === 'super_admin') {
       return query(collection(db, "users"));
     }
-    return query(collection(db, "users"), where("hotelId", "==", profile.hotelId || HOTEL_ID));
+    
+    // Regular admins/managers must filter by hotelId to satisfy security rules
+    if (profile.hotelId) {
+      return query(collection(db, "users"), where("hotelId", "==", profile.hotelId));
+    }
+    
+    return null;
   }, [db, profile, isReady, refreshKey]);
 
   const { data: users, isLoading: isUsersLoading } = useCollection(usersQuery);

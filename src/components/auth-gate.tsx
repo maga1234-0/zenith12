@@ -44,7 +44,6 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
       provisioningAttempted.current = true;
       setIsProvisioning(true);
       
-      // Accès sécurisé au localStorage uniquement côté client
       const isSuperDemo = typeof window !== 'undefined' && localStorage.getItem('zenith_super_admin_demo') === 'true';
       const isSuperEmail = user.email?.toLowerCase().includes('super') || user.email === 'admin@zenith-stay.com';
       const isSuper = isSuperDemo || isSuperEmail;
@@ -64,9 +63,10 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
       setDocumentNonBlocking(doc(db, 'users', user.uid), userProfile, { merge: true });
       if (isSuperDemo && typeof window !== 'undefined') localStorage.removeItem('zenith_super_admin_demo');
 
+      // Increased timeout to ensure Firestore internal state for rules is fully synced
       setTimeout(() => {
         setIsProvisioning(false);
-      }, 2500);
+      }, 4000);
     }
   }, [user, isProfileLoading, profile, db]);
 
@@ -75,7 +75,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     if (user && !profile && !isUserLoading) {
       timeoutTimer = setTimeout(() => {
         setShowTimeoutMessage(true);
-      }, 10000);
+      }, 12000);
     } else {
       setShowTimeoutMessage(false);
     }
@@ -94,7 +94,6 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     return <>{children}</>;
   }
 
-  // Calcul du statut de chargement pour éviter les décalages d'hydratation
   const showLoading = isUserLoading || (user && (isProfileLoading || (!profile && isProvisioning) || !profile));
 
   if (!mounted || showLoading) {

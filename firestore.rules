@@ -9,28 +9,18 @@ service cloud.firestore {
     }
 
     // Safely get user data from the users collection
-    function getUserData() {
-      let path = /databases/$(database)/documents/users/$(request.auth.uid);
+    function getUserData(uid) {
+      let path = /databases/$(database)/documents/users/$(uid);
       return exists(path) ? get(path).data : null;
     }
 
     function isSuperAdmin() {
-      let data = getUserData();
+      let data = getUserData(request.auth.uid);
       return isSignedIn() && data != null && data.role == 'super_admin';
     }
 
-    function isAdminHotel(hotelId) {
-      let data = getUserData();
-      return isSignedIn() && data != null && data.hotelId == hotelId && data.role == 'admin_hotel';
-    }
-
-    function isManager(hotelId) {
-      let data = getUserData();
-      return isSignedIn() && data != null && data.hotelId == hotelId && data.role == 'manager';
-    }
-
     function isStaff(hotelId) {
-      let data = getUserData();
+      let data = getUserData(request.auth.uid);
       return isSignedIn() && data != null && (data.hotelId == hotelId || data.role == 'super_admin') && data.role in ['super_admin', 'admin_hotel', 'manager', 'reception', 'staff', 'auditor'];
     }
 
@@ -49,19 +39,19 @@ service cloud.firestore {
       allow get: if isSignedIn() && (request.auth.uid == userId || isSuperAdmin());
       
       // Listing users: Super Admin can list all, others must be staff and will be filtered by query
-      allow list: if isSignedIn() && (isSuperAdmin() || getUserData().role in ['admin_hotel', 'manager', 'auditor']);
+      allow list: if isSignedIn() && (isSuperAdmin() || getUserData(request.auth.uid).role in ['admin_hotel', 'manager', 'auditor']);
 
       allow create, update: if isSuperAdmin() || 
         (isSignedIn() && request.auth.uid == userId) ||
-        (isSignedIn() && getUserData().role in ['admin_hotel', 'manager']);
+        (isSignedIn() && getUserData(request.auth.uid).role in ['admin_hotel', 'manager']);
 
       allow delete: if isSuperAdmin() ||
-        (isSignedIn() && getUserData().role == 'admin_hotel');
+        (isSignedIn() && getUserData(request.auth.uid).role == 'admin_hotel');
     }
 
     match /hotels/{hotelId} {
       allow read: if isSuperAdmin() || isStaff(hotelId);
-      allow write: if isSuperAdmin() || isAdminHotel(hotelId);
+      allow write: if isSuperAdmin() || isStaff(hotelId);
 
       match /rooms/{roomId} {
         allow read, write: if isSuperAdmin() || isStaff(hotelId);
