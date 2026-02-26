@@ -13,14 +13,14 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // Helper to get requester's profile data
+    // Non-recursive helper to get requester's profile data
     function getRequesterData() {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
 
     // --- Hotel Subcollections ---
     match /hotels/{hotelId} {
-      // Direct comparison with hotelId path variable
+      // Allow access if the user's profile matches this hotelId
       allow read, write: if isSignedIn() && getRequesterData().hotelId == hotelId;
 
       match /{allSubcollections=**} {
@@ -30,17 +30,12 @@ service cloud.firestore {
 
     // --- Users Collection ---
     match /users/{userId} {
-      // 1. Own profile access
+      // 1. Own profile access (Fastest check, no recursion)
       allow get, create, update: if isSignedIn() && request.auth.uid == userId;
 
       // 2. Staff management and listing
-      // We allow listing if the user is authenticated and the query is properly filtered
-      allow list: if isSignedIn() && (
-        // Either listing their own (unlikely for list but good for safety)
-        request.auth.uid == userId ||
-        // Or listing users in the same hotel (checked via the query filter)
-        resource.data.hotelId == getRequesterData().hotelId
-      );
+      // Listing requires the query to be filtered by hotelId
+      allow list: if isSignedIn() && resource.data.hotelId == getRequesterData().hotelId;
 
       // 3. Admin management of other profiles
       allow get, update, delete: if isSignedIn() && 

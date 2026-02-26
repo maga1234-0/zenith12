@@ -41,7 +41,6 @@ import {
   DialogTitle,
   DialogFooter,
   DialogDescription,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -108,11 +107,10 @@ export default function StaffManagementPage() {
 
   const filteredStaff = useMemo(() => {
     if (!staff) return [];
-    return staff.filter(member => 
-      `${member.firstName || ""} ${member.lastName || ""} ${member.email || ""} ${member.role || ""}`
-        .toLowerCase()
-        .includes(searchQuery.toLowerCase())
-    );
+    return staff.filter(member => {
+      const searchStr = `${member.firstName || ""} ${member.lastName || ""} ${member.email || ""} ${member.role || ""}`.toLowerCase();
+      return searchStr.includes(searchQuery.toLowerCase());
+    });
   }, [staff, searchQuery]);
 
   const handleAddStaff = () => {
@@ -120,7 +118,7 @@ export default function StaffManagementPage() {
       toast({
         variant: "destructive",
         title: "Information Required",
-        description: "Full Name, Email, Phone, and Password are mandatory for all team members.",
+        description: "First Name, Email, Phone, and Password are mandatory.",
       });
       return;
     }
@@ -146,7 +144,7 @@ export default function StaffManagementPage() {
     setNewStaff({ firstName: "", lastName: "", email: "", phone: "", password: "", role: "reception" });
     
     toast({
-      title: "Staff Invited",
+      title: "Staff Added",
       description: `${newStaff.firstName} has been added to the property roster.`,
     });
   };
@@ -154,11 +152,11 @@ export default function StaffManagementPage() {
   const handleUpdateStaff = () => {
     if (!db || !editingStaff) return;
 
-    if (!editingStaff.phone || !editingStaff.firstName || !editingStaff.password) {
+    if (!editingStaff.firstName || !editingStaff.phone || !editingStaff.password) {
       toast({
         variant: "destructive",
         title: "Validation Error",
-        description: "Full Name, Phone, and Password cannot be empty.",
+        description: "First Name, Phone, and Password cannot be empty.",
       });
       return;
     }
@@ -224,91 +222,13 @@ export default function StaffManagementPage() {
             <h1 className="text-xl font-headline font-bold">Staff Directory</h1>
           </div>
           
-          <Dialog open={isAddStaffOpen} onOpenChange={setIsAddStaffOpen}>
-            <DialogTrigger asChild>
-              <Button className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-full px-6 gap-2">
-                <UserPlus className="w-4 h-4" />
-                <span>Add Team Member</span>
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-[450px] bg-card border-muted text-card-foreground">
-              <DialogHeader>
-                <DialogTitle className="font-headline font-bold text-xl">New Staff Member</DialogTitle>
-                <DialogDescription>Assign credentials and system role for your new staff member.</DialogDescription>
-              </DialogHeader>
-              <div className="grid gap-4 py-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">First Name</Label>
-                    <Input 
-                      value={newStaff.firstName || ""} 
-                      onChange={(e) => setNewStaff({...newStaff, firstName: e.target.value})} 
-                      className="bg-muted/30 border-muted h-9"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">Last Name</Label>
-                    <Input 
-                      value={newStaff.lastName || ""} 
-                      onChange={(e) => setNewStaff({...newStaff, lastName: e.target.value})} 
-                      className="bg-muted/30 border-muted h-9"
-                    />
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">Email Address</Label>
-                  <Input 
-                    type="email" 
-                    value={newStaff.email || ""} 
-                    onChange={(e) => setNewStaff({...newStaff, email: e.target.value})} 
-                    className="bg-muted/30 border-muted h-9"
-                    placeholder="staff@hotel.com"
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70 flex items-center gap-1">
-                      <Phone className="w-3 h-3" /> Phone
-                    </Label>
-                    <Input 
-                      value={newStaff.phone || ""} 
-                      onChange={(e) => setNewStaff({...newStaff, phone: e.target.value})} 
-                      className="bg-muted/30 border-muted h-9"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70 flex items-center gap-1">
-                      <Lock className="w-3 h-3" /> Password
-                    </Label>
-                    <Input 
-                      type="password" 
-                      value={newStaff.password || ""} 
-                      onChange={(e) => setNewStaff({...newStaff, password: e.target.value})} 
-                      className="bg-muted/30 border-muted h-9"
-                    />
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">System Role</Label>
-                  <Select value={newStaff.role} onValueChange={(val) => setNewStaff({...newStaff, role: val})}>
-                    <SelectTrigger className="bg-muted/30 border-muted h-9">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent className="bg-popover border-muted text-popover-foreground">
-                      <SelectItem value="admin">Admin</SelectItem>
-                      <SelectItem value="manager">Manager</SelectItem>
-                      <SelectItem value="reception">Reception</SelectItem>
-                      <SelectItem value="housekeeping">Housekeeping</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-              <DialogFooter>
-                <Button variant="ghost" size="sm" onClick={() => setIsAddStaffOpen(false)}>Cancel</Button>
-                <Button onClick={handleAddStaff} size="sm" className="bg-primary px-8">Confirm</Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+          <Button 
+            onClick={() => setIsAddStaffOpen(true)}
+            className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-full px-6 gap-2"
+          >
+            <UserPlus className="w-4 h-4" />
+            <span>Add Team Member</span>
+          </Button>
         </header>
 
         <div className="flex-1 p-8 space-y-6 overflow-y-auto no-scrollbar">
@@ -324,7 +244,7 @@ export default function StaffManagementPage() {
             </div>
             <div className="flex gap-2">
               <Badge variant="outline" className="h-9 px-4 rounded-full border-muted bg-card/50">
-                {filteredStaff.length} active members
+                {filteredStaff.length} members shown
               </Badge>
             </div>
           </div>
@@ -338,7 +258,7 @@ export default function StaffManagementPage() {
                     <TableHead className="text-[10px] font-bold uppercase tracking-[0.2em] py-5 text-muted-foreground">Role</TableHead>
                     <TableHead className="text-[10px] font-bold uppercase tracking-[0.2em] py-5 text-muted-foreground">Contact</TableHead>
                     <TableHead className="text-[10px] font-bold uppercase tracking-[0.2em] py-5 text-muted-foreground">Status</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase tracking-[0.2em] py-5 pr-8 text-right text-muted-foreground">Management</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-[0.2em] py-5 pr-8 text-right text-muted-foreground">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -347,7 +267,7 @@ export default function StaffManagementPage() {
                       <TableCell colSpan={5} className="h-48 text-center">
                         <div className="flex flex-col items-center gap-2">
                           <Loader2 className="w-8 h-8 animate-spin text-primary opacity-50" />
-                          <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Accessing Roster...</p>
+                          <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Loading Roster...</p>
                         </div>
                       </TableCell>
                     </TableRow>
@@ -377,19 +297,19 @@ export default function StaffManagementPage() {
                               member.isActive ? "bg-primary/20 text-primary border-none" : "bg-muted text-muted-foreground border-none"
                             )}
                           >
-                            {member.isActive ? "On Duty" : "Inactive"}
+                            {member.isActive ? "Active" : "Inactive"}
                           </Badge>
                         </TableCell>
                         <TableCell className="py-5 pr-8 text-right">
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground group-hover:text-primary transition-colors">
+                              <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary">
                                 <MoreHorizontal className="w-4 h-4" />
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="bg-popover border-muted shadow-2xl">
-                              <DropdownMenuLabel className="text-[10px] uppercase font-bold text-muted-foreground">Actions</DropdownMenuLabel>
-                              <DropdownMenuSeparator className="bg-muted" />
+                              <DropdownMenuLabel className="text-[10px] uppercase font-bold text-muted-foreground">Management</DropdownMenuLabel>
+                              <DropdownMenuSeparator />
                               <DropdownMenuItem 
                                 className="text-xs cursor-pointer gap-2"
                                 onClick={() => {
@@ -405,9 +325,9 @@ export default function StaffManagementPage() {
                               >
                                 <Power className="w-3.5 h-3.5" /> {member.isActive ? 'Deactivate' : 'Activate'}
                               </DropdownMenuItem>
-                              <DropdownMenuSeparator className="bg-muted" />
+                              <DropdownMenuSeparator />
                               <DropdownMenuItem 
-                                className="text-xs cursor-pointer text-destructive focus:text-destructive focus:bg-destructive/10 gap-2"
+                                className="text-xs cursor-pointer text-destructive focus:text-destructive gap-2"
                                 onClick={() => handleDeleteStaff(member.id, `${member.firstName} ${member.lastName}`)}
                               >
                                 <UserMinus className="w-3.5 h-3.5" /> Remove Staff
@@ -422,8 +342,7 @@ export default function StaffManagementPage() {
                       <TableCell colSpan={5} className="h-48 text-center text-muted-foreground">
                         <div className="flex flex-col items-center gap-2 opacity-50">
                           <Shield className="w-10 h-10" />
-                          <p className="text-sm font-medium">Roster is empty</p>
-                          <p className="text-[10px] uppercase tracking-widest">No matching team members found</p>
+                          <p className="text-sm font-medium">No team members found</p>
                         </div>
                       </TableCell>
                     </TableRow>
@@ -434,6 +353,87 @@ export default function StaffManagementPage() {
           </Card>
         </div>
       </main>
+
+      {/* Add Staff Dialog */}
+      <Dialog open={isAddStaffOpen} onOpenChange={setIsAddStaffOpen}>
+        <DialogContent className="sm:max-w-[450px] bg-card border-muted text-card-foreground">
+          <DialogHeader>
+            <DialogTitle className="font-headline font-bold text-xl">New Staff Member</DialogTitle>
+            <DialogDescription>Assign credentials and system role for your new staff member.</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">First Name</Label>
+                <Input 
+                  value={newStaff.firstName || ""} 
+                  onChange={(e) => setNewStaff({...newStaff, firstName: e.target.value})} 
+                  className="bg-muted/30 border-muted"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">Last Name</Label>
+                <Input 
+                  value={newStaff.lastName || ""} 
+                  onChange={(e) => setNewStaff({...newStaff, lastName: e.target.value})} 
+                  className="bg-muted/30 border-muted"
+                />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">Email Address</Label>
+              <Input 
+                type="email" 
+                value={newStaff.email || ""} 
+                onChange={(e) => setNewStaff({...newStaff, email: e.target.value})} 
+                className="bg-muted/30 border-muted"
+                placeholder="staff@hotel.com"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70 flex items-center gap-1">
+                  <Phone className="w-3 h-3" /> Phone
+                </Label>
+                <Input 
+                  value={newStaff.phone || ""} 
+                  onChange={(e) => setNewStaff({...newStaff, phone: e.target.value})} 
+                  className="bg-muted/30 border-muted"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70 flex items-center gap-1">
+                  <Lock className="w-3 h-3" /> Password
+                </Label>
+                <Input 
+                  type="password" 
+                  value={newStaff.password || ""} 
+                  onChange={(e) => setNewStaff({...newStaff, password: e.target.value})} 
+                  className="bg-muted/30 border-muted"
+                />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">System Role</Label>
+              <Select value={newStaff.role} onValueChange={(val) => setNewStaff({...newStaff, role: val})}>
+                <SelectTrigger className="bg-muted/30 border-muted">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-popover border-muted text-popover-foreground">
+                  <SelectItem value="admin">Admin</SelectItem>
+                  <SelectItem value="manager">Manager</SelectItem>
+                  <SelectItem value="reception">Reception</SelectItem>
+                  <SelectItem value="housekeeping">Housekeeping</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setIsAddStaffOpen(false)}>Cancel</Button>
+            <Button onClick={handleAddStaff} className="bg-primary px-8">Confirm Addition</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Edit Staff Dialog */}
       <Dialog open={isEditStaffOpen} onOpenChange={setIsEditStaffOpen}>
@@ -450,7 +450,7 @@ export default function StaffManagementPage() {
                   <Input 
                     value={editingStaff.firstName || ""} 
                     onChange={(e) => setEditingStaff({...editingStaff, firstName: e.target.value})} 
-                    className="bg-muted/30 border-muted h-9"
+                    className="bg-muted/30 border-muted"
                   />
                 </div>
                 <div className="space-y-2">
@@ -458,7 +458,7 @@ export default function StaffManagementPage() {
                   <Input 
                     value={editingStaff.lastName || ""} 
                     onChange={(e) => setEditingStaff({...editingStaff, lastName: e.target.value})} 
-                    className="bg-muted/30 border-muted h-9"
+                    className="bg-muted/30 border-muted"
                   />
                 </div>
               </div>
@@ -470,7 +470,7 @@ export default function StaffManagementPage() {
                   <Input 
                     value={editingStaff.phone || ""} 
                     onChange={(e) => setEditingStaff({...editingStaff, phone: e.target.value})} 
-                    className="bg-muted/30 border-muted h-9"
+                    className="bg-muted/30 border-muted"
                   />
                 </div>
                 <div className="space-y-2">
@@ -481,14 +481,14 @@ export default function StaffManagementPage() {
                     type="password" 
                     value={editingStaff.password || ""} 
                     onChange={(e) => setEditingStaff({...editingStaff, password: e.target.value})} 
-                    className="bg-muted/30 border-muted h-9"
+                    className="bg-muted/30 border-muted"
                   />
                 </div>
               </div>
               <div className="space-y-2">
                 <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">System Role</Label>
                 <Select value={editingStaff.role} onValueChange={(val) => setEditingStaff({...editingStaff, role: val})}>
-                  <SelectTrigger className="bg-muted/30 border-muted h-9">
+                  <SelectTrigger className="bg-muted/30 border-muted">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="bg-popover border-muted text-popover-foreground">
@@ -502,8 +502,8 @@ export default function StaffManagementPage() {
             </div>
           )}
           <DialogFooter>
-            <Button variant="ghost" size="sm" onClick={() => setIsEditStaffOpen(false)}>Cancel</Button>
-            <Button onClick={handleUpdateStaff} size="sm" className="bg-primary px-8">Save Changes</Button>
+            <Button variant="ghost" onClick={() => setIsEditStaffOpen(false)}>Cancel</Button>
+            <Button onClick={handleUpdateStaff} className="bg-primary px-8">Save Changes</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
