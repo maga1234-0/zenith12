@@ -167,9 +167,7 @@ export default function StaffManagementPage() {
 
   if (!isMounted) return null;
 
-  // Manager can VIEW staff but NOT MANAGE (add/edit/delete)
   const canManageStaff = profile?.role === 'super_admin' || profile?.role === 'admin_hotel';
-  const canViewStaff = profile?.role === 'manager' || canManageStaff;
 
   return (
     <div className="flex min-h-screen bg-background text-foreground">
@@ -244,20 +242,20 @@ export default function StaffManagementPage() {
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="w-52 bg-card border-muted shadow-2xl">
                             <DropdownMenuLabel className="text-[10px] uppercase font-bold tracking-widest opacity-50">Détails</DropdownMenuLabel>
-                            <DropdownMenuItem onClick={() => { setEditingStaff({...member}); setIsEditStaffOpen(true); }} className="text-xs cursor-pointer gap-2">
+                            <DropdownMenuItem onSelect={() => { setEditingStaff({...member}); setIsEditStaffOpen(true); }} className="text-xs cursor-pointer gap-2">
                               <Eye className="w-3.5 h-3.5" /> Voir profil
                             </DropdownMenuItem>
                             {canManageStaff && (
                               <>
                                 <DropdownMenuSeparator />
-                                <DropdownMenuItem onClick={() => { setEditingStaff({...member}); setIsEditStaffOpen(true); }} className="text-xs cursor-pointer gap-2">
+                                <DropdownMenuItem onSelect={() => { setEditingStaff({...member}); setIsEditStaffOpen(true); }} className="text-xs cursor-pointer gap-2">
                                   <Pencil className="w-3.5 h-3.5" /> Éditer
                                 </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => updateDocumentNonBlocking(doc(db, "users", member.id), { isActive: !member.isActive })} className="text-xs cursor-pointer gap-2">
+                                <DropdownMenuItem onSelect={() => updateDocumentNonBlocking(doc(db, "users", member.id), { isActive: !member.isActive })} className="text-xs cursor-pointer gap-2">
                                   <Power className="w-3.5 h-3.5" /> {member.isActive ? 'Désactiver' : 'Activer'}
                                 </DropdownMenuItem>
                                 <DropdownMenuSeparator />
-                                <DropdownMenuItem onClick={() => handleDeleteStaff(member)} className="text-xs cursor-pointer text-destructive gap-2">
+                                <DropdownMenuItem onSelect={() => handleDeleteStaff(member)} className="text-xs cursor-pointer text-destructive gap-2">
                                   <UserMinus className="w-3.5 h-3.5" /> Supprimer
                                 </DropdownMenuItem>
                               </>
@@ -276,7 +274,10 @@ export default function StaffManagementPage() {
 
       <Dialog open={isAddStaffOpen} onOpenChange={setIsAddStaffOpen}>
         <DialogContent className="sm:max-w-[450px] bg-card border-muted text-card-foreground">
-          <DialogHeader><DialogTitle className="font-headline font-bold text-xl uppercase tracking-tighter">Nouveau collaborateur</DialogTitle></DialogHeader>
+          <DialogHeader>
+            <DialogTitle className="font-headline font-bold text-xl uppercase tracking-tighter">Nouveau collaborateur</DialogTitle>
+            <DialogDescription>Enregistrez un nouveau membre de l'équipe et définissez ses accès.</DialogDescription>
+          </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1">
@@ -285,7 +286,7 @@ export default function StaffManagementPage() {
               </div>
               <div className="space-y-1">
                 <Label className="text-[10px] uppercase font-bold opacity-60">Nom</Label>
-                <Input value={newStaff.lastName} onChange={(e) => setNewStaff({...newStaff, lastName: (e.target as HTMLInputElement).value})} className="bg-muted/30 border-muted h-11" />
+                <Input value={newStaff.lastName} onChange={(e) => setNewStaff({...newStaff, lastName: e.target.value})} className="bg-muted/30 border-muted h-11" />
               </div>
             </div>
             <div className="space-y-1">
