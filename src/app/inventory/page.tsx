@@ -90,8 +90,6 @@ export default function InventoryPage() {
   const [newBooking, setNewBooking] = useState({
     guestName: '',
     guestPhone: '',
-    checkInDate: new Date().toISOString().split('T')[0],
-    checkOutDate: new Date(Date.now() + 86400000).toISOString().split('T')[0]
   });
 
   const roomsQuery = useMemoFirebase(() => {
@@ -147,8 +145,8 @@ export default function InventoryPage() {
       roomType: bookingRoom.type,
       status: "Arrivé",
       amount: bookingRoom.price,
-      checkInDate: newBooking.checkInDate,
-      checkOutDate: newBooking.checkOutDate,
+      checkInDate: new Date().toISOString().split('T')[0],
+      checkOutDate: new Date(Date.now() + 86400000).toISOString().split('T')[0],
       createdAt: serverTimestamp(),
     };
 
@@ -157,7 +155,7 @@ export default function InventoryPage() {
     
     setIsBookingDialogOpen(false);
     setBookingRoom(null);
-    setNewBooking({ ...newBooking, guestName: '', guestPhone: '' });
+    setNewBooking({ guestName: '', guestPhone: '' });
     toast({ title: "Réservation créée", description: `La chambre ${bookingRoom.num} est désormais enregistrée pour ${newBooking.guestName}.` });
   };
 
@@ -294,9 +292,10 @@ export default function InventoryPage() {
             </div>
             <div className="p-3 bg-primary/5 border border-primary/20 rounded-lg">
               <div className="flex justify-between text-xs">
-                <span className="text-muted-foreground">Total à régler :</span>
+                <span className="text-muted-foreground">Total estimé :</span>
                 <span className="font-bold text-primary">{currencySymbol}{bookingRoom?.price}</span>
               </div>
+              <p className="text-[9px] text-muted-foreground mt-2 italic">* Les dates de séjour doivent être ajustées dans la page des réservations.</p>
             </div>
           </div>
           <DialogFooter>
