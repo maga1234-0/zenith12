@@ -84,30 +84,43 @@ export default function Dashboard() {
 
   const chartData = useMemo(() => {
     const days = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+    const totalRoomsCount = rooms?.length || 1;
+
     if (!reservations || reservations.length === 0) {
-      return days.map(day => ({ name: day, rev: 0, preview: 0 }));
+      return days.map(day => ({ name: day, rev: 0, occupancy: 0 }));
     }
 
     const revenueByDay = new Array(7).fill(0);
+    const occupancyCountByDay = new Array(7).fill(0);
     
     reservations.forEach(res => {
       const date = res.createdAt?.toDate ? res.createdAt.toDate() : (res.createdAt ? new Date(res.createdAt) : null);
-      if (date && res.status === 'Terminé') {
+      if (date) {
         const dayIndex = (date.getDay() + 6) % 7;
-        const amount = Number(res.amount) || 0;
-        revenueByDay[dayIndex] += amount;
+        
+        if (res.status === 'Terminé') {
+          revenueByDay[dayIndex] += Number(res.amount) || 0;
+        }
+        
+        // On compte la réservation comme une occupation pour ce jour là
+        if (res.status !== 'Annulée') {
+          occupancyCountByDay[dayIndex] += 1;
+        }
       }
     });
 
     return days.map((day, i) => {
       const realRev = revenueByDay[i];
+      const occCount = occupancyCountByDay[i];
+      const occupancyRate = Math.min((occCount / totalRoomsCount) * 100, 100);
+      
       return {
         name: day,
         rev: realRev,
-        preview: realRev > 0 ? realRev * 1.2 : 0
+        occupancy: Math.round(occupancyRate)
       };
     });
-  }, [reservations]);
+  }, [reservations, rooms]);
 
   if (roomsLoading || resLoading) {
     return (
@@ -214,17 +227,17 @@ export default function Dashboard() {
               </div>
               <CardHeader className="flex flex-row items-center justify-between border-b border-muted/50 pb-6 print:border-b-2 print:border-black">
                 <div>
-                  <CardTitle className="text-lg font-headline font-bold print:text-black">Analyse des Revenus</CardTitle>
-                  <p className="text-xs text-muted-foreground mt-1 print:text-black">Revenus hebdomadaires réels vs projections ({currencySymbol})</p>
+                  <CardTitle className="text-lg font-headline font-bold print:text-black">Analyse d'Activité</CardTitle>
+                  <p className="text-xs text-muted-foreground mt-1 print:text-black">Revenu quotidien vs Taux d'occupation</p>
                 </div>
                 <div className="flex items-center gap-4 print:hidden">
                   <div className="flex items-center gap-1.5">
                     <div className="w-3 h-3 rounded-full bg-primary" />
-                    <span className="text-[10px] uppercase font-bold text-muted-foreground">Réel</span>
+                    <span className="text-[10px] uppercase font-bold text-muted-foreground">Revenu Réel</span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <div className="w-3 h-3 rounded-full bg-accent" />
-                    <span className="text-[10px] uppercase font-bold text-muted-foreground">Projection (+20%)</span>
+                    <span className="text-[10px] uppercase font-bold text-muted-foreground">Occupation %</span>
                   </div>
                 </div>
               </CardHeader>
@@ -236,7 +249,7 @@ export default function Dashboard() {
                         <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3}/>
                         <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0}/>
                       </linearGradient>
-                      <linearGradient id="colorPreview" x1="0" y1="0" x2="0" y2="1">
+                      <linearGradient id="colorOcc" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="5%" stopColor="hsl(var(--accent))" stopOpacity={0.2}/>
                         <stop offset="95%" stopColor="hsl(var(--accent))" stopOpacity={0}/>
                       </linearGradient>
@@ -255,7 +268,6 @@ export default function Dashboard() {
                       fontSize={11} 
                       tickLine={false} 
                       axisLine={false} 
-                      tickFormatter={(value) => `${currencySymbol}${value}`} 
                       dx={-10}
                     />
                     <Tooltip 
@@ -263,18 +275,18 @@ export default function Dashboard() {
                       itemStyle={{ fontSize: '12px', fontWeight: 'bold' }}
                       labelStyle={{ fontSize: '10px', textTransform: 'uppercase', color: 'hsl(var(--muted-foreground))', marginBottom: '4px' }}
                       formatter={(value: any, name: string) => {
-                        const label = name === 'rev' ? 'Revenu Réel' : 'Projection (+20%)';
-                        return [`${currencySymbol}${value}`, label];
+                        if (name === 'rev') return [`${currencySymbol}${value}`, 'Revenu Réel'];
+                        return [`${value}%`, 'Taux d\'Occupation'];
                       }}
                     />
                     <Area 
                       type="monotone" 
-                      dataKey="preview" 
+                      dataKey="occupancy" 
                       stroke="hsl(var(--accent))" 
                       strokeWidth={2}
                       strokeDasharray="5 5"
                       fillOpacity={1} 
-                      fill="url(#colorPreview)" 
+                      fill="url(#colorOcc)" 
                     />
                     <Area 
                       type="monotone" 
