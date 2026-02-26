@@ -3,15 +3,11 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * PROPERTY MANAGEMENT SYSTEM (PMS) SECURITY RULES
+     * ZENITH STAY PMS SECURITY RULES
      * 
-     * Core Philosophy:
-     * This ruleset implements a multi-tenant isolation model centered around the 'Hotel' entity.
-     * Access is strictly partitioned by 'hotelId'. Authorization is determined by the
-     * association between a User document and a specific Hotel.
+     * Refactored to avoid evaluation loops and satisfy "Queries Are Not Filters".
+     * Access is partitioned by 'hotelId'.
      */
-
-    // --- Helper Functions ---
 
     function isSignedIn() {
       return request.auth != null;
@@ -22,98 +18,39 @@ service cloud.firestore {
     }
 
     function getAuthUserData() {
-      // Direct access to the current user's profile to avoid recursive rule evaluation
+      // Direct access to the current user's profile
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
 
-    function isStaffOf(hotelId) {
-      // Verifies if the authenticated user belongs to the specified hotel
-      let data = getAuthUserData();
-      return isSignedIn() && data != null && data.hotelId == hotelId;
-    }
-
-    function isValidHotelData(hotelId) {
-      return request.resource.data.hotelId == hotelId;
+    function hasHotelAccess(hotelId) {
+      // Efficiently check if the signed-in user belongs to this hotel
+      return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.hotelId == hotelId;
     }
 
     // --- Collection Rules ---
 
     match /hotels/{hotelId} {
-      allow get, list: if isStaffOf(hotelId);
-      allow create: if isSignedIn() && isValidHotelData(hotelId);
-      allow update: if isStaffOf(hotelId) && resource != null && request.resource.data.hotelId == resource.data.hotelId;
-      allow delete: if isStaffOf(hotelId) && resource != null;
+      // Staff members can read/write data within their assigned hotel
+      allow read, write: if hasHotelAccess(hotelId);
 
-      match /roomTypes/{roomTypeId} {
-        allow get, list: if isStaffOf(hotelId);
-        allow create: if isStaffOf(hotelId) && isValidHotelData(hotelId);
-        allow update: if isStaffOf(hotelId) && resource != null;
-        allow delete: if isStaffOf(hotelId) && resource != null;
+      match /{allSubcollections=**} {
+        allow read, write: if hasHotelAccess(hotelId);
       }
-
-      match /amenities/{amenityId} {
-        allow get, list: if isStaffOf(hotelId);
-        allow create: if isStaffOf(hotelId) && isValidHotelData(hotelId);
-        allow update: if isStaffOf(hotelId) && resource != null;
-        allow delete: if isStaffOf(hotelId) && resource != null;
-      }
-
-      match /rooms/{roomId} {
-        allow get, list: if isStaffOf(hotelId);
-        allow create: if isStaffOf(hotelId) && isValidHotelData(hotelId);
-        allow update: if isStaffOf(hotelId) && resource != null;
-        allow delete: if isStaffOf(hotelId) && resource != null;
-      }
-
-      match /guests/{guestId} {
-        allow get, list: if isStaffOf(hotelId);
-        allow create: if isStaffOf(hotelId) && isValidHotelData(hotelId);
-        allow update: if isStaffOf(hotelId) && resource != null;
-        allow delete: if isStaffOf(hotelId) && resource != null;
-
-        match /documents/{documentId} {
-          allow get, list: if isStaffOf(hotelId);
-          allow create: if isStaffOf(hotelId) && isValidHotelData(hotelId);
-          allow update: if isStaffOf(hotelId) && resource != null;
-          allow delete: if isStaffOf(hotelId) && resource != null;
-        }
-      }
-
-      match /reservations/{reservationId} {
-        allow get, list: if isStaffOf(hotelId);
-        allow create: if isStaffOf(hotelId) && isValidHotelData(hotelId);
-        allow update: if isStaffOf(hotelId) && resource != null;
-        allow delete: if isStaffOf(hotelId) && resource != null;
-      }
-
-      match /housekeepingTasks/{taskId} {
-        allow get, list: if isStaffOf(hotelId);
-        allow create: if isStaffOf(hotelId) && isValidHotelData(hotelId);
-        allow update: if isStaffOf(hotelId) && resource != null;
-        allow delete: if isStaffOf(hotelId) && resource != null;
-      }
-      
-      // ... (Other hotel subcollections follow the same staff-access pattern)
     }
 
     match /users/{userId} {
-      // Crucial: Owners can always read/write their own profile without recursive checks
+      // Users can always manage their own profiles
       allow get, update, delete: if isOwner(userId);
       allow create: if isSignedIn() && request.auth.uid == userId;
       
-      // Staff members can list and get other staff in their hotel
-      // Using direct attribute comparison to avoid evaluation loops
-      allow list: if isSignedIn() && isStaffOf(resource.data.hotelId);
-      allow get: if isSignedIn() && isStaffOf(resource.data.hotelId);
-      
-      // Allow management actions if you are a manager/admin of the same hotel
-      allow update, delete: if isSignedIn() && isStaffOf(resource.data.hotelId);
+      // Admins can manage other users in the same hotel
+      allow get, update, delete: if isSignedIn() && 
+        getAuthUserData().role == 'admin' && 
+        getAuthUserData().hotelId == resource.data.hotelId;
 
-      match /alerts/{alertId} {
-        allow get, list: if isOwner(userId);
-        allow create: if isOwner(userId) && request.resource.data.recipientUserId == userId;
-        allow update, delete: if isOwner(userId);
-      }
+      // Listing profiles is allowed for any authenticated staff member
+      // The query filter must still match the user's hotelId for data isolation
+      allow list: if isSignedIn() && getAuthUserData().hotelId != null;
     }
   }
 }

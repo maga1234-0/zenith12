@@ -139,6 +139,15 @@ export default function StaffManagementPage() {
   const handleUpdateStaff = () => {
     if (!db || !editingStaff) return;
 
+    if (!editingStaff.phone) {
+      toast({
+        variant: "destructive",
+        title: "Mandatory Field",
+        description: "A valid phone number is required.",
+      });
+      return;
+    }
+
     updateDocumentNonBlocking(doc(db, "users", editingStaff.id), {
       firstName: editingStaff.firstName,
       lastName: editingStaff.lastName,
