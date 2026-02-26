@@ -1,118 +1,184 @@
+
 "use client";
 
 import { Sidebar } from "@/components/layout/sidebar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ShieldCheck, Lock, UserX, Activity, Eye, RefreshCw } from "lucide-react";
+import { ShieldCheck, Lock, UserX, Activity, Eye, RefreshCw, Loader2, UserShield } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from "@/firebase";
+import { collection, query, where, doc } from "firebase/firestore";
+import { useMemo, useState } from "react";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 
-const logs = [
-  { id: 1, user: "admin@zenith.com", action: "Login Success", ip: "192.168.1.45", time: "2 mins ago", device: "MacBook Pro" },
-  { id: 2, user: "reception_paris", action: "Password Change", ip: "82.34.12.11", time: "1 hour ago", device: "Desktop-FR-01" },
-  { id: 3, user: "unknown_user", action: "Failed Attempt", ip: "45.122.9.231", time: "3 hours ago", device: "Mobile App" },
-  { id: 4, user: "it_support", action: "Policy Update", ip: "10.0.0.5", time: "5 hours ago", device: "Admin Terminal" },
-];
+const HOTEL_ID = "zenith-01";
 
 export default function SecurityPage() {
+  const { user } = useUser();
+  const db = useFirestore();
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  const userDocRef = useMemoFirebase(() => {
+    if (!db || !user) return null;
+    return doc(db, 'users', user.uid);
+  }, [db, user]);
+
+  const { data: profile } = useDoc(userDocRef);
+
+  const usersQuery = useMemoFirebase(() => {
+    if (!db || !profile) return null;
+    // Si Super Admin, on voit tout le monde, sinon juste l'hôtel
+    if (profile.role === 'super_admin') {
+      return query(collection(db, "users"));
+    }
+    return query(collection(db, "users"), where("hotelId", "==", profile.hotelId || HOTEL_ID));
+  }, [db, profile, refreshKey]);
+
+  const { data: users, isLoading } = useCollection(usersQuery);
+
+  const stats = useMemo(() => {
+    if (!users) return { active: 0, admins: 0, alerts: 0 };
+    return {
+      active: users.filter(u => u.isActive).length,
+      admins: users.filter(u => u.role === 'super_admin' || u.role === 'admin_hotel').length,
+      alerts: users.filter(u => !u.isActive).length
+    };
+  }, [users]);
+
+  const handleRefresh = () => {
+    setRefreshKey(prev => prev + 1);
+  };
+
   return (
     <div className="flex min-h-screen bg-background">
       <Sidebar />
       <main className="flex-1 flex flex-col overflow-hidden">
-        <header className="h-16 border-b bg-card/30 backdrop-blur-md px-8 flex items-center justify-between">
+        <header className="h-16 border-b bg-card/30 backdrop-blur-md px-8 flex items-center justify-between sticky top-0 z-40">
           <div className="flex items-center gap-3">
             <ShieldCheck className="w-5 h-5 text-primary" />
-            <h1 className="text-xl font-headline font-bold">Security & Compliance</h1>
+            <h1 className="text-xl font-headline font-bold text-foreground">Sécurité & Conformité</h1>
           </div>
-          <Button size="sm" variant="outline" className="gap-2">
-            <RefreshCw className="w-4 h-4" /> Refresh Logs
+          <Button size="sm" variant="outline" onClick={handleRefresh} className="gap-2 rounded-full border-muted">
+            <RefreshCw className={cn("w-4 h-4", isLoading && "animate-spin")} /> 
+            Actualiser les accès
           </Button>
         </header>
 
         <div className="flex-1 p-8 space-y-8 overflow-y-auto no-scrollbar">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <Card className="bg-primary/5 border-primary/20">
+            <Card className="bg-primary/5 border-primary/20 rounded-2xl">
               <CardContent className="pt-6 flex items-center gap-4">
                 <div className="p-3 bg-primary/20 rounded-xl text-primary">
                   <Activity className="w-6 h-6" />
                 </div>
                 <div>
-                  <p className="text-xs font-medium text-primary">System Integrity</p>
-                  <p className="text-lg font-bold">Healthy</p>
+                  <p className="text-[10px] uppercase font-bold tracking-widest text-primary">Intégrité Système</p>
+                  <p className="text-xl font-headline font-bold">Protégé</p>
                 </div>
               </CardContent>
             </Card>
-            <Card className="bg-accent/5 border-accent/20">
+            <Card className="bg-accent/5 border-accent/20 rounded-2xl">
               <CardContent className="pt-6 flex items-center gap-4">
                 <div className="p-3 bg-accent/20 rounded-xl text-accent">
                   <Lock className="w-6 h-6" />
                 </div>
                 <div>
-                  <p className="text-xs font-medium text-accent">Active Sessions</p>
-                  <p className="text-lg font-bold">24</p>
+                  <p className="text-[10px] uppercase font-bold tracking-widest text-accent">Comptes Actifs</p>
+                  <p className="text-xl font-headline font-bold">{isLoading ? "..." : stats.active}</p>
                 </div>
               </CardContent>
             </Card>
-            <Card className="bg-destructive/5 border-destructive/20">
+            <Card className="bg-destructive/5 border-destructive/20 rounded-2xl">
               <CardContent className="pt-6 flex items-center gap-4">
                 <div className="p-3 bg-destructive/20 rounded-xl text-destructive">
-                  <UserX className="w-6 h-6" />
+                  <UserShield className="w-6 h-6" />
                 </div>
                 <div>
-                  <p className="text-xs font-medium text-destructive">Security Alerts</p>
-                  <p className="text-lg font-bold">01</p>
+                  <p className="text-[10px] uppercase font-bold tracking-widest text-destructive">Points de Vigilance</p>
+                  <p className="text-xl font-headline font-bold">{isLoading ? "..." : stats.admins} Admins</p>
                 </div>
               </CardContent>
             </Card>
           </div>
 
-          <Card className="bg-card/30 border-muted">
-            <CardHeader>
-              <CardTitle className="text-lg font-headline">Access Logs</CardTitle>
+          <Card className="bg-card/30 border-muted rounded-2xl overflow-hidden shadow-sm">
+            <CardHeader className="border-b border-muted/50 pb-4">
+              <CardTitle className="text-sm font-headline uppercase tracking-widest flex items-center gap-2">
+                Audit des Comptes Utilisateurs
+              </CardTitle>
             </CardHeader>
-            <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow className="border-muted">
-                    <TableHead>Account</TableHead>
-                    <TableHead>Activity</TableHead>
-                    <TableHead>IP Address</TableHead>
-                    <TableHead>Device</TableHead>
-                    <TableHead>Timestamp</TableHead>
-                    <TableHead className="text-right">Inspect</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {logs.map((log) => (
-                    <TableRow key={log.id} className="border-muted hover:bg-muted/10 transition-colors">
-                      <TableCell className="text-sm">{log.user}</TableCell>
-                      <TableCell>
-                        <span className={cn(
-                          "text-[10px] font-bold uppercase",
-                          log.action === 'Failed Attempt' ? "text-destructive" : "text-primary"
-                        )}>
-                          {log.action}
-                        </span>
-                      </TableCell>
-                      <TableCell className="text-xs font-mono">{log.ip}</TableCell>
-                      <TableCell className="text-xs text-muted-foreground">{log.device}</TableCell>
-                      <TableCell className="text-xs">{log.time}</TableCell>
-                      <TableCell className="text-right">
-                        <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                          <Eye className="w-4 h-4 text-muted-foreground" />
-                        </Button>
-                      </TableCell>
+            <CardContent className="p-0">
+              {isLoading ? (
+                <div className="py-20 flex justify-center">
+                  <Loader2 className="w-10 h-10 animate-spin text-primary opacity-20" />
+                </div>
+              ) : (
+                <Table>
+                  <TableHeader className="bg-muted/10">
+                    <TableRow className="border-muted hover:bg-transparent">
+                      <TableHead className="text-[10px] uppercase font-bold tracking-widest pl-8">Utilisateur</TableHead>
+                      <TableHead className="text-[10px] uppercase font-bold tracking-widest">Rôle Système</TableHead>
+                      <TableHead className="text-[10px] uppercase font-bold tracking-widest">Établissement</TableHead>
+                      <TableHead className="text-[10px] uppercase font-bold tracking-widest">Statut</TableHead>
+                      <TableHead className="text-[10px] uppercase font-bold tracking-widest">Date de création</TableHead>
+                      <TableHead className="text-right pr-8"></TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {users && users.length > 0 ? (
+                      users.map((u) => (
+                        <TableRow key={u.id} className="border-muted hover:bg-muted/5 transition-colors">
+                          <TableCell className="pl-8">
+                            <div className="flex flex-col">
+                              <span className="text-sm font-bold">{u.firstName} {u.lastName}</span>
+                              <span className="text-[10px] text-muted-foreground font-mono">{u.email}</span>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="outline" className={cn(
+                              "text-[8px] font-black uppercase tracking-widest px-2 py-0.5 border-2",
+                              u.role === 'super_admin' ? "border-destructive/30 text-destructive bg-destructive/5" :
+                              u.role === 'admin_hotel' ? "border-accent/30 text-accent bg-accent/5" : "border-muted text-muted-foreground"
+                            )}>
+                              {u.role?.replace('_', ' ')}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-xs uppercase font-medium text-muted-foreground">
+                            {u.hotelId || "Global"}
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-2">
+                              <div className={cn("w-2 h-2 rounded-full", u.isActive ? "bg-primary animate-pulse" : "bg-destructive")} />
+                              <span className="text-[10px] font-bold uppercase tracking-tight">
+                                {u.isActive ? "Autorisé" : "Suspendu"}
+                              </span>
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-[10px] text-muted-foreground">
+                            {u.createdAt ? new Date(u.createdAt).toLocaleDateString('fr-FR') : "N/A"}
+                          </TableCell>
+                          <TableCell className="text-right pr-8">
+                            <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary">
+                              <Eye className="w-4 h-4" />
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    ) : (
+                      <TableRow>
+                        <TableCell colSpan={6} className="h-32 text-center text-muted-foreground italic">
+                          Aucun compte utilisateur trouvé pour l'audit.
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              )}
             </CardContent>
           </Card>
         </div>
       </main>
     </div>
   );
-}
-
-function cn(...classes: any[]) {
-  return classes.filter(Boolean).join(' ');
 }
