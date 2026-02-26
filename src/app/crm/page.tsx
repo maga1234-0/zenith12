@@ -9,9 +9,20 @@ import { Badge } from "@/components/ui/badge";
 import { Search, UserPlus, Heart, Languages, Loader2, Phone, Calendar, Trash2 } from "lucide-react";
 import { useState, useMemo } from "react";
 import { cn } from "@/lib/utils";
-import { useCollection, useFirestore, useMemoFirebase, useUser, deleteDocumentNonBlocking } from "@/firebase";
-import { collection, query, doc } from "firebase/firestore";
+import { useCollection, useFirestore, useMemoFirebase, useUser, deleteDocumentNonBlocking, addDocumentNonBlocking } from "@/firebase";
+import { collection, query, doc, serverTimestamp } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogDescription,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 const HOTEL_ID = "zenith-01";
 
@@ -20,6 +31,12 @@ export default function GuestCRMPage() {
   const db = useFirestore();
   const { toast } = useToast();
   const [searchQuery, setSearchQuery] = useState("");
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [newGuest, setNewGuest] = useState({
+    name: "",
+    phone: "",
+    preferences: ""
+  });
 
   const reservationsQuery = useMemoFirebase(() => {
     if (!db || !user) return null;
@@ -42,7 +59,7 @@ export default function GuestCRMPage() {
           name: res.guestName,
           phone: res.guestPhone || "Non renseigné",
           stays: 0,
-          pref: "Aucune préférence particulière",
+          pref: res.preferences || "Aucune préférence particulière",
           lastVisit: res.checkInDate,
           reservationIds: [] // Track all reservations to delete them if needed
         });
@@ -61,6 +78,41 @@ export default function GuestCRMPage() {
       guest.name.toLowerCase().includes(searchQuery.toLowerCase())
     );
   }, [reservations, searchQuery]);
+
+  const handleAddGuest = () => {
+    if (!db || !newGuest.name) {
+      toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: "Le nom du client est requis.",
+      });
+      return;
+    }
+
+    const resId = `CRM-${Math.floor(1000 + Math.random() * 9000)}`;
+    const guestData = {
+      id: resId,
+      guestName: newGuest.name,
+      guestPhone: newGuest.phone,
+      preferences: newGuest.preferences || "Aucune préférence particulière",
+      status: "Confirmé",
+      amount: 0,
+      roomId: "crm-placeholder",
+      roomNumber: "N/A",
+      checkInDate: new Date().toISOString().split('T')[0],
+      checkOutDate: new Date().toISOString().split('T')[0],
+      createdAt: serverTimestamp(),
+    };
+
+    addDocumentNonBlocking(collection(db, "hotels", HOTEL_ID, "reservations"), guestData);
+    
+    setIsAddDialogOpen(false);
+    setNewGuest({ name: "", phone: "", preferences: "" });
+    toast({
+      title: "Profil créé",
+      description: `Le client ${newGuest.name} a été ajouté à la base CRM.`,
+    });
+  };
 
   const handleDeleteGuest = (guest: any) => {
     if (!db) return;
@@ -93,9 +145,57 @@ export default function GuestCRMPage() {
             <h1 className="text-xl font-headline font-bold">Relations clients (CRM)</h1>
           </div>
           <div className="flex items-center gap-3">
-            <Button size="sm" className="gap-2 bg-primary rounded-full px-4">
-              <UserPlus className="w-4 h-4" /> Nouveau profil client
-            </Button>
+            <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+              <DialogTrigger asChild>
+                <Button size="sm" className="gap-2 bg-primary rounded-full px-4">
+                  <UserPlus className="w-4 h-4" /> Nouveau profil client
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-[425px] bg-card border-muted text-card-foreground">
+                <DialogHeader>
+                  <DialogTitle className="font-headline font-bold text-xl">Nouveau Client</DialogTitle>
+                  <DialogDescription>
+                    Enregistrez manuellement un client dans votre base de données.
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="grid gap-4 py-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="name" className="text-[10px] font-bold uppercase tracking-widest opacity-70">Nom complet</Label>
+                    <Input 
+                      id="name" 
+                      placeholder="ex: Jean Dupont" 
+                      value={newGuest.name}
+                      onChange={(e) => setNewGuest({...newGuest, name: e.target.value})}
+                      className="bg-muted/30 border-muted"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="phone" className="text-[10px] font-bold uppercase tracking-widest opacity-70">Téléphone</Label>
+                    <Input 
+                      id="phone" 
+                      placeholder="ex: +33 6 12 34 56 78" 
+                      value={newGuest.phone}
+                      onChange={(e) => setNewGuest({...newGuest, phone: e.target.value})}
+                      className="bg-muted/30 border-muted"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="pref" className="text-[10px] font-bold uppercase tracking-widest opacity-70">Préférences / Notes</Label>
+                    <Input 
+                      id="pref" 
+                      placeholder="ex: Préfère les étages élevés, intolérant au gluten" 
+                      value={newGuest.preferences}
+                      onChange={(e) => setNewGuest({...newGuest, preferences: e.target.value})}
+                      className="bg-muted/30 border-muted"
+                    />
+                  </div>
+                </div>
+                <DialogFooter>
+                  <Button variant="ghost" onClick={() => setIsAddDialogOpen(false)}>Annuler</Button>
+                  <Button onClick={handleAddGuest} className="bg-primary px-8 rounded-full shadow-lg shadow-primary/20">Enregistrer</Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
           </div>
         </header>
 
