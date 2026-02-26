@@ -7,6 +7,7 @@ import { useMemo, useState, useEffect } from "react";
 import { useSettings } from "@/context/settings-context";
 import { useUser, useDoc, useMemoFirebase, useFirestore } from "@/firebase";
 import { doc } from "firebase/firestore";
+import { cn } from "@/lib/utils";
 
 interface StatsGridProps {
   rooms: any[];
@@ -67,13 +68,13 @@ export function StatsGrid({ rooms, reservations }: StatsGridProps) {
       ];
     }
 
-    const totalRevenue = reservations.reduce((acc, res) => acc + (Number(res.amount) || 0), 0);
-    const netProfit = reservations
-      .filter(r => r.status === 'Terminé')
-      .reduce((acc, res) => acc + (Number(res.amount) || 0), 0);
+    // Revenue logic: Only count "Terminé" (confirmed/paid in finance)
+    const confirmedReservations = reservations.filter(r => r.status === 'Terminé');
+    const confirmedRevenue = confirmedReservations.reduce((acc, res) => acc + (Number(res.amount) || 0), 0);
     
-    const adr = occupiedRooms > 0 ? totalRevenue / occupiedRooms : 0;
-    const revPar = totalRooms > 0 ? totalRevenue / totalRooms : 0;
+    // ADR and RevPAR are now based on confirmed revenue as per user request
+    const adr = occupiedRooms > 0 ? confirmedRevenue / occupiedRooms : 0;
+    const revPar = totalRooms > 0 ? confirmedRevenue / totalRooms : 0;
 
     return [
       {
@@ -84,23 +85,23 @@ export function StatsGrid({ rooms, reservations }: StatsGridProps) {
         color: "text-primary",
       },
       {
-        title: "Bénéfice Net",
-        value: `${currencySymbol}${netProfit.toLocaleString()}`,
-        trend: "Collecté (Check-outs)",
+        title: "Revenus Encaissés",
+        value: `${currencySymbol}${confirmedRevenue.toLocaleString()}`,
+        trend: "Confirmé en Finance",
         icon: Banknote,
         color: "text-accent",
       },
       {
         title: "ADR (Prix moyen)",
         value: `${currencySymbol}${adr.toFixed(2)}`,
-        trend: "Tarif journalier moyen",
+        trend: "Basé sur encaissements",
         icon: DollarSign,
         color: "text-chart-2",
       },
       {
         title: "RevPAR",
         value: `${currencySymbol}${revPar.toFixed(2)}`,
-        trend: "Revenu par chambre",
+        trend: "Revenu/chambre confirmé",
         icon: TrendingUp,
         color: "text-chart-3",
       },
@@ -130,7 +131,7 @@ export function StatsGrid({ rooms, reservations }: StatsGridProps) {
             <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
               {stat.title}
             </CardTitle>
-            <stat.icon className={stat.color + " h-4 w-4"} />
+            <stat.icon className={cn(stat.color, "h-4 w-4")} />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold font-headline">{stat.value}</div>
@@ -142,8 +143,4 @@ export function StatsGrid({ rooms, reservations }: StatsGridProps) {
       ))}
     </div>
   );
-}
-
-function cn(...classes: any[]) {
-  return classes.filter(Boolean).join(' ');
 }
