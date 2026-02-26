@@ -16,6 +16,7 @@ import {
   Power, 
   Briefcase,
   Eye,
+  EyeOff,
   Mail,
   Phone as PhoneIcon,
   Building2,
@@ -67,6 +68,9 @@ export default function StaffManagementPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [isMounted, setIsMounted] = useState(false);
   
+  const [showAddPassword, setShowAddPassword] = useState(false);
+  const [showEditPassword, setShowEditPassword] = useState(false);
+
   const userDocRef = useMemoFirebase(() => {
     if (!db || !user) return null;
     return doc(db, 'users', user.uid);
@@ -148,6 +152,7 @@ export default function StaffManagementPage() {
     setDocumentNonBlocking(doc(db, "users", staffId), staffData, { merge: true });
     setIsAddStaffOpen(false);
     setNewStaff({ firstName: "", lastName: "", email: "", phone: "", password: "", role: "reception", hotelId: profile.hotelId || HOTEL_ID });
+    setShowAddPassword(false);
     toast({ title: "Personnel ajouté", description: `${newStaff.firstName} a été créé avec succès.` });
   };
 
@@ -162,6 +167,7 @@ export default function StaffManagementPage() {
     }
     updateDocumentNonBlocking(doc(db, "users", editingStaff.id), editingStaff);
     setIsEditStaffOpen(false);
+    setShowEditPassword(false);
     toast({ title: "Profil mis à jour", description: "Les modifications ont été enregistrées." });
   };
 
@@ -315,7 +321,10 @@ export default function StaffManagementPage() {
         </div>
       </main>
 
-      <Dialog open={isAddStaffOpen} onOpenChange={setIsAddStaffOpen}>
+      <Dialog open={isAddStaffOpen} onOpenChange={(open) => {
+        setIsAddStaffOpen(open);
+        if (!open) setShowAddPassword(false);
+      }}>
         <DialogContent className="sm:max-w-[450px] bg-card border-muted text-card-foreground rounded-3xl">
           <DialogHeader>
             <DialogTitle className="font-headline font-bold text-xl uppercase tracking-tighter">Nouveau collaborateur</DialogTitle>
@@ -343,7 +352,21 @@ export default function StaffManagementPage() {
               </div>
               <div className="space-y-1">
                 <Label className="text-[10px] uppercase font-bold opacity-60">Mot de passe *</Label>
-                <Input type="password" value={newStaff.password} onChange={(e) => setNewStaff({...newStaff, password: e.target.value})} className="bg-muted/30 border-muted h-11 rounded-xl" />
+                <div className="relative">
+                  <Input 
+                    type={showAddPassword ? "text" : "password"} 
+                    value={newStaff.password} 
+                    onChange={(e) => setNewStaff({...newStaff, password: e.target.value})} 
+                    className="bg-muted/30 border-muted h-11 rounded-xl pr-10" 
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowAddPassword(!showAddPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    {showAddPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
               </div>
             </div>
             <div className="grid grid-cols-2 gap-4">
@@ -379,7 +402,10 @@ export default function StaffManagementPage() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={isEditStaffOpen} onOpenChange={setIsEditStaffOpen}>
+      <Dialog open={isEditStaffOpen} onOpenChange={(open) => {
+        setIsEditStaffOpen(open);
+        if (!open) setShowEditPassword(false);
+      }}>
         <DialogContent className="sm:max-w-[450px] bg-card border-muted text-card-foreground rounded-3xl">
           <DialogHeader>
             <DialogTitle className="font-headline font-bold text-xl uppercase tracking-tighter">Profil collaborateur</DialogTitle>
@@ -440,13 +466,21 @@ export default function StaffManagementPage() {
                   <Label className="text-[10px] uppercase font-bold opacity-60">Mot de passe *</Label>
                   <div className="relative">
                     <Input 
-                      type="password"
+                      type={showEditPassword ? "text" : "password"}
                       value={editingStaff.password || ""} 
                       onChange={(e) => setEditingStaff({...editingStaff, password: e.target.value})} 
                       disabled={!canManageStaff || currentUserRole === 'manager'}
-                      className="bg-muted/30 border-muted h-11 rounded-xl pl-10" 
+                      className="bg-muted/30 border-muted h-11 rounded-xl pl-10 pr-10" 
                     />
                     <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground opacity-50" />
+                    <button
+                      type="button"
+                      onClick={() => setShowEditPassword(!showEditPassword)}
+                      disabled={!canManageStaff || currentUserRole === 'manager'}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-30"
+                    >
+                      {showEditPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
                   </div>
                 </div>
               </div>
