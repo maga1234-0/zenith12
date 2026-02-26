@@ -15,6 +15,7 @@ import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from "@
 import { collection, query, collectionGroup, doc } from "firebase/firestore";
 import { useSettings } from "@/context/settings-context";
 import { useToast } from "@/hooks/use-toast";
+import { Badge } from "@/components/ui/badge";
 
 const HOTEL_ID = "zenith-01";
 
@@ -103,14 +104,16 @@ export default function Dashboard() {
 
   const filteredReservations = useMemo(() => {
     if (!reservations) return [];
-    if (!searchQuery) return reservations;
     
-    return reservations.filter(res => 
+    const filtered = reservations.filter(res => 
+      !searchQuery || 
       res.guestName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       res.roomNumber?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       res.status?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       res.id?.toLowerCase().includes(searchQuery.toLowerCase())
     );
+
+    return filtered;
   }, [reservations, searchQuery]);
 
   const chartData = useMemo(() => {
