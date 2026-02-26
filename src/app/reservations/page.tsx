@@ -11,7 +11,11 @@ import {
   MoreHorizontal,
   Calendar,
   Settings,
-  Loader2
+  Loader2,
+  Trash2,
+  CheckCircle2,
+  Clock,
+  LogOut
 } from "lucide-react";
 import {
   Table,
@@ -31,9 +35,11 @@ import {
   useFirestore, 
   useMemoFirebase, 
   addDocumentNonBlocking,
+  updateDocumentNonBlocking,
+  deleteDocumentNonBlocking,
   useUser
 } from "@/firebase";
-import { collection, serverTimestamp, query, orderBy } from "firebase/firestore";
+import { collection, serverTimestamp, query, orderBy, doc } from "firebase/firestore";
 import {
   Dialog,
   DialogContent,
@@ -51,6 +57,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
 
 const HOTEL_ID = "zenith-01";
@@ -63,6 +77,7 @@ export default function ReservationsPage() {
   const { toast } = useToast();
 
   const [isNewBookingOpen, setIsNewBookingOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
   const [newBooking, setNewBooking] = useState({
     guestName: "",
     guestPhone: "",
@@ -96,7 +111,7 @@ export default function ReservationsPage() {
   }, []);
 
   const formatDate = (dateStr: string) => {
-    if (!mounted || !dateStr) return dateStr;
+    if (!mounted || !dateStr) return dateStr || "N/A";
     try {
       return new Date(dateStr).toLocaleDateString(localeCode, { day: '2-digit', month: 'short', year: 'numeric' });
     } catch (e) {
@@ -162,6 +177,34 @@ export default function ReservationsPage() {
     });
   };
 
+  const handleUpdateStatus = (reservationId: string, newStatus: string) => {
+    if (!db) return;
+    updateDocumentNonBlocking(doc(db, "hotels", HOTEL_ID, "reservations", reservationId), {
+      status: newStatus,
+      updatedAt: serverTimestamp()
+    });
+    toast({
+      title: "Statut mis à jour",
+      description: `La réservation est maintenant : ${newStatus}`,
+    });
+  };
+
+  const handleDeleteReservation = (reservationId: string) => {
+    if (!db) return;
+    deleteDocumentNonBlocking(doc(db, "hotels", HOTEL_ID, "reservations", reservationId));
+    toast({
+      variant: "destructive",
+      title: "Réservation supprimée",
+      description: "L'enregistrement a été retiré du système.",
+    });
+  };
+
+  const filteredReservations = reservations?.filter(res => 
+    res.guestName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    res.id?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    res.roomNumber?.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
   return (
     <div className="flex min-h-screen bg-background text-foreground">
       <Sidebar />
@@ -182,7 +225,7 @@ export default function ReservationsPage() {
 
             <Dialog open={isNewBookingOpen} onOpenChange={setIsNewBookingOpen}>
               <DialogTrigger asChild>
-                <Button className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-full px-6 gap-2">
+                <Button className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-full px-6 gap-2 shadow-lg shadow-primary/20">
                   <Plus className="w-4 h-4" />
                   <span className="font-medium text-sm">Nouvelle réservation</span>
                 </Button>
@@ -255,7 +298,7 @@ export default function ReservationsPage() {
                         <SelectContent className="bg-popover border-muted">
                           <SelectItem value="Confirmé">Confirmé</SelectItem>
                           <SelectItem value="En attente">En attente</SelectItem>
-                          <SelectItem value="Liste d'attente">Liste d'attente</SelectItem>
+                          <SelectItem value="Arrivé">Arrivé</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
@@ -298,6 +341,8 @@ export default function ReservationsPage() {
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input 
                 placeholder="Chercher client, chambre ou ID..." 
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
                 className="pl-12 bg-card/30 border-muted rounded-full focus-visible:ring-primary/50"
               />
             </div>
@@ -326,20 +371,20 @@ export default function ReservationsPage() {
                         <Loader2 className="w-8 h-8 animate-spin text-primary opacity-50 mx-auto" />
                       </TableCell>
                     </TableRow>
-                  ) : reservations && reservations.length > 0 ? (
-                    reservations.map((res: any) => (
+                  ) : filteredReservations && filteredReservations.length > 0 ? (
+                    filteredReservations.map((res: any) => (
                       <TableRow key={res.id} className="border-muted hover:bg-muted/10 transition-colors group">
                         <TableCell className="py-5 pl-8">
                           <div className="flex flex-col gap-0.5">
                             <span className="font-bold text-sm text-foreground">{res.guestName}</span>
-                            <span className="text-[10px] text-muted-foreground font-mono">{res.id}</span>
+                            <span className="text-[10px] text-muted-foreground font-mono uppercase opacity-60">{res.id}</span>
                             {res.guestPhone && <span className="text-[10px] text-muted-foreground">{res.guestPhone}</span>}
                           </div>
                         </TableCell>
                         <TableCell className="py-5">
                           <div className="flex flex-col gap-0.5">
                             <span className="font-bold text-sm text-foreground">Chambre {res.roomNumber || 'N/A'}</span>
-                            <span className="text-[10px] text-muted-foreground uppercase tracking-tight">{res.roomType}</span>
+                            <span className="text-[10px] text-muted-foreground uppercase tracking-tight opacity-70">{res.roomType}</span>
                           </div>
                         </TableCell>
                         <TableCell className="py-5">
@@ -357,25 +402,48 @@ export default function ReservationsPage() {
                             className={cn(
                               "rounded-md px-2.5 py-0.5 border-none text-[9px] font-black uppercase tracking-widest",
                               res.status === 'Confirmé' && "bg-primary/20 text-primary",
-                              res.status === 'En cours' && "bg-accent/20 text-accent",
-                              res.status === 'Arrivé' && "bg-chart-2/20 text-chart-2",
+                              res.status === 'Arrivé' && "bg-accent/20 text-accent",
                               res.status === 'Terminé' && "bg-muted text-muted-foreground",
+                              res.status === 'En attente' && "bg-yellow-500/10 text-yellow-500",
                             )}
                           >
                             {res.status}
                           </Badge>
                         </TableCell>
                         <TableCell className="py-5 pr-8 text-right">
-                          <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground group-hover:text-primary transition-colors">
-                            <MoreHorizontal className="w-4 h-4" />
-                          </Button>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground group-hover:text-primary transition-colors">
+                                <MoreHorizontal className="w-4 h-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-56 bg-card border-muted shadow-2xl">
+                              <DropdownMenuLabel className="text-[10px] uppercase font-bold tracking-widest opacity-50">Gestion du statut</DropdownMenuLabel>
+                              <DropdownMenuItem className="text-xs cursor-pointer gap-2" onClick={() => handleUpdateStatus(res.id, "Confirmé")}>
+                                <Clock className="w-3.5 h-3.5 text-primary" /> Confirmer
+                              </DropdownMenuItem>
+                              <DropdownMenuItem className="text-xs cursor-pointer gap-2" onClick={() => handleUpdateStatus(res.id, "Arrivé")}>
+                                <CheckCircle2 className="w-3.5 h-3.5 text-accent" /> Marquer comme Arrivé
+                              </DropdownMenuItem>
+                              <DropdownMenuItem className="text-xs cursor-pointer gap-2" onClick={() => handleUpdateStatus(res.id, "Terminé")}>
+                                <LogOut className="w-3.5 h-3.5 text-muted-foreground" /> Terminer le séjour
+                              </DropdownMenuItem>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem 
+                                className="text-xs cursor-pointer text-destructive focus:text-destructive gap-2" 
+                                onClick={() => handleDeleteReservation(res.id)}
+                              >
+                                <Trash2 className="w-3.5 h-3.5" /> Annuler la réservation
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                         </TableCell>
                       </TableRow>
                     ))
                   ) : (
                     <TableRow>
                       <TableCell colSpan={6} className="h-48 text-center text-muted-foreground">
-                        <p className="text-sm">Aucune réservation enregistrée pour cet établissement.</p>
+                        <p className="text-sm">Aucune réservation trouvée.</p>
                       </TableCell>
                     </TableRow>
                   )}
