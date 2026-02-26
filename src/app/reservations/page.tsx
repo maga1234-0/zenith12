@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Sidebar } from "@/components/layout/sidebar";
@@ -65,6 +66,7 @@ export default function ReservationsPage() {
   const [isNewBookingOpen, setIsNewBookingOpen] = useState(false);
   const [newBooking, setNewBooking] = useState({
     guestName: "",
+    roomId: "",
     roomNumber: "",
     roomType: "Standard",
     status: "Confirmed",
@@ -73,7 +75,13 @@ export default function ReservationsPage() {
     checkOutDate: "",
   });
 
-  // Only run query if we have a user and a database instance
+  // Fetch rooms for the selector
+  const roomsQuery = useMemoFirebase(() => {
+    if (!db || !user) return null;
+    return query(collection(db, "hotels", HOTEL_ID, "rooms"));
+  }, [db, user]);
+  const { data: rooms } = useCollection(roomsQuery);
+
   const reservationsQuery = useMemoFirebase(() => {
     if (!db || !user) return null;
     return query(
@@ -98,18 +106,38 @@ export default function ReservationsPage() {
   };
 
   const formatCurrency = (amount: number) => {
-    return `${currencySymbol}${amount.toLocaleString()}`;
+    return `${currencySymbol}${(amount || 0).toLocaleString()}`;
+  };
+
+  const handleRoomSelect = (roomId: string) => {
+    const room = rooms?.find(r => r.id === roomId);
+    if (room) {
+      setNewBooking({
+        ...newBooking,
+        roomId: room.id,
+        roomNumber: room.num,
+        roomType: room.type,
+        amount: room.price.toString()
+      });
+    }
   };
 
   const handleCreateBooking = () => {
-    if (!db || !newBooking.guestName || !newBooking.amount) return;
+    if (!db || !newBooking.guestName || !newBooking.roomId) {
+      toast({
+        variant: "destructive",
+        title: "Missing Info",
+        description: "Please select a room and enter guest name.",
+      });
+      return;
+    }
 
     const resId = `RES-${Math.floor(1000 + Math.random() * 9000)}`;
     const docData = {
       ...newBooking,
       id: resId,
       hotelId: HOTEL_ID,
-      amount: parseFloat(newBooking.amount),
+      amount: parseFloat(newBooking.amount) || 0,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     };
@@ -119,6 +147,7 @@ export default function ReservationsPage() {
     setIsNewBookingOpen(false);
     setNewBooking({
       guestName: "",
+      roomId: "",
       roomNumber: "",
       roomType: "Standard",
       status: "Confirmed",
@@ -134,7 +163,7 @@ export default function ReservationsPage() {
   };
 
   return (
-    <div className="flex min-h-screen bg-background">
+    <div className="flex min-h-screen bg-background text-foreground">
       <Sidebar />
       <main className="flex-1 flex flex-col overflow-hidden">
         <header className="h-16 border-b bg-card/30 backdrop-blur-md px-8 flex items-center justify-between sticky top-0 z-40">
@@ -172,7 +201,7 @@ export default function ReservationsPage() {
                       <Input 
                         id="guestName" 
                         placeholder="John Doe" 
-                        value={newBooking.guestName}
+                        value={newBooking.guestName || ""}
                         onChange={(e) => setNewBooking({...newBooking, guestName: e.target.value})}
                         className="bg-muted/30 border-muted"
                       />
@@ -183,7 +212,7 @@ export default function ReservationsPage() {
                         id="amount" 
                         type="number" 
                         placeholder="0.00" 
-                        value={newBooking.amount}
+                        value={newBooking.amount || ""}
                         onChange={(e) => setNewBooking({...newBooking, amount: e.target.value})}
                         className="bg-muted/30 border-muted"
                       />
@@ -191,25 +220,30 @@ export default function ReservationsPage() {
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Label htmlFor="roomNumber" className="text-xs uppercase font-bold text-muted-foreground">Room Number</Label>
-                      <Input 
-                        id="roomNumber" 
-                        placeholder="101" 
-                        value={newBooking.roomNumber}
-                        onChange={(e) => setNewBooking({...newBooking, roomNumber: e.target.value})}
-                        className="bg-muted/30 border-muted"
-                      />
+                      <Label className="text-xs uppercase font-bold text-muted-foreground">Select Room</Label>
+                      <Select value={newBooking.roomId} onValueChange={handleRoomSelect}>
+                        <SelectTrigger className="bg-muted/30 border-muted">
+                          <SelectValue placeholder="Choose unit" />
+                        </SelectTrigger>
+                        <SelectContent className="bg-popover border-muted">
+                          {rooms?.map(room => (
+                            <SelectItem key={room.id} value={room.id}>
+                              Room {room.num} ({room.type})
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="roomType" className="text-xs uppercase font-bold text-muted-foreground">Room Type</Label>
-                      <Select value={newBooking.roomType} onValueChange={(val) => setNewBooking({...newBooking, roomType: val})}>
+                      <Label className="text-xs uppercase font-bold text-muted-foreground">Status</Label>
+                      <Select value={newBooking.status} onValueChange={(val) => setNewBooking({...newBooking, status: val})}>
                         <SelectTrigger className="bg-muted/30 border-muted">
-                          <SelectValue placeholder="Select type" />
+                          <SelectValue />
                         </SelectTrigger>
-                        <SelectContent className="bg-popover border-muted text-popover-foreground">
-                          <SelectItem value="Standard">Standard</SelectItem>
-                          <SelectItem value="Deluxe">Deluxe</SelectItem>
-                          <SelectItem value="Suite">Suite</SelectItem>
+                        <SelectContent className="bg-popover border-muted">
+                          <SelectItem value="Confirmed">Confirmed</SelectItem>
+                          <SelectItem value="Pending">Pending</SelectItem>
+                          <SelectItem value="Waitlist">Waitlist</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
@@ -220,7 +254,7 @@ export default function ReservationsPage() {
                       <Input 
                         id="checkIn" 
                         type="date" 
-                        value={newBooking.checkInDate}
+                        value={newBooking.checkInDate || ""}
                         onChange={(e) => setNewBooking({...newBooking, checkInDate: e.target.value})}
                         className="bg-muted/30 border-muted"
                       />
@@ -230,7 +264,7 @@ export default function ReservationsPage() {
                       <Input 
                         id="checkOut" 
                         type="date" 
-                        value={newBooking.checkOutDate}
+                        value={newBooking.checkOutDate || ""}
                         onChange={(e) => setNewBooking({...newBooking, checkOutDate: e.target.value})}
                         className="bg-muted/30 border-muted"
                       />
@@ -277,10 +311,7 @@ export default function ReservationsPage() {
                   {isLoading ? (
                     <TableRow>
                       <TableCell colSpan={6} className="h-48 text-center">
-                        <div className="flex flex-col items-center gap-4">
-                          <Loader2 className="w-8 h-8 animate-spin text-primary opacity-50" />
-                          <p className="text-xs text-muted-foreground font-headline uppercase tracking-widest">Accessing records...</p>
-                        </div>
+                        <Loader2 className="w-8 h-8 animate-spin text-primary opacity-50 mx-auto" />
                       </TableCell>
                     </TableRow>
                   ) : reservations && reservations.length > 0 ? (
@@ -331,11 +362,7 @@ export default function ReservationsPage() {
                   ) : (
                     <TableRow>
                       <TableCell colSpan={6} className="h-48 text-center text-muted-foreground">
-                        <div className="flex flex-col items-center gap-2 opacity-50">
-                          <Calendar className="w-10 h-10" />
-                          <p className="text-sm font-medium">No reservations found</p>
-                          <p className="text-[10px] uppercase tracking-widest">Create your first booking to begin</p>
-                        </div>
+                        <p className="text-sm">No reservations recorded for this property.</p>
                       </TableCell>
                     </TableRow>
                   )}

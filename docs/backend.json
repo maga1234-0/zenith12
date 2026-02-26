@@ -2,33 +2,23 @@
 {
   "entities": {
     "Hotel": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Hotel",
       "type": "object",
-      "description": "Represents an individual hotel or property managed by the system. It defines the core settings and identity for each establishment.",
+      "description": "Represents an individual hotel property.",
       "properties": {
         "id": { "type": "string" },
         "name": { "type": "string" },
         "code": { "type": "string" },
         "address": { "type": "string" },
-        "city": { "type": "string" },
-        "country": { "type": "string" },
-        "phone": { "type": "string" },
-        "email": { "type": "string", "format": "email" },
-        "currencyCode": { "type": "string" },
-        "timezone": { "type": "string" },
         "status": { "type": "string" },
-        "languageCodes": { "type": "array", "items": { "type": "string" } },
-        "createdAt": { "type": "string", "format": "date-time" },
-        "updatedAt": { "type": "string", "format": "date-time" }
+        "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["id", "name", "code", "address", "city", "country", "phone", "email", "currencyCode", "timezone", "status", "createdAt"]
+      "required": ["id", "name", "code", "status", "createdAt"]
     },
     "User": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "User",
       "type": "object",
-      "description": "Represents a staff member or user account within the Property Management System.",
+      "description": "Represents a staff member.",
       "properties": {
         "id": { "type": "string" },
         "hotelId": { "type": "string" },
@@ -36,36 +26,64 @@
         "lastName": { "type": "string" },
         "email": { "type": "string", "format": "email" },
         "phone": { "type": "string" },
-        "password": { "type": "string" },
         "role": { "type": "string" },
         "isActive": { "type": "boolean" },
-        "createdAt": { "type": "string", "format": "date-time" },
-        "updatedAt": { "type": "string", "format": "date-time" }
+        "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["id", "hotelId", "firstName", "email", "phone", "password", "role", "isActive", "createdAt"]
+      "required": ["id", "hotelId", "firstName", "email", "role", "isActive", "createdAt"]
+    },
+    "Room": {
+      "title": "Room",
+      "type": "object",
+      "description": "Represents a physical room in a hotel.",
+      "properties": {
+        "id": { "type": "string" },
+        "num": { "type": "string" },
+        "type": { "type": "string" },
+        "status": { "type": "string", "enum": ["available", "occupied", "dirty", "maintenance"] },
+        "floor": { "type": "number" },
+        "price": { "type": "number" }
+      },
+      "required": ["id", "num", "type", "status", "floor", "price"]
+    },
+    "Reservation": {
+      "title": "Reservation",
+      "type": "object",
+      "description": "Represents a guest booking.",
+      "properties": {
+        "id": { "type": "string" },
+        "guestName": { "type": "string" },
+        "roomNumber": { "type": "string" },
+        "roomId": { "type": "string" },
+        "roomType": { "type": "string" },
+        "status": { "type": "string" },
+        "amount": { "type": "number" },
+        "checkInDate": { "type": "string", "format": "date" },
+        "checkOutDate": { "type": "string", "format": "date" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "guestName", "roomId", "status", "amount", "checkInDate", "checkOutDate"]
     }
   },
   "auth": {
     "providers": ["password", "anonymous"]
   },
   "firestore": {
-    "structure": [
-      {
-        "path": "/hotels/{hotelId}",
-        "definition": {
-          "entityName": "Hotel",
-          "schema": { "$ref": "#/backend/entities/Hotel" },
-          "description": "Top-level collection for all hotel entities."
-        }
-      },
-      {
-        "path": "/users/{userId}",
-        "definition": {
-          "entityName": "User",
-          "schema": { "$ref": "#/backend/entities/User" },
-          "description": "Top-level collection for all user profiles."
-        }
-      }
-    ]
+    "/hotels/{hotelId}": {
+      "schema": { "$ref": "#/entities/Hotel" },
+      "description": "Hotel properties."
+    },
+    "/hotels/{hotelId}/rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/Room" },
+      "description": "Rooms within a hotel."
+    },
+    "/hotels/{hotelId}/reservations/{resId}": {
+      "schema": { "$ref": "#/entities/Reservation" },
+      "description": "Bookings for a hotel."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "User profiles."
+    }
   }
 }

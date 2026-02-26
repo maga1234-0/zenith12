@@ -1,57 +1,42 @@
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    /**
-     * ZENITH STAY PMS SECURITY RULES
-     * Optimized to avoid recursive evaluation loops.
-     */
 
     function isSignedIn() {
       return request.auth != null;
     }
 
-    // Helper to get the user's own profile data (fast check)
-    function getMyData() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
-    }
-
-    // --- Users Collection ---
+    // Helper to get basic user data without recursion
+    // We avoid complex logic in the root /users check
     match /users/{userId} {
-      // 1. Own profile access (Must be first and non-recursive)
       allow read, write: if isSignedIn() && request.auth.uid == userId;
-
-      // 2. Listing and accessing other users in the same hotel
-      // Listing is allowed for all signed-in users (query must filter by hotelId)
       allow list: if isSignedIn();
       
-      // Accessing individual profiles of colleagues
-      allow get: if isSignedIn() && getMyData().hotelId == resource.data.hotelId;
-      
-      // Admin/Manager write access
-      allow update, delete: if isSignedIn() && 
-        getMyData().hotelId == resource.data.hotelId &&
-        getMyData().role in ['admin', 'manager'];
+      // Managers can see all staff in their hotel
+      // Base case: request.auth.uid == userId is always allowed
+      // Non-owner access is granted if hotelId matches
+      allow get: if isSignedIn() && (
+        request.auth.uid == userId ||
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.hotelId == resource.data.hotelId
+      );
     }
 
-    // --- Hotel Collection & Subcollections ---
     match /hotels/{hotelId} {
-      // Standard check for hotel access
-      function isMember() {
-        return isSignedIn() && getMyData().hotelId == hotelId;
+      function isHotelStaff() {
+        return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.hotelId == hotelId;
       }
 
-      allow get: if isMember();
-      allow list: if isSignedIn(); // Listing depends on client-side filtering
+      allow read: if isHotelStaff();
+      allow write: if isHotelStaff() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['admin', 'manager'];
 
-      match /{allSubcollections=**} {
-        allow read, write: if isMember();
+      match /rooms/{roomId} {
+        allow read, write: if isHotelStaff();
       }
-    }
-    
-    // Alerts subcollection
-    match /users/{userId}/alerts/{alertId} {
-      allow read, write: if isSignedIn() && request.auth.uid == userId;
+
+      match /reservations/{resId} {
+        allow read, write: if isHotelStaff();
+      }
     }
   }
 }
