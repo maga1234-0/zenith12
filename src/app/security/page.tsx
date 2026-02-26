@@ -1,13 +1,14 @@
+
 "use client";
 
 import { Sidebar } from "@/components/layout/sidebar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ShieldCheck, Lock, UserX, Activity, Eye, RefreshCw, Loader2, ShieldAlert } from "lucide-react";
+import { ShieldCheck, Lock, Activity, Eye, RefreshCw, Loader2, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from "@/firebase";
 import { collection, query, where, doc } from "firebase/firestore";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
@@ -17,6 +18,7 @@ export default function SecurityPage() {
   const { user } = useUser();
   const db = useFirestore();
   const [refreshKey, setRefreshKey] = useState(0);
+  const [isReady, setIsReady] = useState(false);
 
   const userDocRef = useMemoFirebase(() => {
     if (!db || !user) return null;
@@ -25,16 +27,23 @@ export default function SecurityPage() {
 
   const { data: profile } = useDoc(userDocRef);
 
+  // Safety delay to ensure provisioning is synced on server before listing
+  useEffect(() => {
+    if (profile) {
+      const timer = setTimeout(() => setIsReady(true), 500);
+      return () => clearTimeout(timer);
+    }
+  }, [profile]);
+
   const usersQuery = useMemoFirebase(() => {
-    if (!db || !profile) return null;
-    // Si Super Admin, on voit tout le monde, sinon juste l'hôtel
+    if (!db || !profile || !isReady) return null;
     if (profile.role === 'super_admin') {
       return query(collection(db, "users"));
     }
     return query(collection(db, "users"), where("hotelId", "==", profile.hotelId || HOTEL_ID));
-  }, [db, profile, refreshKey]);
+  }, [db, profile, isReady, refreshKey]);
 
-  const { data: users, isLoading } = useCollection(usersQuery);
+  const { data: users, isLoading: isUsersLoading } = useCollection(usersQuery);
 
   const stats = useMemo(() => {
     if (!users) return { active: 0, admins: 0, alerts: 0 };
@@ -49,14 +58,16 @@ export default function SecurityPage() {
     setRefreshKey(prev => prev + 1);
   };
 
+  const isLoading = isUsersLoading || !isReady;
+
   return (
-    <div className="flex min-h-screen bg-background">
+    <div className="flex min-h-screen bg-background text-foreground">
       <Sidebar />
       <main className="flex-1 flex flex-col overflow-hidden">
         <header className="h-16 border-b bg-card/30 backdrop-blur-md px-8 flex items-center justify-between sticky top-0 z-40">
           <div className="flex items-center gap-3">
             <ShieldCheck className="w-5 h-5 text-primary" />
-            <h1 className="text-xl font-headline font-bold text-foreground">Sécurité & Conformité</h1>
+            <h1 className="text-xl font-headline font-bold">Sécurité & Conformité</h1>
           </div>
           <Button size="sm" variant="outline" onClick={handleRefresh} className="gap-2 rounded-full border-muted">
             <RefreshCw className={cn("w-4 h-4", isLoading && "animate-spin")} /> 
@@ -109,8 +120,9 @@ export default function SecurityPage() {
             </CardHeader>
             <CardContent className="p-0">
               {isLoading ? (
-                <div className="py-20 flex justify-center">
+                <div className="py-24 flex flex-col items-center justify-center gap-4">
                   <Loader2 className="w-10 h-10 animate-spin text-primary opacity-20" />
+                  <p className="text-xs text-muted-foreground uppercase tracking-widest">Synchronisation des accès...</p>
                 </div>
               ) : (
                 <Table>

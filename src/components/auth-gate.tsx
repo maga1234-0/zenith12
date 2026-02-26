@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useUser, useFirestore, useDoc, useMemoFirebase, setDocumentNonBlocking, useAuth } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { Loader2, LogOut, AlertCircle } from 'lucide-react';
@@ -18,6 +18,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   const [isProvisioning, setIsProvisioning] = useState(false);
   const [showTimeoutMessage, setShowTimeoutMessage] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const provisioningAttempted = useRef(false);
 
   useEffect(() => {
     setMounted(true);
@@ -39,12 +40,10 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   }, [user, isUserLoading, pathname, router]);
 
   useEffect(() => {
-    let provisioningTimer: NodeJS.Timeout;
-
-    if (user && !isProfileLoading && !profile && db && !isProvisioning) {
+    if (user && !isProfileLoading && !profile && db && !provisioningAttempted.current) {
+      provisioningAttempted.current = true;
       setIsProvisioning(true);
       
-      // Mode démo Super Admin activé par le bouton de la login page
       const isSuperDemo = localStorage.getItem('zenith_super_admin_demo') === 'true';
       const isSuperEmail = user.email?.toLowerCase().includes('super') || user.email === 'admin@zenith-stay.com';
       const isSuper = isSuperDemo || isSuperEmail;
@@ -55,33 +54,27 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
         firstName: isSuperDemo ? 'Super' : (user.isAnonymous ? 'Invité' : (user.displayName?.split(' ')[0] || 'Directeur')),
         lastName: isSuperDemo ? 'Admin' : (user.isAnonymous ? 'Utilisateur' : (user.displayName?.split(' ')[1] || 'Général')),
         email: user.email || (isSuperDemo ? 'super-demo@zenith.com' : 'invite@zenith.com'),
-        phone: "+33 0 00 00 00 00", // Par défaut car obligatoire
+        phone: "+33 0 00 00 00 00",
         role: isSuper ? 'super_admin' : 'admin_hotel',
         isActive: true,
         createdAt: new Date().toISOString(),
       };
       
       setDocumentNonBlocking(doc(db, 'users', user.uid), userProfile, { merge: true });
-      
-      // On nettoie le flag après usage
       if (isSuperDemo) localStorage.removeItem('zenith_super_admin_demo');
 
-      provisioningTimer = setTimeout(() => {
+      setTimeout(() => {
         setIsProvisioning(false);
-      }, 2000);
+      }, 2500);
     }
-
-    return () => {
-      if (provisioningTimer) clearTimeout(provisioningTimer);
-    };
-  }, [user, isProfileLoading, profile, db, isProvisioning]);
+  }, [user, isProfileLoading, profile, db]);
 
   useEffect(() => {
     let timeoutTimer: NodeJS.Timeout;
     if (user && !profile && !isUserLoading) {
       timeoutTimer = setTimeout(() => {
         setShowTimeoutMessage(true);
-      }, 8000);
+      }, 10000);
     } else {
       setShowTimeoutMessage(false);
     }
@@ -91,6 +84,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   }, [user, profile, isUserLoading]);
 
   const handleSignOut = async () => {
+    provisioningAttempted.current = false;
     await signOut(auth);
     router.push('/login');
   };
@@ -98,12 +92,6 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   if (pathname === '/login') {
     return <>{children}</>;
   }
-
-  const getLoadingMessage = () => {
-    if (!mounted) return 'Chargement sécurisé...';
-    if (isProvisioning) return 'Initialisation des accès...';
-    return 'Chargement sécurisé...'; // Unifié pour éviter les erreurs d'hydratation
-  };
 
   const showLoading = isUserLoading || (user && (isProfileLoading || (!profile && isProvisioning) || !profile));
 
@@ -119,15 +107,15 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
           <div className="space-y-3">
             <h2 className="text-lg font-headline font-bold uppercase tracking-[0.4em] text-foreground">Zenith Stay</h2>
             <p className="text-[10px] uppercase tracking-widest text-muted-foreground animate-pulse">
-              {getLoadingMessage()}
+              Authentification sécurisée...
             </p>
           </div>
 
-          {showTimeoutMessage && mounted && (
+          {showTimeoutMessage && (
             <div className="pt-8 space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-1000">
               <div className="flex items-center gap-2 justify-center text-accent text-xs">
                 <AlertCircle className="w-4 h-4" />
-                <p>Connexion sécurisée en cours...</p>
+                <p>Initialisation du profil en cours...</p>
               </div>
               <div className="flex flex-col gap-2">
                 <Button variant="outline" size="sm" onClick={() => window.location.reload()} className="text-[10px] uppercase font-bold tracking-widest border-muted">
@@ -144,8 +132,6 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
       </div>
     );
   }
-
-  if (!user || !profile) return null;
 
   return <>{children}</>;
 }
