@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Sidebar } from "@/components/layout/sidebar";
@@ -157,6 +158,10 @@ export default function ReservationsPage() {
     };
 
     addDocumentNonBlocking(collection(db, "hotels", HOTEL_ID, "reservations"), docData);
+    // Mettre à jour le statut de la chambre à occupé
+    updateDocumentNonBlocking(doc(db, "hotels", HOTEL_ID, "rooms", newBooking.roomId), {
+      status: 'occupied'
+    });
     
     setIsNewBookingOpen(false);
     setNewBooking({
@@ -172,30 +177,53 @@ export default function ReservationsPage() {
     });
 
     toast({
-      title: "Réservation initiée",
-      description: `La réservation ${resId} pour ${newBooking.guestName} est en cours de traitement.`,
+      title: "Réservation créée",
+      description: `La chambre ${docData.roomNumber} est maintenant réservée pour ${newBooking.guestName}.`,
     });
   };
 
-  const handleUpdateStatus = (reservationId: string, newStatus: string) => {
+  const handleUpdateStatus = (reservation: any, newStatus: string) => {
     if (!db) return;
-    updateDocumentNonBlocking(doc(db, "hotels", HOTEL_ID, "reservations", reservationId), {
+    
+    // Mettre à jour la réservation
+    updateDocumentNonBlocking(doc(db, "hotels", HOTEL_ID, "reservations", reservation.id), {
       status: newStatus,
       updatedAt: serverTimestamp()
     });
-    toast({
-      title: "Statut mis à jour",
-      description: `La réservation est maintenant : ${newStatus}`,
-    });
+
+    // Si le statut est "Terminé", libérer la chambre
+    if (newStatus === "Terminé" && reservation.roomId) {
+      updateDocumentNonBlocking(doc(db, "hotels", HOTEL_ID, "rooms", reservation.roomId), {
+        status: 'available'
+      });
+      toast({
+        title: "Check-out effectué",
+        description: `La chambre ${reservation.roomNumber} est à nouveau disponible.`,
+      });
+    } else {
+      toast({
+        title: "Statut mis à jour",
+        description: `Réservation : ${newStatus}`,
+      });
+    }
   };
 
-  const handleDeleteReservation = (reservationId: string) => {
+  const handleDeleteReservation = (reservation: any) => {
     if (!db) return;
-    deleteDocumentNonBlocking(doc(db, "hotels", HOTEL_ID, "reservations", reservationId));
+
+    // Avant de supprimer, libérer la chambre
+    if (reservation.roomId) {
+      updateDocumentNonBlocking(doc(db, "hotels", HOTEL_ID, "rooms", reservation.roomId), {
+        status: 'available'
+      });
+    }
+
+    deleteDocumentNonBlocking(doc(db, "hotels", HOTEL_ID, "reservations", reservation.id));
+    
     toast({
       variant: "destructive",
-      title: "Réservation supprimée",
-      description: "L'enregistrement a été retiré du système.",
+      title: "Réservation annulée",
+      description: `La chambre ${reservation.roomNumber} a été libérée.`,
     });
   };
 
@@ -270,7 +298,7 @@ export default function ReservationsPage() {
                         <SelectContent className="bg-popover border-muted">
                           {rooms?.map(room => (
                             <SelectItem key={room.id} value={room.id}>
-                              Chambre {room.num} ({room.type})
+                              Chambre {room.num} ({room.type}) - {room.status}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -419,19 +447,19 @@ export default function ReservationsPage() {
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-56 bg-card border-muted shadow-2xl">
                               <DropdownMenuLabel className="text-[10px] uppercase font-bold tracking-widest opacity-50">Gestion du statut</DropdownMenuLabel>
-                              <DropdownMenuItem className="text-xs cursor-pointer gap-2" onClick={() => handleUpdateStatus(res.id, "Confirmé")}>
+                              <DropdownMenuItem onSelect={() => handleUpdateStatus(res, "Confirmé")} className="text-xs cursor-pointer gap-2">
                                 <Clock className="w-3.5 h-3.5 text-primary" /> Confirmer
                               </DropdownMenuItem>
-                              <DropdownMenuItem className="text-xs cursor-pointer gap-2" onClick={() => handleUpdateStatus(res.id, "Arrivé")}>
+                              <DropdownMenuItem onSelect={() => handleUpdateStatus(res, "Arrivé")} className="text-xs cursor-pointer gap-2">
                                 <CheckCircle2 className="w-3.5 h-3.5 text-accent" /> Marquer comme Arrivé
                               </DropdownMenuItem>
-                              <DropdownMenuItem className="text-xs cursor-pointer gap-2" onClick={() => handleUpdateStatus(res.id, "Terminé")}>
-                                <LogOut className="w-3.5 h-3.5 text-muted-foreground" /> Terminer le séjour
+                              <DropdownMenuItem onSelect={() => handleUpdateStatus(res, "Terminé")} className="text-xs cursor-pointer gap-2">
+                                <LogOut className="w-3.5 h-3.5 text-muted-foreground" /> Terminer le séjour (Check-out)
                               </DropdownMenuItem>
                               <DropdownMenuSeparator />
                               <DropdownMenuItem 
+                                onSelect={() => handleDeleteReservation(res)}
                                 className="text-xs cursor-pointer text-destructive focus:text-destructive gap-2" 
-                                onClick={() => handleDeleteReservation(res.id)}
                               >
                                 <Trash2 className="w-3.5 h-3.5" /> Annuler la réservation
                               </DropdownMenuItem>
