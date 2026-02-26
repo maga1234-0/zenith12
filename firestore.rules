@@ -29,12 +29,26 @@ service cloud.firestore {
 
     // Access to users
     match /users/{userId} {
-      allow read, write: if isSuperAdmin() || (isSignedIn() && request.auth.uid == userId);
-      
-      allow list: if isSuperAdmin() || 
-        (isSignedIn() && getUserData().hotelId == resource.data.hotelId && getUserData().role in ['admin_hotel', 'manager']);
-      
+      // Basic profile access for all authenticated users
       allow get: if isSignedIn();
+      
+      // Listing users is restricted to super admins or hotel admins/managers for their own hotel
+      allow list: if isSuperAdmin() || 
+        (isSignedIn() && getUserData().role in ['admin_hotel', 'manager'] && getUserData().hotelId == resource.data.hotelId);
+
+      // Profile creation: super admin, the user themselves, or a hotel admin/manager for their hotel
+      allow create: if isSuperAdmin() || 
+        (isSignedIn() && request.auth.uid == userId) ||
+        (isSignedIn() && getUserData().role in ['admin_hotel', 'manager'] && request.resource.data.hotelId == getUserData().hotelId);
+
+      // Profile updates: super admin, the user themselves, or a hotel admin/manager for their hotel
+      allow update: if isSuperAdmin() || 
+        (isSignedIn() && request.auth.uid == userId) ||
+        (isSignedIn() && getUserData().role in ['admin_hotel', 'manager'] && resource.data.hotelId == getUserData().hotelId);
+
+      // Profile deletion: super admin or hotel admin/manager for their hotel
+      allow delete: if isSuperAdmin() ||
+        (isSignedIn() && getUserData().role in ['admin_hotel', 'manager'] && resource.data.hotelId == getUserData().hotelId);
     }
 
     match /hotels/{hotelId} {
