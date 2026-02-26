@@ -2,7 +2,7 @@
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Bed, Users, TrendingUp, DollarSign } from "lucide-react";
+import { Bed, TrendingUp, DollarSign, Banknote } from "lucide-react";
 import { useMemo } from "react";
 import { useSettings } from "@/context/settings-context";
 
@@ -20,6 +20,11 @@ export function StatsGrid({ rooms, reservations }: StatsGridProps) {
     const occupancyRate = (occupiedRooms / totalRooms) * 100;
     
     const totalRevenue = reservations.reduce((acc, res) => acc + (Number(res.amount) || 0), 0);
+    // Le bénéfice net correspond au montant total des réservations terminées (payées)
+    const netProfit = reservations
+      .filter(r => r.status === 'Terminé')
+      .reduce((acc, res) => acc + (Number(res.amount) || 0), 0);
+    
     const adr = occupiedRooms > 0 ? totalRevenue / occupiedRooms : 0;
     const revPar = totalRooms > 0 ? totalRevenue / totalRooms : 0;
 
@@ -32,24 +37,24 @@ export function StatsGrid({ rooms, reservations }: StatsGridProps) {
         color: "text-primary",
       },
       {
+        title: "Bénéfice Net",
+        value: `${currencySymbol}${netProfit.toLocaleString()}`,
+        trend: "Collecté (Check-outs)",
+        icon: Banknote,
+        color: "text-accent",
+      },
+      {
         title: "ADR (Prix moyen)",
         value: `${currencySymbol}${adr.toFixed(2)}`,
         trend: "Tarif journalier moyen",
         icon: DollarSign,
-        color: "text-accent",
+        color: "text-chart-2",
       },
       {
         title: "RevPAR",
         value: `${currencySymbol}${revPar.toFixed(2)}`,
         trend: "Revenu par chambre",
         icon: TrendingUp,
-        color: "text-chart-2",
-      },
-      {
-        title: "Clients actifs",
-        value: reservations.filter(r => r.status === 'Confirmé' || r.status === 'Arrivé').length.toString(),
-        trend: "Total des enregistrements",
-        icon: Users,
         color: "text-chart-3",
       },
     ];
