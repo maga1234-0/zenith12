@@ -84,23 +84,35 @@ export default function Dashboard() {
 
   const chartData = useMemo(() => {
     const days = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
-    if (!reservations) return days.map(day => ({ name: day, rev: 0, preview: 0 }));
+    if (!reservations || reservations.length === 0) {
+      return days.map(day => ({ name: day, rev: 0, preview: 0 }));
+    }
 
     const revenueByDay = new Array(7).fill(0);
     
     reservations.forEach(res => {
+      // On ne compte que les réservations payées (Terminées) ou confirmées pour le revenu réel vs projection
       const date = res.createdAt?.toDate ? res.createdAt.toDate() : (res.createdAt ? new Date(res.createdAt) : null);
       if (date) {
+        // Obtenir l'index du jour (0-6, avec Lundi = 0)
         const dayIndex = (date.getDay() + 6) % 7;
-        revenueByDay[dayIndex] += (Number(res.amount) || 0);
+        const amount = Number(res.amount) || 0;
+        
+        if (res.status === 'Terminé') {
+          revenueByDay[dayIndex] += amount;
+        }
       }
     });
 
-    return days.map((day, i) => ({
-      name: day,
-      rev: revenueByDay[i] || (1500 + Math.random() * 1000),
-      preview: (revenueByDay[i] * 1.2) || (1800 + Math.random() * 1200)
-    }));
+    return days.map((day, i) => {
+      const realRev = revenueByDay[i];
+      return {
+        name: day,
+        rev: realRev,
+        // La projection est basée sur le réel plus une estimation (ici +20% symbolique si du réel existe)
+        preview: realRev > 0 ? realRev * 1.2 : 0
+      };
+    });
   }, [reservations]);
 
   if (roomsLoading || resLoading) {
