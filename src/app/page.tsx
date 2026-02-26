@@ -6,14 +6,15 @@ import { StatsGrid } from "@/components/dashboard/stats-grid";
 import { RecentActivity } from "@/components/dashboard/recent-activity";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Search, Bell, UserCircle, Info, AlertTriangle, ShieldAlert, Loader2, TrendingUp } from "lucide-react";
-import { Area, AreaChart, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, defs, linearGradient, stop } from "recharts";
+import { Search, Bell, UserCircle, Info, AlertTriangle, ShieldAlert, Loader2, TrendingUp, FileText } from "lucide-react";
+import { Area, AreaChart, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useState, useMemo } from "react";
 import { cn } from "@/lib/utils";
 import { useCollection, useFirestore, useMemoFirebase, useUser } from "@/firebase";
 import { collection, query } from "firebase/firestore";
 import { useSettings } from "@/context/settings-context";
+import { useToast } from "@/hooks/use-toast";
 
 const HOTEL_ID = "zenith-01";
 
@@ -41,7 +42,8 @@ const mockAlerts = [
 export default function Dashboard() {
   const { user } = useUser();
   const db = useFirestore();
-  const { currencySymbol, localeCode } = useSettings();
+  const { toast } = useToast();
+  const { currencySymbol } = useSettings();
   const [alerts, setAlerts] = useState(mockAlerts);
   const unreadCount = alerts.filter(a => !a.read).length;
 
@@ -70,6 +72,16 @@ export default function Dashboard() {
     }
   };
 
+  const handleExportPDF = () => {
+    toast({
+      title: "Préparation du rapport",
+      description: "Le rapport PDF est en cours de génération...",
+    });
+    setTimeout(() => {
+      window.print();
+    }, 500);
+  };
+
   const chartData = useMemo(() => {
     const days = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
     if (!reservations) return days.map(day => ({ name: day, rev: 0, preview: 0 }));
@@ -79,14 +91,14 @@ export default function Dashboard() {
     reservations.forEach(res => {
       const date = res.createdAt?.toDate ? res.createdAt.toDate() : (res.createdAt ? new Date(res.createdAt) : null);
       if (date) {
-        const dayIndex = (date.getDay() + 6) % 7; // Map Sun(0)-Sat(6) to Lun(0)-Dim(6)
+        const dayIndex = (date.getDay() + 6) % 7;
         revenueByDay[dayIndex] += (Number(res.amount) || 0);
       }
     });
 
     return days.map((day, i) => ({
       name: day,
-      rev: revenueByDay[i] || (1500 + Math.random() * 1000), // Mix real data with stylish mock for empty days
+      rev: revenueByDay[i] || (1500 + Math.random() * 1000),
       preview: (revenueByDay[i] * 1.2) || (1800 + Math.random() * 1200)
     }));
   }, [reservations]);
@@ -100,10 +112,12 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="flex min-h-screen bg-background">
-      <Sidebar />
+    <div className="flex min-h-screen bg-background print:bg-white">
+      <div className="print:hidden">
+        <Sidebar />
+      </div>
       <main className="flex-1 flex flex-col overflow-hidden">
-        <header className="h-16 border-b bg-card/30 backdrop-blur-md px-8 flex items-center justify-between sticky top-0 z-40">
+        <header className="h-16 border-b bg-card/30 backdrop-blur-md px-8 flex items-center justify-between sticky top-0 z-40 print:hidden">
           <div className="flex items-center gap-4 w-1/3">
             <div className="relative w-full max-w-sm">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -166,30 +180,38 @@ export default function Dashboard() {
           </div>
         </header>
 
-        <div className="flex-1 overflow-y-auto p-8 space-y-8 no-scrollbar">
-          <div className="flex justify-between items-end">
+        <div className="flex-1 overflow-y-auto p-8 space-y-8 no-scrollbar print:p-0">
+          <div className="flex justify-between items-end print:mb-8">
             <div>
               <h2 className="text-3xl font-headline font-bold text-foreground">Tableau de Bord</h2>
               <p className="text-muted-foreground mt-1 text-sm">Performances en temps réel pour Zenith Stay</p>
             </div>
-            <div className="flex gap-2">
-              <Button variant="outline" size="sm" className="bg-card/50 text-xs font-bold uppercase tracking-widest">Générer Rapport PDF</Button>
+            <div className="flex gap-2 print:hidden">
+              <Button 
+                onClick={handleExportPDF}
+                variant="outline" 
+                size="sm" 
+                className="bg-card/50 text-xs font-bold uppercase tracking-widest gap-2"
+              >
+                <FileText className="w-4 h-4" />
+                Générer Rapport PDF
+              </Button>
             </div>
           </div>
 
           <StatsGrid rooms={rooms || []} reservations={reservations || []} />
 
           <div className="grid gap-6 grid-cols-1 lg:grid-cols-3">
-            <Card className="lg:col-span-2 bg-card/30 border-muted relative overflow-hidden group">
-              <div className="absolute top-0 right-0 p-6 opacity-10 group-hover:opacity-20 transition-opacity">
+            <Card className="lg:col-span-2 bg-card/30 border-muted relative overflow-hidden group print:border-none print:bg-white">
+              <div className="absolute top-0 right-0 p-6 opacity-10 group-hover:opacity-20 transition-opacity print:hidden">
                 <TrendingUp className="w-24 h-24 text-primary" />
               </div>
-              <CardHeader className="flex flex-row items-center justify-between border-b border-muted/50 pb-6">
+              <CardHeader className="flex flex-row items-center justify-between border-b border-muted/50 pb-6 print:border-b-2 print:border-black">
                 <div>
-                  <CardTitle className="text-lg font-headline font-bold">Analyse des Revenus</CardTitle>
-                  <p className="text-xs text-muted-foreground mt-1">Revenus hebdomadaires réels vs projections ({currencySymbol})</p>
+                  <CardTitle className="text-lg font-headline font-bold print:text-black">Analyse des Revenus</CardTitle>
+                  <p className="text-xs text-muted-foreground mt-1 print:text-black">Revenus hebdomadaires réels vs projections ({currencySymbol})</p>
                 </div>
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-4 print:hidden">
                   <div className="flex items-center gap-1.5">
                     <div className="w-3 h-3 rounded-full bg-primary" />
                     <span className="text-[10px] uppercase font-bold text-muted-foreground">Réel</span>
@@ -258,11 +280,12 @@ export default function Dashboard() {
               </CardContent>
             </Card>
 
-            <RecentActivity />
+            <div className="print:hidden">
+              <RecentActivity />
+            </div>
           </div>
         </div>
       </main>
     </div>
   );
 }
-
