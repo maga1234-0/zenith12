@@ -148,28 +148,28 @@ export default function SettingsPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
                     <Label className="text-[10px] uppercase font-bold tracking-widest opacity-60">{t('firstName')} ({t('required')})</Label>
-                    <Input 
+                    <input 
                       value={profileForm.firstName}
                       onChange={(e) => setProfileForm({...profileForm, firstName: e.target.value})}
-                      className="bg-muted/30 border-muted rounded-xl h-11" 
+                      className="w-full h-11 bg-muted/30 border border-muted rounded-xl px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
                     />
                   </div>
                   <div className="space-y-2">
                     <Label className="text-[10px] uppercase font-bold tracking-widest opacity-60">{t('lastName')}</Label>
-                    <Input 
+                    <input 
                       value={profileForm.lastName}
                       onChange={(e) => setProfileForm({...profileForm, lastName: e.target.value})}
-                      className="bg-muted/30 border-muted rounded-xl h-11" 
+                      className="w-full h-11 bg-muted/30 border border-muted rounded-xl px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
                     />
                   </div>
                   <div className="space-y-2">
                     <Label className="text-[10px] uppercase font-bold tracking-widest opacity-60">{t('email')}</Label>
                     <div className="relative">
                       <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                      <Input 
+                      <input 
                         value={profileForm.email}
                         onChange={(e) => setProfileForm({...profileForm, email: e.target.value})}
-                        className="bg-muted/30 border-muted rounded-xl h-11 pl-10" 
+                        className="w-full h-11 bg-muted/30 border border-muted rounded-xl pl-10 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
                       />
                     </div>
                   </div>
@@ -177,11 +177,11 @@ export default function SettingsPage() {
                     <Label className="text-[10px] uppercase font-bold tracking-widest opacity-60">{t('phone')} ({t('required')})</Label>
                     <div className="relative">
                       <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                      <Input 
+                      <input 
                         value={profileForm.phone}
                         onChange={(e) => setProfileForm({...profileForm, phone: e.target.value})}
                         placeholder="+33 ..."
-                        className="bg-muted/30 border-muted rounded-xl h-11 pl-10" 
+                        className="w-full h-11 bg-muted/30 border border-muted rounded-xl pl-10 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
                       />
                     </div>
                   </div>
@@ -199,11 +199,11 @@ export default function SettingsPage() {
               <CardContent className="space-y-6 pt-6">
                 <div className="grid gap-2">
                   <Label htmlFor="system-name" className="text-[10px] uppercase font-bold tracking-widest opacity-60">{t('pms_display_name')}</Label>
-                  <Input 
+                  <input 
                     id="system-name" 
                     value={localSystemName} 
                     onChange={(e) => setLocalSystemName(e.target.value)}
-                    className="bg-muted/30 border-muted rounded-xl h-11" 
+                    className="w-full h-11 bg-muted/30 border border-muted rounded-xl px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
                   />
                 </div>
                 <div className="flex items-center justify-between py-2">
@@ -237,6 +237,10 @@ export default function SettingsPage() {
                       <option>Euro (EUR)</option>
                       <option>US Dollar (USD)</option>
                       <option>British Pound (GBP)</option>
+                      <option>Franc Congolais (CDF)</option>
+                      <option>Franc Rwandais (RWF)</option>
+                      <option>Kenyan Shilling (KES)</option>
+                      <option>Ugandan Shilling (UGX)</option>
                     </select>
                   </div>
                   <div className="space-y-2">

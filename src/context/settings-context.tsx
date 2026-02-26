@@ -139,6 +139,10 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     if (settings.currency.includes("USD")) return "$";
     if (settings.currency.includes("GBP")) return "£";
     if (settings.currency.includes("EUR")) return "€";
+    if (settings.currency.includes("CDF")) return "FC";
+    if (settings.currency.includes("RWF")) return "RF";
+    if (settings.currency.includes("KES")) return "KSh";
+    if (settings.currency.includes("UGX")) return "USh";
     return "$";
   }, [settings.currency]);
 
@@ -146,12 +150,15 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     if (settings.currency.includes("USD")) return "USD";
     if (settings.currency.includes("GBP")) return "GBP";
     if (settings.currency.includes("EUR")) return "EUR";
+    if (settings.currency.includes("CDF")) return "CDF";
+    if (settings.currency.includes("RWF")) return "RWF";
+    if (settings.currency.includes("KES")) return "KES";
+    if (settings.currency.includes("UGX")) return "UGX";
     return "USD";
   }, [settings.currency]);
 
   const localeCode = useMemo(() => {
     if (settings.language.toLowerCase().includes("english")) return "en-GB";
-    if (settings.language.toLowerCase().includes("german")) return "de-DE";
     return "fr-FR";
   }, [settings.language]);
 
