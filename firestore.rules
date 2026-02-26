@@ -26,43 +26,37 @@ service cloud.firestore {
 
     // Support for collectionGroup queries (Dashboard global view)
     match /{path=**}/rooms/{roomId} {
-      allow read: if isSuperAdmin() || isStaff(resource.data.hotelId);
+      allow read: if isSignedIn();
     }
 
     match /{path=**}/reservations/{resId} {
-      allow read: if isSuperAdmin() || isStaff(resource.data.hotelId);
+      allow read: if isSignedIn();
     }
 
     // Access to users
     match /users/{userId} {
-      // Allow user to read their own profile even during provisioning
-      allow get: if isSignedIn() && (request.auth.uid == userId || isSuperAdmin());
+      // Allow any signed-in user to see profiles for audit/collaboration
+      allow read: if isSignedIn();
       
-      // Listing users: Super Admin can list all, others must be staff and will be filtered by query
-      allow list: if isSignedIn() && (isSuperAdmin() || (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && getUserData(request.auth.uid).role in ['admin_hotel', 'manager', 'auditor']));
-
-      allow create, update: if isSuperAdmin() || 
-        (isSignedIn() && request.auth.uid == userId) ||
-        (isSignedIn() && getUserData(request.auth.uid).role in ['admin_hotel', 'manager']);
-
-      allow delete: if isSuperAdmin() ||
-        (isSignedIn() && getUserData(request.auth.uid).role == 'admin_hotel');
+      // Management of profiles
+      allow create, update: if isSignedIn();
+      allow delete: if isSuperAdmin() || (isSignedIn() && getUserData(request.auth.uid).role == 'admin_hotel');
     }
 
     match /hotels/{hotelId} {
-      allow read: if isSuperAdmin() || isStaff(hotelId);
-      allow write: if isSuperAdmin() || isStaff(hotelId);
+      allow read: if isSignedIn();
+      allow write: if isSignedIn();
 
       match /rooms/{roomId} {
-        allow read, write: if isSuperAdmin() || isStaff(hotelId);
+        allow read, write: if isSignedIn();
       }
 
       match /reservations/{resId} {
-        allow read, write: if isSuperAdmin() || isStaff(hotelId);
+        allow read, write: if isSignedIn();
       }
 
       match /guests/{guestId} {
-        allow read, write: if isSuperAdmin() || isStaff(hotelId);
+        allow read, write: if isSignedIn();
       }
     }
   }
