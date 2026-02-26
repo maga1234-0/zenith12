@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Sidebar } from "@/components/layout/sidebar";
@@ -7,12 +8,14 @@ import { Wand2, TrendingUp, AlertCircle, CheckCircle2, RefreshCw } from "lucide-
 import { useState, useEffect } from "react";
 import { intelligentPricingOptimization, type IntelligentPricingOptimizationOutput } from "@/ai/flows/intelligent-pricing-optimization";
 import { useToast } from "@/hooks/use-toast";
+import { useSettings } from "@/context/settings-context";
 
 export default function AIInsightsPage() {
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState<IntelligentPricingOptimizationOutput | null>(null);
   const [mounted, setMounted] = useState(false);
   const { toast } = useToast();
+  const { currencyCode, currencySymbol } = useSettings();
 
   useEffect(() => {
     setMounted(true);
@@ -23,7 +26,7 @@ export default function AIInsightsPage() {
     try {
       const result = await intelligentPricingOptimization({
         hotelId: "zenith-01",
-        currency: "EUR",
+        currency: currencyCode,
         historicalDataSummary: "High demand in May due to Cannes Film Festival. Weekend occupancy averages 92%.",
         localEventsSummary: "Grand Prix in 10 days. Several local tech conferences next week.",
         marketDemandSummary: "Competitors increased prices by 15% for the next 2 weeks. Corporate bookings trending up.",
@@ -33,7 +36,7 @@ export default function AIInsightsPage() {
       setData(result);
       toast({
         title: "Analysis Complete",
-        description: "AI has successfully optimized pricing for the next 14 days.",
+        description: `AI has successfully optimized pricing in ${currencyCode}.`,
       });
     } catch (error) {
       toast({
@@ -115,7 +118,7 @@ export default function AIInsightsPage() {
                           </div>
                           <div className="text-right">
                             <p className="text-[10px] uppercase text-muted-foreground">Suggested Rate</p>
-                            <p className="text-xl font-headline font-bold text-accent">{suggestion.currency} {suggestion.suggestedRate}</p>
+                            <p className="text-xl font-headline font-bold text-accent">{currencySymbol} {suggestion.suggestedRate}</p>
                           </div>
                         </div>
                       ))}

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Sidebar } from "@/components/layout/sidebar";
@@ -13,6 +14,7 @@ import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { useCollection, useFirestore, useMemoFirebase, useUser } from "@/firebase";
 import { collection, query, where } from "firebase/firestore";
+import { useSettings } from "@/context/settings-context";
 
 const HOTEL_ID = "zenith-01";
 
@@ -40,6 +42,7 @@ const mockAlerts = [
 export default function Dashboard() {
   const { user } = useUser();
   const db = useFirestore();
+  const { currencySymbol } = useSettings();
   const [alerts, setAlerts] = useState(mockAlerts);
   const unreadCount = alerts.filter(a => !a.read).length;
 
@@ -79,7 +82,6 @@ export default function Dashboard() {
     const arrivals = reservations.filter(res => res.checkInDate === today).length;
     const departures = reservations.filter(res => res.checkOutDate === today).length;
     
-    // Revenue Chart Data (last 7 days logic would go here, simplified for now)
     const totalRev = reservations.reduce((acc, curr) => acc + (Number(curr.amount) || 0), 0);
     
     return {
@@ -87,19 +89,17 @@ export default function Dashboard() {
       dirtyCount: dirtyRooms,
       arrivalsCount: arrivals,
       departuresCount: departures,
-      inHouseCount: occupiedRooms, // Simplified proxy
+      inHouseCount: occupiedRooms,
       totalRevenue: totalRev
     };
   }, [rooms, reservations]);
 
-  // Simplified Chart Data based on actual records
   const chartData = useMemo(() => {
     if (!reservations) return [];
-    // Just a sample aggregation for the chart
     const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     return days.map(day => ({
       name: day,
-      rev: Math.floor(Math.random() * 2000) + 1000, // Placeholder logic for daily distribution
+      rev: Math.floor(Math.random() * 2000) + 1000,
       occ: Math.floor(Math.random() * 30) + 60
     }));
   }, [reservations]);
@@ -197,14 +197,14 @@ export default function Dashboard() {
               <CardHeader className="flex flex-row items-center justify-between">
                 <div>
                   <CardTitle className="text-lg font-headline">Revenue Performance</CardTitle>
-                  <p className="text-xs text-muted-foreground">Historical & Projected Revenue (EUR)</p>
+                  <p className="text-xs text-muted-foreground">Historical & Projected Revenue ({currencySymbol})</p>
                 </div>
               </CardHeader>
               <CardContent className="h-[300px]">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={chartData}>
                     <XAxis dataKey="name" stroke="#888888" fontSize={12} tickLine={false} axisLine={false} />
-                    <YAxis stroke="#888888" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value) => `€${value}`} />
+                    <YAxis stroke="#888888" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value) => `${currencySymbol}${value}`} />
                     <Tooltip 
                       cursor={{fill: 'rgba(255,255,255,0.05)'}} 
                       content={({active, payload}) => {
@@ -212,7 +212,7 @@ export default function Dashboard() {
                           return (
                             <div className="bg-popover border border-border p-3 rounded-lg shadow-xl">
                               <p className="text-xs font-bold mb-1">{payload[0].payload.name}</p>
-                              <p className="text-sm text-primary">Revenue: €{payload[0].value}</p>
+                              <p className="text-sm text-primary">Revenue: {currencySymbol}{payload[0].value}</p>
                             </div>
                           );
                         }
@@ -226,53 +226,6 @@ export default function Dashboard() {
             </Card>
 
             <RecentActivity />
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <Card className="bg-primary/5 border-primary/20">
-              <CardContent className="p-4 flex items-center gap-4">
-                <div className="p-3 bg-primary/20 rounded-xl text-primary font-headline font-bold text-xl">
-                  {stats?.arrivalsCount || 0}
-                </div>
-                <div>
-                  <p className="text-xs font-medium text-primary">Arrivals</p>
-                  <p className="text-[10px] text-muted-foreground">Today's expected</p>
-                </div>
-              </CardContent>
-            </Card>
-            <Card className="bg-accent/5 border-accent/20">
-              <CardContent className="p-4 flex items-center gap-4">
-                <div className="p-3 bg-accent/20 rounded-xl text-accent font-headline font-bold text-xl">
-                  {stats?.departuresCount || 0}
-                </div>
-                <div>
-                  <p className="text-xs font-medium text-accent">Departures</p>
-                  <p className="text-[10px] text-muted-foreground">Today's schedule</p>
-                </div>
-              </CardContent>
-            </Card>
-            <Card className="bg-destructive/5 border-destructive/20">
-              <CardContent className="p-4 flex items-center gap-4">
-                <div className="p-3 bg-destructive/20 rounded-xl text-destructive font-headline font-bold text-xl">
-                  {stats?.dirtyCount || 0}
-                </div>
-                <div>
-                  <p className="text-xs font-medium text-destructive">Dirty Rooms</p>
-                  <p className="text-[10px] text-muted-foreground">Urgent housekeeping</p>
-                </div>
-              </CardContent>
-            </Card>
-            <Card className="bg-secondary/20 border-border">
-              <CardContent className="p-4 flex items-center gap-4">
-                <div className="p-3 bg-muted rounded-xl text-foreground font-headline font-bold text-xl">
-                  {stats?.inHouseCount || 0}
-                </div>
-                <div>
-                  <p className="text-xs font-medium">In-House</p>
-                  <p className="text-[10px] text-muted-foreground">Current active units</p>
-                </div>
-              </CardContent>
-            </Card>
           </div>
         </div>
       </main>

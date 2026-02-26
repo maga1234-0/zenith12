@@ -280,7 +280,7 @@ export default function StaffManagementPage() {
         </div>
       </main>
 
-      {/* Add/Edit Dialogs */}
+      {/* Add Staff Dialog */}
       <Dialog open={isAddStaffOpen} onOpenChange={setIsAddStaffOpen}>
         <DialogContent className="sm:max-w-[450px] bg-card border-muted text-card-foreground">
           <DialogHeader><DialogTitle className="font-headline font-bold text-xl">New Staff Member</DialogTitle></DialogHeader>
@@ -325,6 +325,7 @@ export default function StaffManagementPage() {
         </DialogContent>
       </Dialog>
 
+      {/* Edit Staff Dialog */}
       <Dialog open={isEditStaffOpen} onOpenChange={setIsEditStaffOpen}>
         <DialogContent className="sm:max-w-[425px] bg-card border-muted text-card-foreground">
           <DialogHeader><DialogTitle className="font-headline font-bold text-xl">Edit Staff Profile</DialogTitle></DialogHeader>

@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, useMemo } from "react";
@@ -13,6 +14,7 @@ interface SettingsContextType {
   settings: SystemSettings;
   updateSettings: (newSettings: Partial<SystemSettings>) => void;
   currencySymbol: string;
+  currencyCode: string;
   localeCode: string;
 }
 
@@ -22,7 +24,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   const [settings, setSettings] = useState<SystemSettings>({
     systemName: "Zenith Stay",
     autoBackups: true,
-    currency: "Euro (EUR)",
+    currency: "US Dollar (USD)",
     language: "English (UK)",
   });
 
@@ -44,9 +46,15 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   };
 
   const currencySymbol = useMemo(() => {
-    if (settings.currency.includes("USD")) return "$";
+    if (settings.currency.includes("EUR")) return "€";
     if (settings.currency.includes("GBP")) return "£";
-    return "€";
+    return "$";
+  }, [settings.currency]);
+
+  const currencyCode = useMemo(() => {
+    if (settings.currency.includes("EUR")) return "EUR";
+    if (settings.currency.includes("GBP")) return "GBP";
+    return "USD";
   }, [settings.currency]);
 
   const localeCode = useMemo(() => {
@@ -57,7 +65,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   }, [settings.language]);
 
   return (
-    <SettingsContext.Provider value={{ settings, updateSettings, currencySymbol, localeCode }}>
+    <SettingsContext.Provider value={{ settings, updateSettings, currencySymbol, currencyCode, localeCode }}>
       {children}
     </SettingsContext.Provider>
   );
