@@ -97,6 +97,8 @@ export default function ReservationsPage() {
   const { data: profile } = useDoc(userDocRef);
 
   const hotelId = profile?.hotelId || "zenith-01";
+  const role = profile?.role || 'staff';
+  const isReadOnly = role === 'auditor';
 
   const roomsQuery = useMemoFirebase(() => {
     if (!db || !hotelId) return null;
@@ -145,6 +147,7 @@ export default function ReservationsPage() {
   };
 
   const handleCreateBooking = () => {
+    if (isReadOnly) return;
     if (!db || !newBooking.guestName || !newBooking.roomId) {
       toast({
         variant: "destructive",
@@ -189,7 +192,7 @@ export default function ReservationsPage() {
   };
 
   const handleUpdateStatus = (reservation: any, newStatus: string) => {
-    if (!db) return;
+    if (!db || isReadOnly) return;
     
     updateDocumentNonBlocking(doc(db, "hotels", hotelId, "reservations", reservation.id), {
       status: newStatus,
@@ -213,7 +216,7 @@ export default function ReservationsPage() {
   };
 
   const handleDeleteReservation = (reservation: any) => {
-    if (!db) return;
+    if (!db || isReadOnly) return;
 
     if (reservation.roomId) {
       updateDocumentNonBlocking(doc(db, "hotels", hotelId, "rooms", reservation.roomId), {
@@ -248,121 +251,125 @@ export default function ReservationsPage() {
             <h1 className="text-xl font-headline font-bold">Moteur de réservation</h1>
           </div>
           <div className="flex items-center gap-3">
-            <Link href="/inventory">
-              <Button variant="outline" size="sm" className="rounded-full gap-2 text-xs">
-                <Settings className="w-4 h-4" /> Gérer les unités
-              </Button>
-            </Link>
+            {!isReadOnly && (
+              <>
+                <Link href="/inventory">
+                  <Button variant="outline" size="sm" className="rounded-full gap-2 text-xs">
+                    <Settings className="w-4 h-4" /> Gérer les unités
+                  </Button>
+                </Link>
 
-            <Dialog open={isNewBookingOpen} onOpenChange={setIsNewBookingOpen}>
-              <DialogTrigger asChild>
-                <Button className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-full px-6 gap-2 shadow-lg shadow-primary/20">
-                  <Plus className="w-4 h-4" />
-                  <span className="font-medium text-sm">Nouvelle réservation</span>
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="sm:max-w-[500px] bg-card border-muted text-card-foreground">
-                <DialogHeader>
-                  <DialogTitle className="font-headline font-bold text-xl">Créer une nouvelle réservation</DialogTitle>
-                  <DialogDescription>
-                    Entrez les informations du client et les détails de la réservation ci-dessous.
-                  </DialogDescription>
-                </DialogHeader>
-                <div className="grid gap-4 py-4">
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="guestName" className="text-xs uppercase font-bold text-muted-foreground">Nom du client</Label>
-                      <Input 
-                        id="guestName" 
-                        placeholder="Jean Dupont" 
-                        value={newBooking.guestName || ""}
-                        onChange={(e) => setNewBooking({...newBooking, guestName: e.target.value})}
-                        className="bg-muted/30 border-muted"
-                      />
+                <Dialog open={isNewBookingOpen} onOpenChange={setIsNewBookingOpen}>
+                  <DialogTrigger asChild>
+                    <Button className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-full px-6 gap-2 shadow-lg shadow-primary/20">
+                      <Plus className="w-4 h-4" />
+                      <span className="font-medium text-sm">Nouvelle réservation</span>
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="sm:max-w-[500px] bg-card border-muted text-card-foreground">
+                    <DialogHeader>
+                      <DialogTitle className="font-headline font-bold text-xl">Créer une nouvelle réservation</DialogTitle>
+                      <DialogDescription>
+                        Entrez les informations du client et les détails de la réservation ci-dessous.
+                      </DialogDescription>
+                    </DialogHeader>
+                    <div className="grid gap-4 py-4">
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="guestName" className="text-xs uppercase font-bold text-muted-foreground">Nom du client</Label>
+                          <Input 
+                            id="guestName" 
+                            placeholder="Jean Dupont" 
+                            value={newBooking.guestName || ""}
+                            onChange={(e) => setNewBooking({...newBooking, guestName: e.target.value})}
+                            className="bg-muted/30 border-muted"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="guestPhone" className="text-xs uppercase font-bold text-muted-foreground">Téléphone</Label>
+                          <Input 
+                            id="guestPhone" 
+                            placeholder="+33 6 ..." 
+                            value={newBooking.guestPhone || ""}
+                            onChange={(e) => setNewBooking({...newBooking, guestPhone: e.target.value})}
+                            className="bg-muted/30 border-muted"
+                          />
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label className="text-xs uppercase font-bold text-muted-foreground">Choisir une chambre</Label>
+                          <Select value={newBooking.roomId} onValueChange={handleRoomSelect}>
+                            <SelectTrigger className="bg-muted/30 border-muted">
+                              <SelectValue placeholder="Choisir une unité" />
+                            </SelectTrigger>
+                            <SelectContent className="bg-popover border-muted">
+                              {rooms?.map(room => (
+                                <SelectItem key={room.id} value={room.id}>
+                                  Chambre {room.num} ({room.type}) - {room.status}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="amount" className="text-xs uppercase font-bold text-muted-foreground">Montant total ({currencySymbol})</Label>
+                          <Input 
+                            id="amount" 
+                            type="number" 
+                            placeholder="0.00" 
+                            value={newBooking.amount || ""}
+                            onChange={(e) => setNewBooking({...newBooking, amount: e.target.value})}
+                            className="bg-muted/30 border-muted"
+                          />
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label className="text-xs uppercase font-bold text-muted-foreground">Statut</Label>
+                          <Select value={newBooking.status} onValueChange={(val) => setNewBooking({...newBooking, status: val})}>
+                            <SelectTrigger className="bg-muted/30 border-muted">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent className="bg-popover border-muted">
+                              <SelectItem value="Confirmé">Confirmé</SelectItem>
+                              <SelectItem value="En attente">En attente</SelectItem>
+                              <SelectItem value="Arrivé">Arrivé</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="checkIn" className="text-xs uppercase font-bold text-muted-foreground">Arrivée</Label>
+                          <Input 
+                            id="checkIn" 
+                            type="date" 
+                            value={newBooking.checkInDate || ""}
+                            onChange={(e) => setNewBooking({...newBooking, checkInDate: e.target.value})}
+                            className="bg-muted/30 border-muted"
+                          />
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="checkOut" className="text-xs uppercase font-bold text-muted-foreground">Départ</Label>
+                          <Input 
+                            id="checkOut" 
+                            type="date" 
+                            value={newBooking.checkOutDate || ""}
+                            onChange={(e) => setNewBooking({...newBooking, checkOutDate: e.target.value})}
+                            className="bg-muted/30 border-muted"
+                          />
+                        </div>
+                      </div>
                     </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="guestPhone" className="text-xs uppercase font-bold text-muted-foreground">Téléphone</Label>
-                      <Input 
-                        id="guestPhone" 
-                        placeholder="+33 6 ..." 
-                        value={newBooking.guestPhone || ""}
-                        onChange={(e) => setNewBooking({...newBooking, guestPhone: e.target.value})}
-                        className="bg-muted/30 border-muted"
-                      />
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label className="text-xs uppercase font-bold text-muted-foreground">Choisir une chambre</Label>
-                      <Select value={newBooking.roomId} onValueChange={handleRoomSelect}>
-                        <SelectTrigger className="bg-muted/30 border-muted">
-                          <SelectValue placeholder="Choisir une unité" />
-                        </SelectTrigger>
-                        <SelectContent className="bg-popover border-muted">
-                          {rooms?.map(room => (
-                            <SelectItem key={room.id} value={room.id}>
-                              Chambre {room.num} ({room.type}) - {room.status}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="amount" className="text-xs uppercase font-bold text-muted-foreground">Montant total ({currencySymbol})</Label>
-                      <Input 
-                        id="amount" 
-                        type="number" 
-                        placeholder="0.00" 
-                        value={newBooking.amount || ""}
-                        onChange={(e) => setNewBooking({...newBooking, amount: e.target.value})}
-                        className="bg-muted/30 border-muted"
-                      />
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label className="text-xs uppercase font-bold text-muted-foreground">Statut</Label>
-                      <Select value={newBooking.status} onValueChange={(val) => setNewBooking({...newBooking, status: val})}>
-                        <SelectTrigger className="bg-muted/30 border-muted">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent className="bg-popover border-muted">
-                          <SelectItem value="Confirmé">Confirmé</SelectItem>
-                          <SelectItem value="En attente">En attente</SelectItem>
-                          <SelectItem value="Arrivé">Arrivé</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="checkIn" className="text-xs uppercase font-bold text-muted-foreground">Arrivée</Label>
-                      <Input 
-                        id="checkIn" 
-                        type="date" 
-                        value={newBooking.checkInDate || ""}
-                        onChange={(e) => setNewBooking({...newBooking, checkInDate: e.target.value})}
-                        className="bg-muted/30 border-muted"
-                      />
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="checkOut" className="text-xs uppercase font-bold text-muted-foreground">Départ</Label>
-                      <Input 
-                        id="checkOut" 
-                        type="date" 
-                        value={newBooking.checkOutDate || ""}
-                        onChange={(e) => setNewBooking({...newBooking, checkOutDate: e.target.value})}
-                        className="bg-muted/30 border-muted"
-                      />
-                    </div>
-                  </div>
-                </div>
-                <DialogFooter>
-                  <Button variant="ghost" onClick={() => setIsNewBookingOpen(false)}>Annuler</Button>
-                  <Button className="bg-primary px-8" onClick={handleCreateBooking}>Confirmer la réservation</Button>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
+                    <DialogFooter>
+                      <Button variant="ghost" onClick={() => setIsNewBookingOpen(false)}>Annuler</Button>
+                      <Button className="bg-primary px-8" onClick={handleCreateBooking}>Confirmer la réservation</Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
+              </>
+            )}
           </div>
         </header>
 
@@ -442,32 +449,38 @@ export default function ReservationsPage() {
                           </Badge>
                         </TableCell>
                         <TableCell className="py-5 pr-8 text-right">
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground group-hover:text-primary transition-colors">
-                                <MoreHorizontal className="w-4 h-4" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="w-56 bg-card border-muted shadow-2xl">
-                              <DropdownMenuLabel className="text-[10px] uppercase font-bold tracking-widest opacity-50">Gestion du statut</DropdownMenuLabel>
-                              <DropdownMenuItem onSelect={() => handleUpdateStatus(res, "Confirmé")} className="text-xs cursor-pointer gap-2">
-                                <Clock className="w-3.5 h-3.5 text-primary" /> Confirmer
-                              </DropdownMenuItem>
-                              <DropdownMenuItem onSelect={() => handleUpdateStatus(res, "Arrivé")} className="text-xs cursor-pointer gap-2">
-                                <CheckCircle2 className="w-3.5 h-3.5 text-accent" /> Marquer comme Arrivé
-                              </DropdownMenuItem>
-                              <DropdownMenuItem onSelect={() => handleUpdateStatus(res, "Terminé")} className="text-xs cursor-pointer gap-2">
-                                <LogOut className="w-3.5 h-3.5 text-muted-foreground" /> Terminer le séjour (Check-out)
-                              </DropdownMenuItem>
-                              <DropdownMenuSeparator />
-                              <DropdownMenuItem 
-                                onSelect={() => handleDeleteReservation(res)}
-                                className="text-xs cursor-pointer text-destructive focus:text-destructive gap-2" 
-                              >
-                                <Trash2 className="w-3.5 h-3.5" /> Annuler la réservation
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
+                          {!isReadOnly ? (
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground group-hover:text-primary transition-colors">
+                                  <MoreHorizontal className="w-4 h-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end" className="w-56 bg-card border-muted shadow-2xl">
+                                <DropdownMenuLabel className="text-[10px] uppercase font-bold tracking-widest opacity-50">Gestion du statut</DropdownMenuLabel>
+                                <DropdownMenuItem onSelect={() => handleUpdateStatus(res, "Confirmé")} className="text-xs cursor-pointer gap-2">
+                                  <Clock className="w-3.5 h-3.5 text-primary" /> Confirmer
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onSelect={() => handleUpdateStatus(res, "Arrivé")} className="text-xs cursor-pointer gap-2">
+                                  <CheckCircle2 className="w-3.5 h-3.5 text-accent" /> Marquer comme Arrivé
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onSelect={() => handleUpdateStatus(res, "Terminé")} className="text-xs cursor-pointer gap-2">
+                                  <LogOut className="w-3.5 h-3.5 text-muted-foreground" /> Terminer le séjour (Check-out)
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem 
+                                  onSelect={() => handleDeleteReservation(res)}
+                                  className="text-xs cursor-pointer text-destructive focus:text-destructive gap-2" 
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" /> Annuler la réservation
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          ) : (
+                            <Button variant="ghost" size="icon" disabled className="h-8 w-8 text-muted-foreground/30">
+                              <MoreHorizontal className="w-4 h-4" />
+                            </Button>
+                          )}
                         </TableCell>
                       </TableRow>
                     ))

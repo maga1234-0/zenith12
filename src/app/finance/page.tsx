@@ -46,6 +46,7 @@ export default function FinancePage() {
 
   const hotelId = profile?.hotelId || HOTEL_ID;
   const role = profile?.role || 'staff';
+  const isReadOnly = role === 'auditor';
 
   const resQuery = useMemoFirebase(() => {
     if (!db || !user || !hotelId) return null;
@@ -97,6 +98,7 @@ export default function FinancePage() {
   };
 
   const handleNewInvoice = () => {
+    if (isReadOnly) return;
     toast({
       title: "Nouvelle facture",
       description: "Veuillez passer par le module de réservation pour générer une nouvelle facture.",
@@ -113,7 +115,7 @@ export default function FinancePage() {
   };
 
   const canExport = role === 'super_admin' || role === 'admin_hotel' || role === 'auditor' || role === 'manager';
-  const canCreateInvoice = role === 'super_admin' || role === 'admin_hotel';
+  const canCreateInvoice = !isReadOnly && (role === 'super_admin' || role === 'admin_hotel');
 
   return (
     <div className="flex min-h-screen bg-background">
@@ -236,7 +238,7 @@ export default function FinancePage() {
                             <TableCell className="text-right print:hidden">
                               <Button 
                                 variant="ghost" 
-                                size="sm" 
+                                size="icon" 
                                 className="h-8 w-8 p-0 text-muted-foreground hover:text-primary transition-colors"
                                 onClick={() => handleViewInvoice(res)}
                               >

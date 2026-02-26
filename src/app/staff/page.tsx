@@ -116,7 +116,7 @@ export default function StaffManagementPage() {
   }, [staff, searchQuery]);
 
   const handleAddStaff = () => {
-    if (!db || !profile || !newStaff.firstName || !newStaff.email) {
+    if (!db || !profile || !newStaff.firstName || !newStaff.email || isReadOnly) {
       toast({ variant: "destructive", title: "Erreur", description: "Le prénom et l'email sont requis." });
       return;
     }
@@ -143,14 +143,14 @@ export default function StaffManagementPage() {
   };
 
   const handleUpdateStaff = () => {
-    if (!db || !editingStaff) return;
+    if (!db || !editingStaff || isReadOnly) return;
     updateDocumentNonBlocking(doc(db, "users", editingStaff.id), editingStaff);
     setIsEditStaffOpen(false);
     toast({ title: "Profil mis à jour", description: "Modifications enregistrées." });
   };
 
   const handleDeleteStaff = (member: any) => {
-    if (!db) return;
+    if (!db || isReadOnly) return;
     deleteDocumentNonBlocking(doc(db, "users", member.id));
     toast({ variant: "destructive", title: "Personnel supprimé", description: `${member.firstName} a été retiré.` });
   };
@@ -167,7 +167,9 @@ export default function StaffManagementPage() {
 
   if (!isMounted) return null;
 
-  const canManageStaff = profile?.role === 'super_admin' || profile?.role === 'admin_hotel';
+  const role = profile?.role || 'staff';
+  const isReadOnly = role === 'auditor';
+  const canManageStaff = !isReadOnly && (role === 'super_admin' || role === 'admin_hotel');
 
   return (
     <div className="flex min-h-screen bg-background text-foreground">
@@ -243,7 +245,6 @@ export default function StaffManagementPage() {
                           <DropdownMenuContent align="end" className="w-52 bg-card border-muted shadow-2xl">
                             <DropdownMenuLabel className="text-[10px] uppercase font-bold tracking-widest opacity-50">Détails</DropdownMenuLabel>
                             
-                            {/* Correction : e.preventDefault() + setTimeout pour éviter le blocage du focus */}
                             <DropdownMenuItem 
                               onSelect={(e) => {
                                 e.preventDefault();
@@ -295,7 +296,6 @@ export default function StaffManagementPage() {
         </div>
       </main>
 
-      {/* Les Dialogs restent les mêmes, ils sont juste déclenchés avec un léger délai */}
       <Dialog open={isAddStaffOpen} onOpenChange={setIsAddStaffOpen}>
         <DialogContent className="sm:max-w-[450px] bg-card border-muted text-card-foreground">
           <DialogHeader>

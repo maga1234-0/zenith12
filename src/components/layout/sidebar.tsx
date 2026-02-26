@@ -31,16 +31,16 @@ import { doc } from "firebase/firestore";
 
 const navItems = [
   { icon: LayoutDashboard, label: "Tableau de bord", href: "/", roles: ['super_admin', 'admin_hotel', 'manager', 'reception', 'staff', 'auditor'] },
-  { icon: CalendarDays, label: "Réservations", href: "/reservations", roles: ['super_admin', 'admin_hotel', 'manager', 'reception'] },
-  { icon: BedDouble, label: "Inventaire", href: "/inventory", roles: ['super_admin', 'admin_hotel', 'manager', 'reception', 'staff'] },
-  { icon: Users, label: "CRM Client", href: "/crm", roles: ['super_admin', 'admin_hotel', 'manager', 'reception'] },
-  { icon: UserCheck, label: "Personnel", href: "/staff", roles: ['super_admin', 'admin_hotel', 'manager'] },
-  { icon: ClipboardList, label: "Gouvernance", href: "/housekeeping", roles: ['super_admin', 'admin_hotel', 'manager'] },
+  { icon: CalendarDays, label: "Réservations", href: "/reservations", roles: ['super_admin', 'admin_hotel', 'manager', 'reception', 'auditor'] },
+  { icon: BedDouble, label: "Inventaire", href: "/inventory", roles: ['super_admin', 'admin_hotel', 'manager', 'reception', 'staff', 'auditor'] },
+  { icon: Users, label: "CRM Client", href: "/crm", roles: ['super_admin', 'admin_hotel', 'manager', 'reception', 'auditor'] },
+  { icon: UserCheck, label: "Personnel", href: "/staff", roles: ['super_admin', 'admin_hotel', 'manager', 'auditor'] },
+  { icon: ClipboardList, label: "Gouvernance", href: "/housekeeping", roles: ['super_admin', 'admin_hotel', 'manager', 'auditor'] },
   { icon: ListRestart, label: "Journal d'opérations", href: "/activity", roles: ['super_admin', 'admin_hotel', 'manager', 'auditor'] },
   { icon: CreditCard, label: "Finance", href: "/finance", roles: ['super_admin', 'admin_hotel', 'manager', 'auditor', 'reception'] },
   { icon: BarChart3, label: "Analytique", href: "/analytics", roles: ['super_admin', 'admin_hotel', 'manager', 'auditor'] },
   { icon: Building2, label: "Établissements", href: "/hotels", roles: ['super_admin', 'admin_hotel'] },
-  { icon: ShieldCheck, label: "Sécurité", href: "/security", roles: ['super_admin', 'admin_hotel'] },
+  { icon: ShieldCheck, label: "Sécurité", href: "/security", roles: ['super_admin', 'admin_hotel', 'auditor'] },
 ];
 
 export function Sidebar() {

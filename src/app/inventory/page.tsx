@@ -117,8 +117,9 @@ export default function InventoryPage() {
   const hotelId = profile?.hotelId || "zenith-01";
   const role = profile?.role || 'staff';
   
-  const canManageInventory = role === 'super_admin' || role === 'admin_hotel' || role === 'manager';
-  const canUpdateStatus = canManageInventory || role === 'staff' || role === 'reception';
+  const isReadOnly = role === 'auditor';
+  const canManageInventory = !isReadOnly && (role === 'super_admin' || role === 'admin_hotel' || role === 'manager');
+  const canUpdateStatus = !isReadOnly && (canManageInventory || role === 'staff' || role === 'reception');
   const isOnlyStaff = role === 'staff';
 
   const roomsQuery = useMemoFirebase(() => {
@@ -141,14 +142,14 @@ export default function InventoryPage() {
   }, [filteredRooms]);
 
   const handleEditClick = (room: Room) => {
-    if (!canUpdateStatus) return;
+    if (!canUpdateStatus || isReadOnly) return;
     setEditingRoom({ ...room });
     setIsEditDialogOpen(true);
   };
 
   const handleBookClick = (e: React.MouseEvent, room: Room) => {
     e.stopPropagation();
-    if (isOnlyStaff) return;
+    if (isOnlyStaff || isReadOnly) return;
     setBookingRoom(room);
     setIsBookingDialogOpen(true);
     setNewBooking({
@@ -164,20 +165,8 @@ export default function InventoryPage() {
     });
   };
 
-  const handleBookingRoomChange = (roomId: string) => {
-    const selected = rooms?.find(r => r.id === roomId);
-    if (selected) {
-      setNewBooking(prev => ({
-        ...prev,
-        roomId: selected.id,
-        roomNumber: selected.num,
-        roomType: selected.type,
-        amount: selected.price
-      }));
-    }
-  };
-
   const handleConfirmBooking = () => {
+    if (isReadOnly) return;
     if (!db || !newBooking.roomId || !newBooking.guestName) {
       toast({ 
         variant: "destructive", 
@@ -211,14 +200,14 @@ export default function InventoryPage() {
   };
 
   const handleSaveRoom = () => {
-    if (!db || !editingRoom) return;
+    if (!db || !editingRoom || isReadOnly) return;
     setDocumentNonBlocking(doc(db, "hotels", hotelId, "rooms", editingRoom.id), editingRoom, { merge: true });
     setIsEditDialogOpen(false);
     toast({ title: "Mise à jour réussie", description: `L'unité ${editingRoom.num} a été actualisée.` });
   };
 
   const handleAddRoom = () => {
-    if (!db || !newRoom.num) return;
+    if (!db || !newRoom.num || isReadOnly) return;
     const id = `room-${Math.random().toString(36).substr(2, 9)}`;
     const roomData = {
       id,
@@ -262,12 +251,12 @@ export default function InventoryPage() {
         </header>
 
         <div className="flex-1 p-8 space-y-8 overflow-y-auto no-scrollbar">
-          {isOnlyStaff && (
+          {(isOnlyStaff || isReadOnly) && (
             <Card className="bg-primary/5 border-primary/20">
               <CardContent className="p-4 flex items-center gap-3">
                 <Info className="w-5 h-5 text-primary" />
                 <p className="text-xs">
-                  <strong>Mode Opérationnel :</strong> Cliquez sur une chambre pour modifier son statut (Propre/Sale/Maintenance).
+                  <strong>Mode {isReadOnly ? 'Audit' : 'Opérationnel'} :</strong> {isReadOnly ? 'Vous consultez l\'état actuel de l\'inventaire sans modification possible.' : 'Cliquez sur une chambre pour modifier son statut (Propre/Sale/Maintenance).'}
                 </p>
               </CardContent>
             </Card>
@@ -295,16 +284,18 @@ export default function InventoryPage() {
                 {filteredRooms.filter(r => r.floor === floor).map(room => (
                   <Card 
                     key={room.id} 
-                    onClick={() => handleEditClick(room)}
+                    onClick={() => !isReadOnly && handleEditClick(room)}
                     className={cn(
-                      "transition-all cursor-pointer hover:shadow-2xl border-2 relative group rounded-3xl overflow-hidden",
+                      "transition-all border-2 relative group rounded-3xl overflow-hidden",
                       roomStatusStyles[room.status] || "border-muted",
-                      !canUpdateStatus && "cursor-default"
+                      (!canUpdateStatus || isReadOnly) ? "cursor-default" : "cursor-pointer hover:shadow-2xl"
                     )}
                   >
-                    <div className="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity z-10">
-                      <Settings2 className="w-4 h-4 text-muted-foreground" />
-                    </div>
+                    {!isReadOnly && canUpdateStatus && (
+                      <div className="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity z-10">
+                        <Settings2 className="w-4 h-4 text-muted-foreground" />
+                      </div>
+                    )}
                     
                     <CardContent className="p-6 space-y-4">
                       <div className="flex justify-between items-start">
@@ -337,15 +328,13 @@ export default function InventoryPage() {
                             {roomStatusLabels[room.status]}
                           </span>
                         </div>
-                        {!isOnlyStaff && (
-                          <div className="flex items-baseline gap-1">
-                            <span className="text-lg font-headline font-bold">{currencySymbol}{room.price}</span>
-                            <span className="text-[8px] uppercase font-bold text-muted-foreground tracking-tighter">/ nuit</span>
-                          </div>
-                        )}
+                        <div className="flex items-baseline gap-1">
+                          <span className="text-lg font-headline font-bold">{currencySymbol}{room.price}</span>
+                          <span className="text-[8px] uppercase font-bold text-muted-foreground tracking-tighter">/ nuit</span>
+                        </div>
                       </div>
                       
-                      {room.status === 'available' && !isOnlyStaff && (
+                      {room.status === 'available' && !isOnlyStaff && !isReadOnly && (
                         <Button 
                           onClick={(e) => handleBookClick(e, room)}
                           className="w-full h-10 mt-2 bg-primary hover:bg-primary/90 text-primary-foreground text-[10px] uppercase font-black tracking-widest gap-2 rounded-2xl shadow-lg shadow-primary/20"
@@ -402,49 +391,6 @@ export default function InventoryPage() {
           <DialogFooter className="flex justify-between items-center sm:justify-between w-full">
             <Button variant="ghost" onClick={() => setIsEditDialogOpen(false)}>Annuler</Button>
             <Button onClick={handleSaveRoom} className="bg-primary px-8 rounded-full">Sauvegarder</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
-        <DialogContent className="sm:max-w-[425px] bg-card border-muted text-card-foreground">
-          <DialogHeader>
-            <DialogTitle className="font-headline font-bold text-xl">Provisionner une unité</DialogTitle>
-            <DialogDescription>Enregistrez une nouvelle chambre dans le système.</DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-4 py-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">Numéro</Label>
-                <Input placeholder="ex: 101" value={newRoom.num || ""} onChange={(e) => setNewRoom({...newRoom, num: e.target.value})} className="bg-muted/30 border-muted" />
-              </div>
-              <div className="space-y-2">
-                <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">Étage</Label>
-                <Input type="number" value={newRoom.floor || ""} onChange={(e) => setNewRoom({...newRoom, floor: parseInt(e.target.value) || 1})} className="bg-muted/30 border-muted" />
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">Catégorie</Label>
-              <Select value={newRoom.type} onValueChange={(val) => setNewRoom({...newRoom, type: val})}>
-                <SelectTrigger className="bg-muted/30 border-muted">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="bg-popover border-muted text-popover-foreground">
-                  <SelectItem value="Standard">Standard</SelectItem>
-                  <SelectItem value="Deluxe">Deluxe</SelectItem>
-                  <SelectItem value="Suite">Suite</SelectItem>
-                  <SelectItem value="Penthouse">Penthouse</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label className="text-[10px] font-bold uppercase tracking-widest opacity-70">Prix de base ({currencySymbol})</Label>
-              <Input type="number" placeholder="0" value={newRoom.price || ""} onChange={(e) => setNewRoom({...newRoom, price: parseInt(e.target.value) || 0})} className="bg-muted/30 border-muted" />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setIsAddDialogOpen(false)}>Annuler</Button>
-            <Button onClick={handleAddRoom} className="bg-primary px-8 rounded-full">Ajouter</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
