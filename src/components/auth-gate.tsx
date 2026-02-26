@@ -44,7 +44,8 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
       provisioningAttempted.current = true;
       setIsProvisioning(true);
       
-      const isSuperDemo = localStorage.getItem('zenith_super_admin_demo') === 'true';
+      // Accès sécurisé au localStorage uniquement côté client
+      const isSuperDemo = typeof window !== 'undefined' && localStorage.getItem('zenith_super_admin_demo') === 'true';
       const isSuperEmail = user.email?.toLowerCase().includes('super') || user.email === 'admin@zenith-stay.com';
       const isSuper = isSuperDemo || isSuperEmail;
       
@@ -61,7 +62,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
       };
       
       setDocumentNonBlocking(doc(db, 'users', user.uid), userProfile, { merge: true });
-      if (isSuperDemo) localStorage.removeItem('zenith_super_admin_demo');
+      if (isSuperDemo && typeof window !== 'undefined') localStorage.removeItem('zenith_super_admin_demo');
 
       setTimeout(() => {
         setIsProvisioning(false);
@@ -93,6 +94,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     return <>{children}</>;
   }
 
+  // Calcul du statut de chargement pour éviter les décalages d'hydratation
   const showLoading = isUserLoading || (user && (isProfileLoading || (!profile && isProvisioning) || !profile));
 
   if (!mounted || showLoading) {
@@ -111,7 +113,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
             </p>
           </div>
 
-          {showTimeoutMessage && (
+          {mounted && showTimeoutMessage && (
             <div className="pt-8 space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-1000">
               <div className="flex items-center gap-2 justify-center text-accent text-xs">
                 <AlertCircle className="w-4 h-4" />
