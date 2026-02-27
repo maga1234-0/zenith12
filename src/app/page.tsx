@@ -6,7 +6,7 @@ import { StatsGrid } from "@/components/dashboard/stats-grid";
 import { RecentActivity } from "@/components/dashboard/recent-activity";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Search, Bell, UserCircle, Info, AlertTriangle, ShieldAlert, Loader2, TrendingUp, FileText, LogOut, Settings, Check } from "lucide-react";
+import { Search, Bell, UserCircle, Info, AlertTriangle, ShieldAlert, Loader2, TrendingUp, FileText, LogOut, Settings, Check, BedDouble, CheckCircle2, User, Droplets, Wrench } from "lucide-react";
 import { Area, AreaChart, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -128,6 +128,17 @@ export default function Dashboard() {
 
     return filtered;
   }, [reservations, searchQuery]);
+
+  const roomStats = useMemo(() => {
+    if (!rooms) return { available: 0, occupied: 0, dirty: 0, maintenance: 0, total: 0 };
+    return {
+      available: rooms.filter(r => r.status === 'available').length,
+      occupied: rooms.filter(r => r.status === 'occupied').length,
+      dirty: rooms.filter(r => r.status === 'dirty').length,
+      maintenance: rooms.filter(r => r.status === 'maintenance').length,
+      total: rooms.length
+    };
+  }, [rooms]);
 
   const chartData = useMemo(() => {
     const days = localeCode.includes('en') ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] : ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
@@ -371,7 +382,62 @@ export default function Dashboard() {
               </CardContent>
             </Card>
 
-            <div className="print:mt-8 print:break-inside-avoid">
+            <div className="space-y-6">
+              <Card className="bg-card/30 border-muted print:border-none print:bg-white print:shadow-none">
+                <CardHeader>
+                  <CardTitle className="text-lg font-headline flex items-center gap-2 print:text-black">
+                    <BedDouble className="w-5 h-5 text-primary" /> État du parc hôtelier
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  <div className="h-3 w-full bg-muted rounded-full overflow-hidden flex shadow-inner">
+                    <div className="h-full bg-primary transition-all" style={{ width: `${(roomStats.available / roomStats.total) * 100 || 0}%` }} />
+                    <div className="h-full bg-accent transition-all" style={{ width: `${(roomStats.occupied / roomStats.total) * 100 || 0}%` }} />
+                    <div className="h-full bg-destructive transition-all" style={{ width: `${(roomStats.dirty / roomStats.total) * 100 || 0}%` }} />
+                    <div className="h-full bg-slate-500 transition-all" style={{ width: `${(roomStats.maintenance / roomStats.total) * 100 || 0}%` }} />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="flex items-center gap-3 p-3 bg-primary/5 rounded-xl border border-primary/10">
+                      <CheckCircle2 className="w-4 h-4 text-primary" />
+                      <div>
+                        <p className="text-[10px] uppercase font-bold text-muted-foreground">Disponibles</p>
+                        <p className="text-lg font-headline font-bold">{roomStats.available}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3 p-3 bg-accent/5 rounded-xl border border-accent/10">
+                      <User className="w-4 h-4 text-accent" />
+                      <div>
+                        <p className="text-[10px] uppercase font-bold text-muted-foreground">Occupées</p>
+                        <p className="text-lg font-headline font-bold">{roomStats.occupied}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3 p-3 bg-destructive/5 rounded-xl border border-destructive/10">
+                      <Droplets className="w-4 h-4 text-destructive" />
+                      <div>
+                        <p className="text-[10px] uppercase font-bold text-muted-foreground">À nettoyer</p>
+                        <p className="text-lg font-headline font-bold">{roomStats.dirty}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3 p-3 bg-muted rounded-xl border border-muted-foreground/10">
+                      <Wrench className="w-4 h-4 text-muted-foreground" />
+                      <div>
+                        <p className="text-[10px] uppercase font-bold text-muted-foreground">Maintenance</p>
+                        <p className="text-lg font-headline font-bold">{roomStats.maintenance}</p>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div className="pt-2">
+                    <Link href="/inventory">
+                      <Button variant="ghost" className="w-full text-[10px] uppercase font-bold tracking-widest text-primary hover:bg-primary/5">
+                        Détail de l'inventaire
+                      </Button>
+                    </Link>
+                  </div>
+                </CardContent>
+              </Card>
+
               <RecentActivity reservations={filteredReservations} />
             </div>
           </div>
