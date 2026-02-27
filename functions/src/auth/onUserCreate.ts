@@ -47,8 +47,7 @@ export const onUserCreate = functions.auth.user().onCreate(async (user) => {
     });
   }
 
-  // CRITICAL: Définition des Custom Claims pour la sécurité via AuthGate
-  // Cela permet à AuthGate de lire token.claims.role
+  // Définition des Custom Claims pour la sécurité backend
   await auth.setCustomUserClaims(user.uid, { 
     role: role,
     hotelId: hotelId

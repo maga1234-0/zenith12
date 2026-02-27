@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 
 /**
  * AuthGate gère l'accès sécurisé à l'application.
- * Implémente le CHECK AU LOGIN via Custom Claims et Firestore.
+ * Implémente le CHECK AU LOGIN via Custom Claims et Firestore avec fallback.
  */
 export function AuthGate({ children }: { children: React.ReactNode }) {
   const { user, isUserLoading } = useUser();
@@ -41,43 +41,49 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
         setLoading(true);
         setError(null);
         try {
-          // 1. Récupération et inspection des Custom Claims
+          // 1. Récupération des Custom Claims actuels
           let tokenResult = await user.getIdTokenResult();
-          console.log("AuthGate: Current Claims", tokenResult.claims);
           
           // 2. Vérification Firestore (Source de vérité pour le profil)
           const userRef = doc(db, "users", user.uid);
           const snap = await getDoc(userRef);
           
           if (!snap.exists()) {
-            console.warn("Profil Firestore inexistant. Attente de création...");
-            setLoading(true);
+            console.warn("AuthGate: Profil Firestore inexistant.");
+            // Si c'est l'admin, on lui laisse une chance que la Cloud Function termine
+            if (user.email === 'admin@zenith-stay.com') {
+              setLoading(true);
+              return;
+            }
+            await signOut(auth);
+            router.push('/login?error=unauthorized');
             return;
           }
 
           const profile = snap.data();
           if (profile && profile.isActive === false) {
-            console.warn("Accès refusé : Compte suspendu.");
             await signOut(auth);
             router.push('/login?error=suspended');
             return;
           }
 
-          // 3. CHECK AU LOGIN : Validation du rôle dans les Claims
-          // Si le rôle est absent mais que le profil Firestore dit qu'il devrait être là, on force un rafraîchissement
-          if (!tokenResult.claims.role) {
-            console.warn("Claims manquants, tentative de rafraîchissement forcé...");
-            await user.getIdToken(true); // Rafraîchit le jeton au niveau du SDK
-            tokenResult = await user.getIdTokenResult(); // Récupère le nouveau résultat
-            
-            if (!tokenResult.claims.role) {
-              console.error("Échec définitif : Aucun rôle trouvé dans le jeton après rafraîchissement.");
-              await signOut(auth);
-              router.push('/login?error=unauthorized');
-              return;
-            }
+          // 3. CHECK AU LOGIN : Validation du rôle
+          // Si le rôle est présent dans Firestore mais pas dans le Token, on force un refresh
+          if (!tokenResult.claims.role && profile?.role) {
+            console.warn("AuthGate: Claims manquants, tentative de rafraîchissement...");
+            await user.getIdToken(true);
+            tokenResult = await user.getIdTokenResult();
           }
 
+          // Si après rafraîchissement on n'a toujours rien dans les claims ET rien dans Firestore
+          if (!tokenResult.claims.role && !profile?.role) {
+            console.error("AuthGate: Aucun rôle détecté.");
+            await signOut(auth);
+            router.push('/login?error=unauthorized');
+            return;
+          }
+
+          // Succès : L'utilisateur a au moins un rôle reconnu par Firestore ou les Claims
           setLoading(false);
         } catch (e: any) {
           console.error("AuthGate error:", e);
