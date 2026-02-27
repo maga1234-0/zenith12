@@ -16,6 +16,7 @@ import {
   Power, 
   Briefcase,
   Eye,
+  EyeOff,
   Mail,
   Phone as PhoneIcon,
   Building2,
@@ -69,6 +70,7 @@ export default function StaffManagementPage() {
   const [isMounted, setIsMounted] = useState(false);
   
   const [showAddPassword, setShowAddPassword] = useState(false);
+  const [showEditPassword, setShowEditPassword] = useState(false);
 
   const userDocRef = useMemoFirebase(() => {
     if (!db || !user) return null;
@@ -301,6 +303,7 @@ export default function StaffManagementPage() {
                         onClick={() => {
                           setEditingStaff({...member});
                           setIsEditStaffOpen(true);
+                          setShowEditPassword(false);
                         }}
                       >
                         <Eye className="w-3.5 h-3.5" /> {canManageStaff ? "Gérer" : "Voir"}
@@ -366,7 +369,21 @@ export default function StaffManagementPage() {
               </div>
               <div className="space-y-1">
                 <Label className="text-[10px] uppercase font-bold opacity-60">Mot de passe *</Label>
-                <Input type="password" value={newStaff.password} onChange={(e) => setNewStaff({...newStaff, password: e.target.value})} className="bg-muted/30 border-muted h-11 rounded-xl" />
+                <div className="relative">
+                  <Input 
+                    type={showAddPassword ? "text" : "password"} 
+                    value={newStaff.password} 
+                    onChange={(e) => setNewStaff({...newStaff, password: e.target.value})} 
+                    className="bg-muted/30 border-muted h-11 rounded-xl pr-10" 
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowAddPassword(!showAddPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    {showAddPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
               </div>
             </div>
             <div className="space-y-1">
@@ -412,6 +429,26 @@ export default function StaffManagementPage() {
               <div className="space-y-1">
                 <Label className="text-[10px] uppercase font-bold opacity-60">Téléphone *</Label>
                 <Input value={editingStaff.phone || ""} onChange={(e) => setEditingStaff({...editingStaff, phone: e.target.value})} disabled={!canManageStaff} className="bg-muted/30 border-muted h-11 rounded-xl" />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-[10px] uppercase font-bold opacity-60">Mot de passe</Label>
+                <div className="relative">
+                  <Input 
+                    type={showEditPassword ? "text" : "password"} 
+                    value={editingStaff.password || ""} 
+                    onChange={(e) => setEditingStaff({...editingStaff, password: e.target.value})} 
+                    disabled={!canManageStaff} 
+                    className="bg-muted/30 border-muted h-11 rounded-xl pr-10" 
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowEditPassword(!showEditPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-0"
+                    disabled={!canManageStaff}
+                  >
+                    {showEditPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
               </div>
               <div className="space-y-1">
                 <Label className="text-[10px] uppercase font-bold opacity-60">Rôle réel</Label>
