@@ -14,51 +14,39 @@ service cloud.firestore {
       );
     }
 
-    // --- COLLECTION GROUP RULES ---
+    // --- USERS COLLECTION ---
+    match /users/{userId} {
+      // Un utilisateur peut lire son propre profil
+      // Un super admin peut tout lister et lire
+      allow read: if isSignedIn() && (request.auth.uid == userId || isSuperAdmin());
+      
+      // Seul un super admin peut modifier les profils
+      allow write: if isSuperAdmin();
+    }
+
+    // --- HOTELS & SUBCOLLECTIONS ---
+    match /hotels/{hotelId} {
+      allow read, write: if isSignedIn();
+
+      // Autoriser récursivement toutes les sous-collections (rooms, reservations, etc)
+      match /{allSubcollections=**} {
+        allow read, write: if isSignedIn();
+      }
+    }
+
+    // --- GLOBAL COLLECTIONS (READ ONLY FOR ALL STAFF) ---
+    // Nécessaire pour les requêtes collectionGroup ou les notifications globales
     
+    match /{path=**}/notifications/{notifId} {
+      allow read: if isSignedIn();
+    }
+
     match /{path=**}/rooms/{roomId} {
       allow read: if isSignedIn();
     }
 
     match /{path=**}/reservations/{resId} {
       allow read: if isSignedIn();
-    }
-
-    match /{path=**}/notifications/{notifId} {
-      allow read: if isSignedIn();
-    }
-
-    // --- USERS COLLECTION ---
-
-    match /users/{userId} {
-      // Un utilisateur peut lire son propre profil
-      // Un super admin peut lister et lire tous les profils
-      allow read: if isSignedIn() && (request.auth.uid == userId || isSuperAdmin());
-      
-      // Seul un super admin peut modifier les profils directement
-      allow write: if isSuperAdmin();
-    }
-
-    // --- HOTELS & SUBCOLLECTIONS ---
-
-    match /hotels/{hotelId} {
-      allow read, write: if isSignedIn();
-
-      match /rooms/{roomId} {
-        allow read, write: if isSignedIn();
-      }
-
-      match /reservations/{resId} {
-        allow read, write: if isSignedIn();
-      }
-
-      match /guests/{guestId} {
-        allow read, write: if isSignedIn();
-      }
-
-      match /notifications/{notifId} {
-        allow read, write: if isSignedIn();
-      }
     }
   }
 }
