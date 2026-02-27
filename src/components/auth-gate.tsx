@@ -134,6 +134,8 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
 
   const showLoading = isUserLoading || (user && (isProfileLoading || isProvisioning || (!profile && !provisioningAttempted.current)));
 
+  // Pour éviter les erreurs d'hydratation, le serveur et le premier rendu client doivent être identiques.
+  // !mounted gère le rendu côté serveur et l'affichage initial côté client.
   if (!mounted || showLoading) {
     return (
       <div className="flex h-screen w-full flex-col items-center justify-center bg-background text-foreground p-6">
