@@ -30,6 +30,8 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { useUser, useDoc, useMemoFirebase, useFirestore, useAuth } from "@/firebase";
 import { doc } from "firebase/firestore";
 import { signOut } from "firebase/auth";
+import Image from "next/image";
+import { PlaceHolderImages } from "@/lib/placeholder-images";
 
 const navItems = [
   { icon: LayoutDashboard, labelKey: "dashboard", href: "/", roles: ['super_admin', 'admin_hotel', 'manager', 'reception', 'staff', 'auditor'] },
@@ -55,6 +57,8 @@ export function Sidebar() {
   const [isOpen, setIsOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [mounted, setMounted] = useState(false);
+
+  const logo = PlaceHolderImages.find(img => img.id === 'system-logo');
 
   const userDocRef = useMemoFirebase(() => {
     if (!user || !db) return null;
@@ -90,15 +94,22 @@ export function Sidebar() {
         "p-6 border-b flex items-center gap-3 transition-all",
         !mobile && isCollapsed ? "px-4 justify-center" : "px-6"
       )}>
-        <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center shrink-0 shadow-lg shadow-primary/20">
-          <span className="text-primary-foreground font-headline font-bold text-xl uppercase">
-            {settings.systemName[0]}
-          </span>
+        <div className="w-10 h-10 rounded-lg bg-white flex items-center justify-center shrink-0 shadow-lg shadow-primary/5 overflow-hidden p-1">
+          {logo && (
+            <Image 
+              src={logo.imageUrl} 
+              alt="Logo" 
+              width={32} 
+              height={32} 
+              className="object-contain"
+              data-ai-hint={logo.imageHint}
+            />
+          )}
         </div>
         {(!isCollapsed || mobile) && (
           <div className="overflow-hidden animate-in fade-in slide-in-from-left-2 duration-300">
-            <h1 className="font-headline font-bold text-lg leading-none truncate">{settings.systemName}</h1>
-            <p className="text-[10px] text-muted-foreground uppercase tracking-widest mt-1">PMS Gen II</p>
+            <h1 className="font-headline font-bold text-lg leading-none truncate uppercase tracking-tighter">{settings.systemName}</h1>
+            <p className="text-[10px] text-muted-foreground uppercase tracking-widest mt-1">Path to Excellence</p>
           </div>
         )}
       </div>

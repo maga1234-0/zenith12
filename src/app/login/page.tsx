@@ -7,9 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Building2, Loader2, LogIn, ShieldCheck, Eye, EyeOff, ShieldAlert } from "lucide-react";
+import { Loader2, LogIn, ShieldCheck, Eye, EyeOff, ShieldAlert } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useSearchParams, useRouter } from "next/navigation";
+import Image from "next/image";
+import { PlaceHolderImages } from "@/lib/placeholder-images";
 
 function LoginContent() {
   const [email, setEmail] = useState("");
@@ -22,18 +24,18 @@ function LoginContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
 
-  // Redirection si déjà connecté
+  const logo = PlaceHolderImages.find(img => img.id === 'system-logo');
+
   useEffect(() => {
     if (user && !isUserLoading) {
       router.push('/');
     }
   }, [user, isUserLoading, router]);
 
-  // Gestion des erreurs de redirection
   useEffect(() => {
     const errorType = searchParams.get('error');
     if (errorType) {
-      setIsLoading(false); // On arrête le chargement si on revient ici avec une erreur
+      setIsLoading(false);
       
       if (errorType === 'unauthorized') {
         toast({
@@ -83,13 +85,22 @@ function LoginContent() {
   return (
     <div className="w-full max-w-md space-y-8 relative z-10 animate-in fade-in zoom-in duration-700">
       <div className="text-center space-y-4">
-        <div className="mx-auto w-20 h-20 bg-primary rounded-3xl flex items-center justify-center shadow-2xl shadow-primary/30 transform rotate-3 hover:rotate-0 transition-transform duration-500">
-          <Building2 className="w-12 h-12 text-primary-foreground" />
+        <div className="mx-auto w-24 h-24 bg-white rounded-3xl flex items-center justify-center shadow-2xl shadow-primary/20 transform rotate-3 hover:rotate-0 transition-transform duration-500 overflow-hidden p-2">
+          {logo && (
+            <Image 
+              src={logo.imageUrl} 
+              alt="Zenith Logo" 
+              width={80} 
+              height={80} 
+              className="object-contain"
+              data-ai-hint={logo.imageHint}
+            />
+          )}
         </div>
         <div>
-          <h1 className="text-4xl font-headline font-black tracking-tighter">ZENITH STAY</h1>
+          <h1 className="text-4xl font-headline font-black tracking-tighter">ZENITH</h1>
           <p className="text-muted-foreground text-[10px] uppercase tracking-[0.3em] font-bold mt-2">
-            Property Management System • Accès Privé
+            PATH TO EXCELLENCE • Accès Privé
           </p>
         </div>
       </div>
@@ -168,7 +179,6 @@ function LoginContent() {
 export default function LoginPage() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4 relative overflow-hidden">
-      {/* Background Decorative Blobs */}
       <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-primary/10 rounded-full blur-[120px]" />
       <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-accent/5 rounded-full blur-[120px]" />
 

@@ -4,7 +4,7 @@
 import { Sidebar } from "@/components/layout/sidebar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { CreditCard, ArrowUpRight, ArrowDownRight, FileText, Download, Loader2, Plus, FileDown, Building2, User, CalendarDays, MessageSquare, Trash2 } from "lucide-react";
+import { CreditCard, ArrowUpRight, ArrowDownRight, FileText, Download, Loader2, Plus, FileDown, User, CalendarDays, MessageSquare, Trash2 } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useSettings } from "@/context/settings-context";
 import { cn } from "@/lib/utils";
@@ -21,6 +21,8 @@ import {
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import Image from "next/image";
+import { PlaceHolderImages } from "@/lib/placeholder-images";
 
 const HOTEL_ID = "zenith-01";
 
@@ -33,6 +35,8 @@ export default function FinancePage() {
   const [selectedInvoice, setSelectedInvoice] = useState<any>(null);
   const [isInvoiceOpen, setIsInvoiceOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
+
+  const logo = PlaceHolderImages.find(img => img.id === 'system-logo');
 
   useEffect(() => {
     setMounted(true);
@@ -113,7 +117,6 @@ export default function FinancePage() {
   const handleDeleteTransaction = (transaction: any) => {
     if (!db || isReadOnly) return;
     
-    // Check role again for safety - super_admin, admin_hotel, manager can delete
     if (!['super_admin', 'admin_hotel', 'manager'].includes(role)) {
       toast({
         variant: "destructive",
@@ -322,12 +325,21 @@ export default function FinancePage() {
           <div className="p-8 space-y-6">
             <div className="flex justify-between items-start">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-slate-900 rounded-xl flex items-center justify-center shadow-lg">
-                  <Building2 className="w-6 h-6 text-white" />
+                <div className="w-12 h-12 bg-white rounded-xl flex items-center justify-center shadow-md overflow-hidden p-1 border border-slate-100">
+                  {logo && (
+                    <Image 
+                      src={logo.imageUrl} 
+                      alt="Zenith Logo" 
+                      width={40} 
+                      height={40} 
+                      className="object-contain"
+                      data-ai-hint={logo.imageHint}
+                    />
+                  )}
                 </div>
                 <div>
                   <h2 className="text-lg font-headline font-bold uppercase tracking-tighter">{settings.systemName}</h2>
-                  <p className="text-[8px] text-slate-500 uppercase tracking-widest font-bold">Luxury Hospitality</p>
+                  <p className="text-[8px] text-slate-500 uppercase tracking-widest font-bold">Path to Excellence</p>
                 </div>
               </div>
               <div className="text-right">

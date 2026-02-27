@@ -23,6 +23,12 @@
       "description": "Sample ID card for testing scanner",
       "imageUrl": "https://images.unsplash.com/photo-1758551652244-45a6889b9451?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxpZGVudGlmaWNhdGlvbiUyMGNhcmR8ZW58MHx8fHwxNzcxOTk1NTY0fDA&ixlib=rb-4.1.0&q=80&w=1080",
       "imageHint": "identification card"
+    },
+    {
+      "id": "system-logo",
+      "description": "Zenith Official Logo",
+      "imageUrl": "https://picsum.photos/seed/zenith-logo/400/400",
+      "imageHint": "zenith hexagon logo"
     }
   ]
 }
