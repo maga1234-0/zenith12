@@ -325,14 +325,14 @@ export default function FinancePage() {
           <div className="p-8 space-y-6">
             <div className="flex justify-between items-start">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 bg-white rounded-xl flex items-center justify-center shadow-md overflow-hidden p-1 border border-slate-100">
+                <div className="w-12 h-12 bg-[#111] rounded-xl flex items-center justify-center shadow-md overflow-hidden border border-slate-100">
                   {logo && (
                     <Image 
                       src={logo.imageUrl} 
                       alt="Zenith Logo" 
                       width={40} 
                       height={40} 
-                      className="object-contain"
+                      className="object-contain w-full h-full"
                       data-ai-hint={logo.imageHint}
                     />
                   )}

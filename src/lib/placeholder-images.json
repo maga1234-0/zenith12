@@ -26,9 +26,9 @@
     },
     {
       "id": "system-logo",
-      "description": "Zenith Corporate Identity",
-      "imageUrl": "https://images.unsplash.com/photo-1614850523296-d8c1af93d400?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=400",
-      "imageHint": "luxury minimalist gold"
+      "description": "Zenith Corporate Identity Monogram",
+      "imageUrl": "https://placehold.co/400x400/111/EAB308?text=Znt",
+      "imageHint": "corporate monogram"
     }
   ]
 }

@@ -85,7 +85,7 @@ function LoginContent() {
   return (
     <div className="w-full max-w-md space-y-8 relative z-10 animate-in fade-in zoom-in duration-700">
       <div className="text-center space-y-4">
-        <div className="mx-auto w-24 h-24 bg-white rounded-3xl flex items-center justify-center shadow-2xl shadow-primary/20 transform rotate-3 hover:rotate-0 transition-transform duration-500 overflow-hidden">
+        <div className="mx-auto w-24 h-24 bg-[#111] rounded-3xl flex items-center justify-center shadow-2xl shadow-primary/20 transform rotate-3 hover:rotate-0 transition-transform duration-500 overflow-hidden border border-accent/20">
           {logo && (
             <Image 
               src={logo.imageUrl} 
