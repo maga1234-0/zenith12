@@ -47,7 +47,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
         
         const isSuperEmail = user.email?.toLowerCase().includes('super') || user.email === 'admin@zenith-stay.com';
 
-        // Pattern de liaison pour le personnel : on cherche par e-mail
+        // Liaison par e-mail
         if (user.email) {
           try {
             const emailDocRef = doc(db, 'users', user.email);
@@ -55,29 +55,26 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
 
             if (emailDocSnap.exists()) {
               const existingData = emailDocSnap.data();
-              // On migre les données vers le nouvel UID
               setDocumentNonBlocking(doc(db, 'users', user.uid), {
                 ...existingData,
                 id: user.uid,
                 updatedAt: new Date().toISOString()
               }, { merge: true });
-              // On supprime le document temporaire basé sur l'e-mail
               deleteDocumentNonBlocking(emailDocRef);
-              
-              setTimeout(() => setIsProvisioning(false), 1000);
+              setIsProvisioning(false);
               return;
             }
           } catch (e) {
-            console.warn("Liaison par e-mail échouée, passage au provisionnement par défaut", e);
+            // Ignorer l'erreur silencieusement et passer au défaut
           }
         }
         
         const userProfile = {
           id: user.uid,
           hotelId: isSuperEmail ? 'global' : 'zenith-01',
-          firstName: isSuperEmail ? 'Super' : (user.isAnonymous ? 'Invité' : (user.displayName?.split(' ')[0] || 'Utilisateur')),
-          lastName: isSuperEmail ? 'Admin' : (user.isAnonymous ? 'Collaborateur' : (user.displayName?.split(' ')[1] || 'PMS')),
-          email: user.email || (isSuperEmail ? 'admin@zenith-stay.com' : 'invite@zenith.com'),
+          firstName: isSuperEmail ? 'Super' : (user.displayName?.split(' ')[0] || 'Utilisateur'),
+          lastName: isSuperEmail ? 'Admin' : (user.displayName?.split(' ')[1] || 'PMS'),
+          email: user.email || 'user@zenith.com',
           phone: "+33 0 00 00 00 00",
           password: isSuperEmail ? "admin123" : "staff123",
           role: isSuperEmail ? 'super_admin' : 'staff',
@@ -86,30 +83,28 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
         };
         
         setDocumentNonBlocking(doc(db, 'users', user.uid), userProfile, { merge: true });
-
-        // Délai court de synchronisation
-        setTimeout(() => {
-          setIsProvisioning(false);
-        }, 2000);
+        
+        // Laisser un petit temps pour que Firestore indexe le nouveau document
+        setTimeout(() => setIsProvisioning(false), 800);
       }
     };
 
     runProvisioning();
   }, [user, isProfileLoading, profile, db]);
 
-  // Si le profil est trouvé, on arrête le chargement immédiatement
+  // Réinitialiser le drapeau de provisioning lors de la déconnexion
   useEffect(() => {
-    if (profile && isProvisioning) {
-      setIsProvisioning(false);
+    if (!user) {
+      provisioningAttempted.current = false;
     }
-  }, [profile, isProvisioning]);
+  }, [user]);
 
   useEffect(() => {
     let timeoutTimer: NodeJS.Timeout;
     if (user && !profile && !isUserLoading) {
       timeoutTimer = setTimeout(() => {
         setShowTimeoutMessage(true);
-      }, 15000);
+      }, 10000);
     } else {
       setShowTimeoutMessage(false);
     }
@@ -117,12 +112,6 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
       if (timeoutTimer) clearTimeout(timeoutTimer);
     };
   }, [user, profile, isUserLoading]);
-
-  const handleSignOut = async () => {
-    provisioningAttempted.current = false;
-    await signOut(auth);
-    router.push('/login');
-  };
 
   if (pathname === '/login') {
     return <>{children}</>;
@@ -142,7 +131,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
           <div className="space-y-3">
             <h2 className="text-lg font-headline font-bold uppercase tracking-[0.4em] text-foreground">Zenith Stay</h2>
             <p className="text-[10px] uppercase tracking-widest text-muted-foreground animate-pulse">
-              Authentification sécurisée...
+              Initialisation du profil sécurisé...
             </p>
           </div>
 
@@ -150,14 +139,13 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
             <div className="pt-8 space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-1000">
               <div className="flex items-center gap-2 justify-center text-accent text-xs">
                 <AlertCircle className="w-4 h-4" />
-                <p>Initialisation du profil...</p>
+                <p>Tentative de reconnexion en cours...</p>
               </div>
               <div className="flex flex-col gap-2">
                 <Button variant="outline" size="sm" onClick={() => window.location.reload()} className="text-[10px] uppercase font-bold tracking-widest border-muted rounded-xl">
-                  Réessayer
+                  Actualiser la page
                 </Button>
-                <Button variant="ghost" size="sm" onClick={handleSignOut} className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground hover:text-destructive">
-                  <LogOut className="w-3 h-3 mr-2" />
+                <Button variant="ghost" size="sm" onClick={async () => { await signOut(auth); router.push('/login'); }} className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground hover:text-destructive">
                   Déconnexion
                 </Button>
               </div>

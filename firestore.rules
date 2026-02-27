@@ -3,49 +3,19 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helper functions
+    // Fonctions d'aide
     function isSignedIn() {
       return request.auth != null;
     }
 
-    // Safely get user data from the users collection
-    function getUserData(uid) {
-      let path = /databases/$(database)/documents/users/$(uid);
-      return exists(path) ? get(path).data : null;
-    }
-
-    function isSuperAdmin() {
-      let data = getUserData(request.auth.uid);
-      return isSignedIn() && data != null && data.role == 'super_admin';
-    }
-
-    function isStaff(hotelId) {
-      let data = getUserData(request.auth.uid);
-      return isSignedIn() && data != null && (data.hotelId == hotelId || data.hotelId == 'global' || data.role == 'super_admin') && data.role in ['super_admin', 'admin_hotel', 'manager', 'reception', 'staff', 'auditor'];
-    }
-
-    // Support for collectionGroup queries (Dashboard global view)
-    match /{path=**}/rooms/{roomId} {
-      allow read: if isSignedIn();
-    }
-
-    match /{path=**}/reservations/{resId} {
-      allow read: if isSignedIn();
-    }
-
-    // Access to users
+    // Accès aux profils utilisateurs
     match /users/{userId} {
-      // Allow any signed-in user to see profiles for audit/collaboration
-      allow read: if isSignedIn();
-      
-      // Management of profiles
-      allow create, update: if isSignedIn();
-      allow delete: if isSuperAdmin() || (isSignedIn() && getUserData(request.auth.uid).role == 'admin_hotel');
+      allow read, write: if isSignedIn();
     }
 
+    // Accès aux données des hôtels
     match /hotels/{hotelId} {
-      allow read: if isSignedIn();
-      allow write: if isSignedIn();
+      allow read, write: if isSignedIn();
 
       match /rooms/{roomId} {
         allow read, write: if isSignedIn();
@@ -58,6 +28,15 @@ service cloud.firestore {
       match /guests/{guestId} {
         allow read, write: if isSignedIn();
       }
+    }
+
+    // Support pour les requêtes collectionGroup (Vue globale Super Admin)
+    match /{path=**}/rooms/{roomId} {
+      allow read: if isSignedIn();
+    }
+
+    match /{path=**}/reservations/{resId} {
+      allow read: if isSignedIn();
     }
   }
 }
