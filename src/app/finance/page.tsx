@@ -131,8 +131,8 @@ export default function FinancePage() {
     window.open(`https://wa.me/${phone}?text=${message}`, '_blank');
   };
 
-  const canExport = role === 'super_admin' || role === 'admin_hotel' || role === 'auditor' || role === 'manager';
-  const canCreateInvoice = !isReadOnly && (role === 'super_admin' || role === 'admin_hotel');
+  const canExport = role === 'super_admin' || role === 'admin_hotel' || role === 'auditor' || role === 'manager' || role === 'reception';
+  const canCreateInvoice = !isReadOnly && (role === 'super_admin' || role === 'admin_hotel' || role === 'reception');
 
   return (
     <div className="flex min-h-screen bg-background">

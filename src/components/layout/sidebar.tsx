@@ -37,12 +37,12 @@ const navItems = [
   { icon: BedDouble, labelKey: "inventory", href: "/inventory", roles: ['super_admin', 'admin_hotel', 'manager', 'reception', 'staff', 'auditor'] },
   { icon: Users, labelKey: "crm", href: "/crm", roles: ['super_admin', 'admin_hotel', 'manager', 'reception', 'auditor'] },
   { icon: UserCheck, labelKey: "staff", href: "/staff", roles: ['super_admin', 'admin_hotel', 'manager', 'auditor'] },
-  { icon: ClipboardList, labelKey: "housekeeping", href: "/housekeeping", roles: ['super_admin', 'admin_hotel', 'manager', 'auditor'] },
+  { icon: ClipboardList, labelKey: "housekeeping", href: "/housekeeping", roles: ['super_admin', 'admin_hotel', 'manager', 'auditor', 'reception'] },
   { icon: ListRestart, labelKey: "activity", href: "/activity", roles: ['super_admin', 'admin_hotel', 'manager', 'auditor'] },
   { icon: CreditCard, labelKey: "finance", href: "/finance", roles: ['super_admin', 'admin_hotel', 'manager', 'auditor', 'reception'] },
   { icon: BarChart3, labelKey: "analytics", href: "/analytics", roles: ['super_admin', 'admin_hotel', 'manager', 'auditor'] },
   { icon: Building2, labelKey: "hotels", href: "/hotels", roles: ['super_admin', 'admin_hotel'] },
-  { icon: ShieldCheck, labelKey: "security", href: "/security", roles: ['super_admin', 'admin_hotel', 'auditor'] },
+  { icon: ShieldCheck, labelKey: "security", href: "/security", roles: ['super_admin', 'admin_hotel', 'auditor', 'reception'] },
 ];
 
 export function Sidebar() {
