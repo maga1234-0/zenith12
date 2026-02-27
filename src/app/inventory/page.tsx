@@ -15,7 +15,8 @@ import {
   Loader2,
   CalendarCheck,
   User,
-  Info
+  Info,
+  Trash2
 } from "lucide-react";
 import { useState, useMemo } from "react";
 import {
@@ -45,6 +46,7 @@ import {
   setDocumentNonBlocking,
   addDocumentNonBlocking,
   updateDocumentNonBlocking,
+  deleteDocumentNonBlocking,
   useUser,
   useDoc
 } from "@/firebase";
@@ -213,7 +215,6 @@ export default function InventoryPage() {
   const handleSaveRoom = () => {
     if (!db || !editingRoom || isReadOnly) return;
     
-    // Find original room to check for status change
     const originalRoom = rooms?.find(r => r.id === editingRoom.id);
     const statusChanged = originalRoom?.status !== editingRoom.status;
 
@@ -243,6 +244,20 @@ export default function InventoryPage() {
 
     setIsEditDialogOpen(false);
     toast({ title: "Mise à jour réussie", description: `L'unité ${editingRoom.num} a été actualisée.` });
+  };
+
+  const handleDeleteRoom = () => {
+    if (!db || !editingRoom || isReadOnly || !canManageInventory) return;
+    
+    deleteDocumentNonBlocking(doc(db, "hotels", hotelId, "rooms", editingRoom.id));
+    
+    setIsEditDialogOpen(false);
+    setEditingRoom(null);
+    toast({ 
+      variant: "destructive", 
+      title: "Unité supprimée", 
+      description: `La chambre ${editingRoom.num} a été retirée de l'inventaire.` 
+    });
   };
 
   const handleAddRoom = () => {
@@ -486,8 +501,20 @@ export default function InventoryPage() {
             </div>
           )}
           <DialogFooter className="flex justify-between items-center sm:justify-between w-full">
-            <Button variant="ghost" onClick={() => setIsEditDialogOpen(false)}>Annuler</Button>
-            <Button onClick={handleSaveRoom} className="bg-primary px-8 rounded-full">Sauvegarder</Button>
+            {canManageInventory && (
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                className="text-destructive hover:text-destructive hover:bg-destructive/10 gap-2"
+                onClick={handleDeleteRoom}
+              >
+                <Trash2 className="w-4 h-4" /> Supprimer
+              </Button>
+            )}
+            <div className="flex gap-2 ml-auto">
+              <Button variant="ghost" onClick={() => setIsEditDialogOpen(false)}>Annuler</Button>
+              <Button onClick={handleSaveRoom} className="bg-primary px-8 rounded-full">Sauvegarder</Button>
+            </div>
           </DialogFooter>
         </DialogContent>
       </Dialog>
