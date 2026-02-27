@@ -4,7 +4,7 @@
 import { Sidebar } from "@/components/layout/sidebar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { CreditCard, ArrowUpRight, ArrowDownRight, FileText, Download, Loader2, Plus, Printer, Building2, User, CalendarDays, MessageSquare } from "lucide-react";
+import { CreditCard, ArrowUpRight, ArrowDownRight, FileText, Download, Loader2, Plus, FileDown, Building2, User, CalendarDays, MessageSquare } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useSettings } from "@/context/settings-context";
 import { cn } from "@/lib/utils";
@@ -369,7 +369,7 @@ export default function FinancePage() {
 
             <div className="pt-4 border-t border-slate-100 text-center space-y-1">
               <p className="text-[8px] uppercase font-bold text-slate-400 tracking-[0.2em]">Merci pour votre visite</p>
-              <p className="text-[7px] text-slate-400/80 max-w-[80%] mx-auto italic">Ce document tient lieu de facture. Logiciel de gestion {settings.systemName}.</p>
+              <p className="text-[7px] text-slate-400/80 max-w-[80%] mx-auto italic">Ce document tient lieu de facture au format PDF. Logiciel de gestion {settings.systemName}.</p>
             </div>
           </div>
 
@@ -380,7 +380,7 @@ export default function FinancePage() {
                 <MessageSquare className="w-3 h-3" /> WhatsApp
               </Button>
               <Button onClick={handlePrintInvoice} className="bg-slate-900 hover:bg-slate-800 text-white rounded-full gap-2 px-6 h-8 text-[10px] font-bold shadow-lg">
-                <Printer className="w-3 h-3" /> Imprimer
+                <FileDown className="w-3 h-3" /> Exporter PDF
               </Button>
             </div>
           </DialogFooter>
