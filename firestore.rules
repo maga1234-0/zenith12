@@ -11,18 +11,10 @@ service cloud.firestore {
      * where documents include a denormalized 'hotelId' to allow for atomic, 
      * performant security checks without deep recursive 'get()' calls.
      *
-     * Data Structure:
-     * - /users/{userId}: User profiles containing the 'hotelId' and 'roleId' context.
-     * - /hotels/{hotelId}: The root for all operational hotel data (reservations, rooms, etc.).
-     * - /hotel_groups/{groupId}: Top-level organization for multi-property entities.
-     *
      * Key Security Decisions:
-     * 1. Multi-Tenancy: Users are strictly locked to their assigned 'hotelId'.
-     * 2. Identity Source: 'request.auth.uid' is the sole source of truth for identity.
-     * 3. Prototyping Flexibility: Rules enforce WHO can access data and relational 
-     *    consistency (ids), but do not enforce strict schema shapes (types/fields).
-     * 4. Relational Integrity: On creation, documents must include the correct 
-     *    'hotelId' matching the path and the user's profile.
+     * 1. Multi-Tenancy: Users are locked to their 'hotelId' unless they are Super Admins.
+     * 2. Identity Source: 'request.auth.uid' and 'request.auth.token.email' for bootstrapping.
+     * 3. Super Admin Sovereignty: Full read/write access for the master admin account.
      */
 
     // --- GLOBAL HELPER FUNCTIONS ---
@@ -37,7 +29,18 @@ service cloud.firestore {
 
     // Fetches the user document to retrieve their tenant context (hotelId)
     function getUserData() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      let path = /databases/$(database)/documents/users/$(request.auth.uid);
+      return exists(path) ? get(path).data : {};
+    }
+
+    // Checks if the user is the master system administrator
+    function isSuperAdmin() {
+      let userData = getUserData();
+      return isSignedIn() && (
+        userData.role == "super_admin" || 
+        request.auth.token.email == "admin@zenith-stay.com" ||
+        request.auth.token.role == "super_admin"
+      );
     }
 
     // Checks if the authenticated user belongs to the specified hotel
@@ -50,257 +53,180 @@ service cloud.firestore {
       return resource != null && isOwner(userId);
     }
 
-    // Enforces that a document belongs to the hotel specified in the user's profile
+    // Enforces that a document belongs to the hotel specified in the user's profile OR user is Super Admin
     function isAuthorizedForHotelData(hotelId) {
-      return isSignedIn() && belongsToHotel(hotelId);
+      return isSignedIn() && (belongsToHotel(hotelId) || isSuperAdmin());
     }
 
     // --- COLLECTION RULES ---
 
     /**
      * @description Rules for the Hotel Groups collection.
-     * @path /hotel_groups/{hotelGroupId}
-     * @allow (get) If user is signed in.
-     * @deny (write) Restricted to system administrators (not defined in current IR).
-     * @principle Prevents unauthorized modification of high-level organizational data.
      */
     match /hotel_groups/{hotelGroupId} {
-      allow get, list: if isSignedIn();
-      allow create, update, delete: if false; // TODO: Implement system-admin roles for group management.
+      allow read: if isSignedIn();
+      allow write: if isSuperAdmin();
     }
 
     /**
      * @description Rules for Hotel establishment profiles.
-     * @path /hotels/{hotelId}
-     * @allow (read/write) If the user belongs to this specific hotel.
-     * @deny (create) Mismatched hotelId.
-     * @principle Multi-tenant isolation at the hotel level.
      */
     match /hotels/{hotelId} {
-      allow get, list: if isAuthorizedForHotelData(hotelId);
-      allow create: if isAuthorizedForHotelData(hotelId) && request.resource.data.id == hotelId;
-      allow update: if isAuthorizedForHotelData(hotelId) && resource != null;
-      allow delete: if false; // Deletion of root hotel entities is restricted.
+      allow get, list: if isSignedIn() && (belongsToHotel(hotelId) || isSuperAdmin());
+      allow create: if isSuperAdmin() || (isSignedIn() && belongsToHotel(hotelId) && request.resource.data.id == hotelId);
+      allow update: if isAuthorizedForHotelData(hotelId);
+      allow delete: if isSuperAdmin();
     }
 
     /**
      * @description Rules for User profiles.
-     * @path /users/{userId}
-     * @allow (get) If the user owns the profile or belongs to the same hotel (for staff lookup).
-     * @allow (create) If the user is creating their own profile.
-     * @deny (update) Trying to change another user's profile.
-     * @principle Enforces self-ownership and intra-hotel visibility.
      */
     match /users/{userId} {
-      allow get: if isOwner(userId) || belongsToHotel(resource.data.hotelId);
-      allow list: if isSignedIn() && belongsToHotel(getUserData().hotelId);
-      allow create: if isOwner(userId);
-      allow update: if isExistingOwner(userId);
-      allow delete: if false; 
+      allow get: if isOwner(userId) || isSuperAdmin() || (isSignedIn() && belongsToHotel(resource.data.hotelId));
+      allow list: if isSignedIn() && (isSuperAdmin() || belongsToHotel(getUserData().hotelId));
+      allow create: if isOwner(userId) || isSuperAdmin();
+      allow update: if isOwner(userId) || isSuperAdmin();
+      allow delete: if isSuperAdmin();
     }
 
     /**
      * @description Rules for User notifications.
-     * @path /users/{userId}/notifications/{notificationId}
-     * @allow (all) Only the owner of the user account.
-     * @deny (all) Any other authenticated user.
-     * @principle Strict path-based ownership for private communication.
      */
     match /users/{userId}/notifications/{notificationId} {
-      allow get, list: if isOwner(userId);
-      allow create: if isOwner(userId) && request.resource.data.userId == userId;
-      allow update: if isExistingOwner(userId);
-      allow delete: if isExistingOwner(userId);
+      allow read, write: if isOwner(userId) || isSuperAdmin();
     }
 
     /**
      * @description Generic rules for hotel-scoped subcollections.
-     * @path /hotels/{hotelId}/{collection}/{id}
-     * @allow (all) If the user's profile hotelId matches the path hotelId.
-     * @principle Uses hierarchical path authorization to protect all hotel-specific operational data.
+     * All operational data follows the isAuthorizedForHotelData logic.
      */
+    
     match /hotels/{hotelId}/roles/{id} {
-      allow read: if isAuthorizedForHotelData(hotelId);
-      allow create: if isAuthorizedForHotelData(hotelId) && request.resource.data.hotelId == hotelId;
-      allow update, delete: if isAuthorizedForHotelData(hotelId) && resource != null;
+      allow read, write: if isAuthorizedForHotelData(hotelId);
     }
 
     match /hotels/{hotelId}/guests/{id} {
-      allow read: if isAuthorizedForHotelData(hotelId);
-      allow create: if isAuthorizedForHotelData(hotelId) && request.resource.data.hotelId == hotelId;
-      allow update, delete: if isAuthorizedForHotelData(hotelId) && resource != null;
+      allow read, write: if isAuthorizedForHotelData(hotelId);
     }
 
     match /hotels/{hotelId}/room_types/{id} {
-      allow read: if isAuthorizedForHotelData(hotelId);
-      allow create: if isAuthorizedForHotelData(hotelId) && request.resource.data.hotelId == hotelId;
-      allow update, delete: if isAuthorizedForHotelData(hotelId) && resource != null;
+      allow read, write: if isAuthorizedForHotelData(hotelId);
     }
 
     match /hotels/{hotelId}/rooms/{id} {
-      allow read: if isAuthorizedForHotelData(hotelId);
-      allow create: if isAuthorizedForHotelData(hotelId) && request.resource.data.hotelId == hotelId;
-      allow update, delete: if isAuthorizedForHotelData(hotelId) && resource != null;
+      allow read, write: if isAuthorizedForHotelData(hotelId);
     }
 
     match /hotels/{hotelId}/reservations/{id} {
-      allow read: if isAuthorizedForHotelData(hotelId);
-      allow create: if isAuthorizedForHotelData(hotelId) && request.resource.data.hotelId == hotelId;
-      allow update, delete: if isAuthorizedForHotelData(hotelId) && resource != null;
+      allow read, write: if isAuthorizedForHotelData(hotelId);
     }
 
     match /hotels/{hotelId}/group_bookings/{id} {
-      allow read: if isAuthorizedForHotelData(hotelId);
-      allow create: if isAuthorizedForHotelData(hotelId) && request.resource.data.hotelId == hotelId;
-      allow update, delete: if isAuthorizedForHotelData(hotelId) && resource != null;
+      allow read, write: if isAuthorizedForHotelData(hotelId);
     }
 
     match /hotels/{hotelId}/rate_plans/{id} {
-      allow read: if isAuthorizedForHotelData(hotelId);
-      allow create: if isAuthorizedForHotelData(hotelId) && request.resource.data.hotelId == hotelId;
-      allow update, delete: if isAuthorizedForHotelData(hotelId) && resource != null;
+      allow read, write: if isAuthorizedForHotelData(hotelId);
     }
 
     match /hotels/{hotelId}/seasons/{id} {
-      allow read: if isAuthorizedForHotelData(hotelId);
-      allow create: if isAuthorizedForHotelData(hotelId) && request.resource.data.hotelId == hotelId;
-      allow update, delete: if isAuthorizedForHotelData(hotelId) && resource != null;
+      allow read, write: if isAuthorizedForHotelData(hotelId);
     }
 
     match /hotels/{hotelId}/promo_codes/{id} {
-      allow read: if isAuthorizedForHotelData(hotelId);
-      allow create: if isAuthorizedForHotelData(hotelId) && request.resource.data.hotelId == hotelId;
-      allow update, delete: if isAuthorizedForHotelData(hotelId) && resource != null;
+      allow read, write: if isAuthorizedForHotelData(hotelId);
     }
 
     match /hotels/{hotelId}/channels/{id} {
-      allow read: if isAuthorizedForHotelData(hotelId);
-      allow create: if isAuthorizedForHotelData(hotelId) && request.resource.data.hotelId == hotelId;
-      allow update, delete: if isAuthorizedForHotelData(hotelId) && resource != null;
+      allow read, write: if isAuthorizedForHotelData(hotelId);
     }
 
     match /hotels/{hotelId}/channel_room_mappings/{id} {
-      allow read: if isAuthorizedForHotelData(hotelId);
-      allow create: if isAuthorizedForHotelData(hotelId) && request.resource.data.hotelId == hotelId;
-      allow update, delete: if isAuthorizedForHotelData(hotelId) && resource != null;
+      allow read, write: if isAuthorizedForHotelData(hotelId);
     }
 
     match /hotels/{hotelId}/channel_sync_logs/{id} {
-      allow read: if isAuthorizedForHotelData(hotelId);
-      allow create: if isAuthorizedForHotelData(hotelId) && request.resource.data.hotelId == hotelId;
-      allow update, delete: if isAuthorizedForHotelData(hotelId) && resource != null;
+      allow read, write: if isAuthorizedForHotelData(hotelId);
     }
 
     match /hotels/{hotelId}/room_blocks/{id} {
-      allow read: if isAuthorizedForHotelData(hotelId);
-      allow create: if isAuthorizedForHotelData(hotelId) && request.resource.data.hotelId == hotelId;
-      allow update, delete: if isAuthorizedForHotelData(hotelId) && resource != null;
+      allow read, write: if isAuthorizedForHotelData(hotelId);
     }
 
     match /hotels/{hotelId}/housekeeping_checklist_templates/{id} {
-      allow read: if isAuthorizedForHotelData(hotelId);
-      allow create: if isAuthorizedForHotelData(hotelId) && request.resource.data.hotelId == hotelId;
-      allow update, delete: if isAuthorizedForHotelData(hotelId) && resource != null;
+      allow read, write: if isAuthorizedForHotelData(hotelId);
     }
 
-    /**
-     * @description Nested housekeeping checklist items.
-     * @path /hotels/{hotelId}/housekeeping_checklist_templates/{templateId}/items/{itemId}
-     * @principle Ensures nested data maintains hotel-level authorization context via denormalization.
-     */
     match /hotels/{hotelId}/housekeeping_checklist_templates/{templateId}/items/{itemId} {
-      allow read: if isAuthorizedForHotelData(hotelId);
-      allow create: if isAuthorizedForHotelData(hotelId) && request.resource.data.hotelId == hotelId;
-      allow update, delete: if isAuthorizedForHotelData(hotelId) && resource != null;
+      allow read, write: if isAuthorizedForHotelData(hotelId);
     }
 
     match /hotels/{hotelId}/housekeeping_tasks/{id} {
-      allow read: if isAuthorizedForHotelData(hotelId);
-      allow create: if isAuthorizedForHotelData(hotelId) && request.resource.data.hotelId == hotelId;
-      allow update, delete: if isAuthorizedForHotelData(hotelId) && resource != null;
+      allow read, write: if isAuthorizedForHotelData(hotelId);
     }
 
     match /hotels/{hotelId}/maintenance_tickets/{id} {
-      allow read: if isAuthorizedForHotelData(hotelId);
-      allow create: if isAuthorizedForHotelData(hotelId) && request.resource.data.hotelId == hotelId;
-      allow update, delete: if isAuthorizedForHotelData(hotelId) && resource != null;
+      allow read, write: if isAuthorizedForHotelData(hotelId);
     }
 
     match /hotels/{hotelId}/guest_documents/{id} {
-      allow read: if isAuthorizedForHotelData(hotelId);
-      allow create: if isAuthorizedForHotelData(hotelId) && request.resource.data.hotelId == hotelId;
-      allow update, delete: if isAuthorizedForHotelData(hotelId) && resource != null;
+      allow read, write: if isAuthorizedForHotelData(hotelId);
     }
 
     match /hotels/{hotelId}/communication_logs/{id} {
-      allow read: if isAuthorizedForHotelData(hotelId);
-      allow create: if isAuthorizedForHotelData(hotelId) && request.resource.data.hotelId == hotelId;
-      allow update, delete: if isAuthorizedForHotelData(hotelId) && resource != null;
+      allow read, write: if isAuthorizedForHotelData(hotelId);
     }
 
     match /hotels/{hotelId}/services/{id} {
-      allow read: if isAuthorizedForHotelData(hotelId);
-      allow create: if isAuthorizedForHotelData(hotelId) && request.resource.data.hotelId == hotelId;
-      allow update, delete: if isAuthorizedForHotelData(hotelId) && resource != null;
+      allow read, write: if isAuthorizedForHotelData(hotelId);
     }
 
     match /hotels/{hotelId}/service_bookings/{id} {
-      allow read: if isAuthorizedForHotelData(hotelId);
-      allow create: if isAuthorizedForHotelData(hotelId) && request.resource.data.hotelId == hotelId;
-      allow update, delete: if isAuthorizedForHotelData(hotelId) && resource != null;
+      allow read, write: if isAuthorizedForHotelData(hotelId);
     }
 
     match /hotels/{hotelId}/tax_rates/{id} {
-      allow read: if isAuthorizedForHotelData(hotelId);
-      allow create: if isAuthorizedForHotelData(hotelId) && request.resource.data.hotelId == hotelId;
-      allow update, delete: if isAuthorizedForHotelData(hotelId) && resource != null;
+      allow read, write: if isAuthorizedForHotelData(hotelId);
     }
 
     match /hotels/{hotelId}/invoices/{id} {
-      allow read: if isAuthorizedForHotelData(hotelId);
-      allow create: if isAuthorizedForHotelData(hotelId) && request.resource.data.hotelId == hotelId;
-      allow update, delete: if isAuthorizedForHotelData(hotelId) && resource != null;
+      allow read, write: if isAuthorizedForHotelData(hotelId);
     }
 
-    /**
-     * @description Nested line items for invoices.
-     * @path /hotels/{hotelId}/invoices/{invoiceId}/line_items/{lineItemId}
-     * @principle Validates that child items are linked to the correct tenant.
-     */
     match /hotels/{hotelId}/invoices/{invoiceId}/line_items/{lineItemId} {
-      allow read: if isAuthorizedForHotelData(hotelId);
-      allow create: if isAuthorizedForHotelData(hotelId) && request.resource.data.hotelId == hotelId;
-      allow update, delete: if isAuthorizedForHotelData(hotelId) && resource != null;
+      allow read, write: if isAuthorizedForHotelData(hotelId);
     }
 
     match /hotels/{hotelId}/payments/{id} {
-      allow read: if isAuthorizedForHotelData(hotelId);
-      allow create: if isAuthorizedForHotelData(hotelId) && request.resource.data.hotelId == hotelId;
-      allow update, delete: if isAuthorizedForHotelData(hotelId) && resource != null;
+      allow read, write: if isAuthorizedForHotelData(hotelId);
     }
 
     match /hotels/{hotelId}/staff_shifts/{id} {
-      allow read: if isAuthorizedForHotelData(hotelId);
-      allow create: if isAuthorizedForHotelData(hotelId) && request.resource.data.hotelId == hotelId;
-      allow update, delete: if isAuthorizedForHotelData(hotelId) && resource != null;
+      allow read, write: if isAuthorizedForHotelData(hotelId);
     }
 
     match /hotels/{hotelId}/audit_logs/{id} {
-      allow read: if isAuthorizedForHotelData(hotelId);
-      allow create: if isAuthorizedForHotelData(hotelId) && request.resource.data.hotelId == hotelId;
-      allow update, delete: if isAuthorizedForHotelData(hotelId) && resource != null;
+      allow read, write: if isAuthorizedForHotelData(hotelId);
     }
 
     match /hotels/{hotelId}/automation_rules/{id} {
-      allow read: if isAuthorizedForHotelData(hotelId);
-      allow create: if isAuthorizedForHotelData(hotelId) && request.resource.data.hotelId == hotelId;
-      allow update, delete: if isAuthorizedForHotelData(hotelId) && resource != null;
+      allow read, write: if isAuthorizedForHotelData(hotelId);
     }
 
     match /hotels/{hotelId}/reports/{id} {
-      allow read: if isAuthorizedForHotelData(hotelId);
-      allow create: if isAuthorizedForHotelData(hotelId) && request.resource.data.hotelId == hotelId;
-      allow update, delete: if isAuthorizedForHotelData(hotelId) && resource != null;
+      allow read, write: if isAuthorizedForHotelData(hotelId);
+    }
+
+    // --- COLLECTION GROUP RULES ---
+    // Allows Super Admin to query across all hotels
+    match /{path=**}/notifications/{id} {
+      allow read: if isSuperAdmin();
+    }
+    match /{path=**}/rooms/{id} {
+      allow read: if isSuperAdmin();
+    }
+    match /{path=**}/reservations/{id} {
+      allow read: if isSuperAdmin();
     }
 
   }
