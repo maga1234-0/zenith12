@@ -41,14 +41,19 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const runProvisioning = async () => {
-      // On ne lance le provisioning que si :
-      // 1. L'utilisateur est connecté
-      // 2. Le chargement du profil existant est terminé
-      // 3. On n'a pas encore fait de tentative pour cette session
+      // On ne lance le provisioning que si l'utilisateur est connecté et le profil chargé
       if (user && db && !isProfileLoading && !provisioningAttempted.current) {
         
-        // ✅ CRITICAL: SI LE PROFIL EXISTE DÉJÀ AVEC UN RÔLE, ON NE FAIT RIEN
+        // ✅ STRATÉGIE : VÉRIFIER AVANT D'ÉCRASER (Logique suggérée)
+        // 1. Vérifier si le rôle existe déjà dans le cache du hook useDoc
         if (profile && profile.role) {
+          provisioningAttempted.current = true;
+          return;
+        }
+
+        // 2. Vérifier avec une lecture directe pour éviter toute condition de course
+        const freshSnap = await getDoc(doc(db, "users", user.uid));
+        if (freshSnap.exists() && freshSnap.data()?.role) {
           provisioningAttempted.current = true;
           return;
         }
@@ -60,19 +65,17 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
         try {
           let invitationData = null;
           
-          // 1. Chercher d'abord une invitation (document identifié par email)
+          // Chercher une invitation par e-mail
           if (user.email) {
             const emailDocRef = doc(db, 'users', user.email);
             const emailDocSnap = await getDoc(emailDocRef);
 
             if (emailDocSnap.exists()) {
               invitationData = emailDocSnap.data();
-              // On prépare la suppression de l'invitation temporaire
               deleteDocumentNonBlocking(emailDocRef);
             }
           }
 
-          // 2. Préparer les données finales (priorité à l'invitation, puis aux rôles automatiques, puis au défaut)
           const emailLower = user.email?.toLowerCase() || '';
           const isSuperEmail = emailLower.includes('super') || emailLower === 'admin@zenith-stay.com';
           const isReceptionEmail = emailLower.includes('reception');
@@ -94,7 +97,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
             updatedAt: new Date().toISOString(),
           };
           
-          // ✅ CRÉER LE USER SEULEMENT SI LE RÔLE N'EST PAS DÉJÀ DÉFINI (Merge pour sécurité)
+          // Créer le document seulement si le rôle n'est pas déjà défini (Merge par sécurité)
           setDocumentNonBlocking(doc(db, 'users', user.uid), userProfile, { merge: true });
           
         } catch (e) {
@@ -134,8 +137,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
 
   const showLoading = isUserLoading || (user && (isProfileLoading || isProvisioning || (!profile && !provisioningAttempted.current)));
 
-  // Pour éviter les erreurs d'hydratation, le serveur et le premier rendu client doivent être identiques.
-  // !mounted gère le rendu côté serveur et l'affichage initial côté client.
+  // Correction de l'erreur d'hydratation : le texte initial doit être identique au serveur
   if (!mounted || showLoading) {
     return (
       <div className="flex h-screen w-full flex-col items-center justify-center bg-background text-foreground p-6">
@@ -148,7 +150,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
           <div className="space-y-3">
             <h2 className="text-lg font-headline font-bold uppercase tracking-[0.4em] text-foreground">Zenith Stay</h2>
             <p className="text-[10px] uppercase tracking-widest text-muted-foreground animate-pulse">
-              Vérification des accès sécurisés...
+              Initialisation du profil sécurisé...
             </p>
           </div>
 
