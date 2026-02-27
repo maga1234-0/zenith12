@@ -41,63 +41,65 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const runProvisioning = async () => {
-      if (user && db && !provisioningAttempted.current) {
+      // On ne lance le provisioning que si :
+      // 1. L'utilisateur est connecté
+      // 2. Le chargement du profil existant est terminé
+      // 3. On n'a pas encore fait de tentative pour cette session
+      if (user && db && !isProfileLoading && !provisioningAttempted.current) {
         
-        // 1. Chercher d'abord une invitation (document identifié par email)
-        if (user.email) {
-          try {
+        // ✅ CRITICAL: SI LE PROFIL EXISTE DÉJÀ AVEC UN RÔLE, ON NE FAIT RIEN
+        if (profile && profile.role) {
+          provisioningAttempted.current = true;
+          return;
+        }
+
+        // Sinon, on entame le processus de création unique
+        provisioningAttempted.current = true;
+        setIsProvisioning(true);
+
+        try {
+          let invitationData = null;
+          
+          // 1. Chercher d'abord une invitation (document identifié par email)
+          if (user.email) {
             const emailDocRef = doc(db, 'users', user.email);
             const emailDocSnap = await getDoc(emailDocRef);
 
             if (emailDocSnap.exists()) {
-              provisioningAttempted.current = true;
-              setIsProvisioning(true);
-              const invitationData = emailDocSnap.data();
-              
-              // Migrer les données d'invitation vers le document UID
-              setDocumentNonBlocking(doc(db, 'users', user.uid), {
-                ...invitationData,
-                id: user.uid,
-                updatedAt: new Date().toISOString()
-              }, { merge: true });
-              
-              // Supprimer l'invitation temporaire
+              invitationData = emailDocSnap.data();
+              // On prépare la suppression de l'invitation temporaire
               deleteDocumentNonBlocking(emailDocRef);
-              setTimeout(() => setIsProvisioning(false), 800);
-              return;
             }
-          } catch (e) {
-            // Silence
           }
-        }
-        
-        // 2. Si aucun profil UID n'existe après le chargement
-        if (!isProfileLoading && !profile) {
-          provisioningAttempted.current = true;
-          setIsProvisioning(true);
-          
+
+          // 2. Préparer les données finales (priorité à l'invitation, puis aux rôles automatiques, puis au défaut)
           const emailLower = user.email?.toLowerCase() || '';
           const isSuperEmail = emailLower.includes('super') || emailLower === 'admin@zenith-stay.com';
           const isReceptionEmail = emailLower.includes('reception');
 
-          let initialRole = 'staff';
-          if (isSuperEmail) initialRole = 'super_admin';
-          else if (isReceptionEmail) initialRole = 'reception';
+          let autoRole = 'staff';
+          if (isSuperEmail) autoRole = 'super_admin';
+          else if (isReceptionEmail) autoRole = 'reception';
 
           const userProfile = {
             id: user.uid,
-            hotelId: isSuperEmail ? 'global' : 'zenith-01',
-            firstName: isSuperEmail ? 'Super' : (isReceptionEmail ? 'Réception' : (user.displayName?.split(' ')[0] || 'Utilisateur')),
-            lastName: isSuperEmail ? 'Admin' : (isReceptionEmail ? 'Hôtel' : (user.displayName?.split(' ')[1] || 'Zenith')),
+            hotelId: invitationData?.hotelId || (isSuperEmail ? 'global' : 'zenith-01'),
+            firstName: invitationData?.firstName || (isSuperEmail ? 'Super' : (isReceptionEmail ? 'Réception' : (user.displayName?.split(' ')[0] || 'Utilisateur'))),
+            lastName: invitationData?.lastName || (isSuperEmail ? 'Admin' : (isReceptionEmail ? 'Hôtel' : (user.displayName?.split(' ')[1] || 'Zenith'))),
             email: user.email || 'user@zenith.com',
-            phone: "+33 0 00 00 00 00",
-            role: initialRole,
-            isActive: true,
-            createdAt: new Date().toISOString(),
+            phone: invitationData?.phone || "+33 0 00 00 00 00",
+            role: invitationData?.role || autoRole,
+            isActive: invitationData?.isActive ?? true,
+            createdAt: invitationData?.createdAt || new Date().toISOString(),
             updatedAt: new Date().toISOString(),
           };
           
+          // ✅ CRÉER LE USER SEULEMENT SI LE RÔLE N'EST PAS DÉJÀ DÉFINI (Merge pour sécurité)
           setDocumentNonBlocking(doc(db, 'users', user.uid), userProfile, { merge: true });
+          
+        } catch (e) {
+          console.error("Provisioning error:", e);
+        } finally {
           setTimeout(() => setIsProvisioning(false), 800);
         }
       }
@@ -144,7 +146,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
           <div className="space-y-3">
             <h2 className="text-lg font-headline font-bold uppercase tracking-[0.4em] text-foreground">Zenith Stay</h2>
             <p className="text-[10px] uppercase tracking-widest text-muted-foreground animate-pulse">
-              Initialisation du profil sécurisé...
+              Vérification des accès sécurisés...
             </p>
           </div>
 
