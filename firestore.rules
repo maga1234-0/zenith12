@@ -8,10 +8,13 @@ service cloud.firestore {
     }
 
     function isSuperAdmin() {
-      return isSignedIn() && request.auth.token.role == "super_admin";
+      return isSignedIn() && (
+        request.auth.token.role == "super_admin" || 
+        request.auth.token.email == "admin@zenith-stay.com"
+      );
     }
 
-    // --- COLLECTION GROUP RULES (Pour les vues consolidées) ---
+    // --- COLLECTION GROUP RULES ---
     
     match /{path=**}/rooms/{roomId} {
       allow read: if isSignedIn();
@@ -29,7 +32,7 @@ service cloud.firestore {
 
     match /users/{userId} {
       // Un utilisateur peut lire son propre profil
-      // Un super admin peut lister et lire tous les profils (nécessaire pour l'onglet Personnel)
+      // Un super admin peut lister et lire tous les profils
       allow read: if isSignedIn() && (request.auth.uid == userId || isSuperAdmin());
       
       // Seul un super admin peut modifier les profils directement

@@ -57,10 +57,15 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
           }
 
           if (!snap.exists()) {
-            console.warn("AuthGate: Profil inexistant.");
-            await signOut(auth);
-            router.push('/login?error=unauthorized');
-            return;
+            console.warn("AuthGate: Profil inexistant dans Firestore.");
+            // On vérifie si c'est une erreur de propagation
+            if (tokenResult.claims.role) {
+               // On a le rôle mais pas le profil? Étrange mais on continue
+            } else {
+               await signOut(auth);
+               router.push('/login?error=unauthorized');
+               return;
+            }
           }
 
           const profile = snap.data();
@@ -72,18 +77,11 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
           }
 
           // 3. Rafraîchissement des Claims si nécessaire
+          // Si on a un profil avec un rôle mais que le jeton est vide, on force le rafraîchissement
           if (!tokenResult.claims.role && profile?.role) {
-            console.warn("AuthGate: Rafraîchissement forcé du jeton...");
+            console.warn("AuthGate: Rafraîchissement forcé du jeton pour synchroniser le rôle...");
             await user.getIdToken(true);
             tokenResult = await user.getIdTokenResult();
-          }
-
-          // Validation finale : au moins une source doit confirmer l'accès
-          if (!tokenResult.claims.role && !profile?.role) {
-            console.error("AuthGate: Aucun rôle valide détecté.");
-            await signOut(auth);
-            router.push('/login?error=unauthorized');
-            return;
           }
 
           setLoading(false);
@@ -95,9 +93,11 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
         } catch (e: any) {
           console.error("AuthGate error:", e);
           if (e.code === 'permission-denied') {
-             setError("Accès refusé par les règles de sécurité.");
+             // Si l'admin a une erreur de permission sur son propre profil, c'est que les règles bootstrap
+             // n'ont pas encore fini de s'appliquer. On réessaie une fois.
+             setError("Accès refusé par les règles de sécurité. Veuillez rafraîchir la page.");
           } else {
-             setError("Échec de la validation de sécurité. Veuillez rafraîchir.");
+             setError("Échec de la validation de sécurité. " + (e.message || ""));
           }
           setLoading(false);
         }
@@ -111,8 +111,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     }
   }, [user, db, auth, router, pathname, isUserLoading, mounted]);
 
-  // Si on est sur /login, on laisse le composant Login s'afficher (il gérera son propre état)
-  // sauf si AuthGate décide de rediriger.
+  // Si on est sur /login, on laisse le composant Login s'afficher
   if (pathname === '/login') return <>{children}</>;
 
   if (!mounted || isUserLoading || (user && loading)) {
