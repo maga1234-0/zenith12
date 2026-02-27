@@ -6,14 +6,14 @@ import { StatsGrid } from "@/components/dashboard/stats-grid";
 import { RecentActivity } from "@/components/dashboard/recent-activity";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Search, Bell, UserCircle, Info, AlertTriangle, ShieldAlert, Loader2, TrendingUp, FileText, LogOut, Settings } from "lucide-react";
+import { Search, Bell, UserCircle, Info, AlertTriangle, ShieldAlert, Loader2, TrendingUp, FileText, LogOut, Settings, Check } from "lucide-react";
 import { Area, AreaChart, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useState, useMemo, useEffect } from "react";
 import { cn } from "@/lib/utils";
-import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc, useAuth } from "@/firebase";
-import { collection, query, collectionGroup, doc } from "firebase/firestore";
+import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc, useAuth, updateDocumentNonBlocking } from "@/firebase";
+import { collection, query, collectionGroup, doc, orderBy, limit } from "firebase/firestore";
 import { useSettings } from "@/context/settings-context";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
@@ -23,27 +23,6 @@ import Link from "next/link";
 
 const HOTEL_ID = "zenith-01";
 
-const mockAlerts = [
-  {
-    id: "alt-1",
-    title: "Maintenance Urgente",
-    message: "Panne de climatisation signalée en chambre 102 (Occupée).",
-    type: "maintenance_urgent",
-    severity: "error",
-    time: "Il y a 5m",
-    read: false,
-  },
-  {
-    id: "alt-2",
-    title: "Nouvelle Réservation VIP",
-    message: "Arrivée confirmée pour 3 nuits en Suite Présidentielle.",
-    type: "info",
-    severity: "info",
-    time: "Il y a 20m",
-    read: false,
-  }
-];
-
 export default function Dashboard() {
   const { user } = useUser();
   const db = useFirestore();
@@ -51,10 +30,8 @@ export default function Dashboard() {
   const router = useRouter();
   const { toast } = useToast();
   const { currencySymbol, settings, t, localeCode } = useSettings();
-  const [alerts, setAlerts] = useState(mockAlerts);
   const [mounted, setMounted] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const unreadCount = alerts.filter(a => !a.read).length;
 
   useEffect(() => {
     setMounted(true);
@@ -66,28 +43,53 @@ export default function Dashboard() {
   }, [db, user]);
 
   const { data: profile } = useDoc(userDocRef);
+  const hotelId = profile?.hotelId || HOTEL_ID;
+
+  // Real-time notifications
+  const notifQuery = useMemoFirebase(() => {
+    if (!db || !hotelId) return null;
+    return query(
+      collection(db, "hotels", hotelId, "notifications"),
+      orderBy("createdAt", "desc"),
+      limit(20)
+    );
+  }, [db, hotelId]);
+
+  const { data: notifications, isLoading: notifsLoading } = useCollection(notifQuery);
+
+  const unreadCount = useMemo(() => {
+    return notifications?.filter(n => !n.read).length || 0;
+  }, [notifications]);
 
   const roomsQuery = useMemoFirebase(() => {
     if (!db || !profile) return null;
     if (profile.role === 'super_admin') {
       return query(collectionGroup(db, "rooms"));
     }
-    return query(collection(db, "hotels", profile.hotelId || HOTEL_ID, "rooms"));
-  }, [db, profile]);
+    return query(collection(db, "hotels", hotelId, "rooms"));
+  }, [db, profile, hotelId]);
 
   const resQuery = useMemoFirebase(() => {
     if (!db || !profile) return null;
     if (profile.role === 'super_admin') {
       return query(collectionGroup(db, "reservations"));
     }
-    return query(collection(db, "hotels", profile.hotelId || HOTEL_ID, "reservations"));
-  }, [db, profile]);
+    return query(collection(db, "hotels", hotelId, "reservations"));
+  }, [db, profile, hotelId]);
 
   const { data: rooms, isLoading: roomsLoading } = useCollection(roomsQuery);
   const { data: reservations, isLoading: resLoading } = useCollection(resQuery);
 
   const markAsRead = (id: string) => {
-    setAlerts(prev => prev.map(a => a.id === id ? { ...a, read: true } : a));
+    if (!db || !hotelId) return;
+    updateDocumentNonBlocking(doc(db, "hotels", hotelId, "notifications", id), { read: true });
+  };
+
+  const markAllAsRead = () => {
+    if (!notifications || !db || !hotelId) return;
+    notifications.forEach(n => {
+      if (!n.read) markAsRead(n.id);
+    });
   };
 
   const getAlertIcon = (severity: string) => {
@@ -158,6 +160,19 @@ export default function Dashboard() {
     }));
   }, [reservations, rooms, localeCode]);
 
+  const formatTime = (createdAt: any) => {
+    if (!createdAt) return "";
+    const date = createdAt.toDate ? createdAt.toDate() : new Date(createdAt);
+    const now = new Date();
+    const diff = now.getTime() - date.getTime();
+    const minutes = Math.floor(diff / 60000);
+    if (minutes < 1) return "A l'instant";
+    if (minutes < 60) return `Il y a ${minutes}m`;
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return `Il y a ${hours}h`;
+    return date.toLocaleDateString();
+  };
+
   if (roomsLoading || resLoading) {
     return (
       <div className="flex h-screen items-center justify-center bg-background">
@@ -201,30 +216,42 @@ export default function Dashboard() {
               <PopoverContent className="w-80 p-0 bg-card border-muted shadow-2xl mr-4" align="end">
                 <div className="p-4 border-b flex justify-between items-center bg-muted/20">
                   <h3 className="font-headline font-bold text-sm">{t('notifications')}</h3>
-                  <span className="text-[10px] bg-primary/20 text-primary px-2 py-0.5 rounded-full font-bold uppercase tracking-widest">
-                    {unreadCount} {t('notifications')}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <Button variant="ghost" size="sm" onClick={markAllAsRead} className="h-6 text-[9px] uppercase font-bold px-2 rounded-full hover:bg-primary/10">
+                      Tout marquer
+                    </Button>
+                    <span className="text-[10px] bg-primary/20 text-primary px-2 py-0.5 rounded-full font-bold uppercase tracking-widest">
+                      {unreadCount}
+                    </span>
+                  </div>
                 </div>
                 <div className="max-h-[400px] overflow-y-auto no-scrollbar">
-                  {alerts.map((alert) => (
-                    <div 
-                      key={alert.id} 
-                      onClick={() => markAsRead(alert.id)}
-                      className={cn(
-                        "p-4 border-b border-muted/50 cursor-pointer hover:bg-muted/10 transition-colors flex gap-3",
-                        !alert.read && "bg-primary/5"
-                      )}
-                    >
-                      <div className="mt-1">{getAlertIcon(alert.severity)}</div>
-                      <div className="flex-1 space-y-1">
-                        <div className="flex justify-between items-center">
-                          <p className="text-xs font-bold">{alert.title}</p>
-                          <span className="text-[10px] text-muted-foreground">{alert.time}</span>
+                  {notifications && notifications.length > 0 ? (
+                    notifications.map((alert) => (
+                      <div 
+                        key={alert.id} 
+                        onClick={() => markAsRead(alert.id)}
+                        className={cn(
+                          "p-4 border-b border-muted/50 cursor-pointer hover:bg-muted/10 transition-colors flex gap-3",
+                          !alert.read && "bg-primary/5"
+                        )}
+                      >
+                        <div className="mt-1">{getAlertIcon(alert.severity)}</div>
+                        <div className="flex-1 space-y-1">
+                          <div className="flex justify-between items-center">
+                            <p className="text-xs font-bold">{alert.title}</p>
+                            <span className="text-[10px] text-muted-foreground">{formatTime(alert.createdAt)}</span>
+                          </div>
+                          <p className="text-[11px] text-muted-foreground leading-tight">{alert.message}</p>
                         </div>
-                        <p className="text-[11px] text-muted-foreground leading-tight">{alert.message}</p>
+                        {!alert.read && <div className="w-1.5 h-1.5 rounded-full bg-accent mt-2 shrink-0" />}
                       </div>
+                    ))
+                  ) : (
+                    <div className="p-8 text-center text-muted-foreground italic text-xs">
+                      Aucune notification pour le moment.
                     </div>
-                  ))}
+                  )}
                 </div>
               </PopoverContent>
             </Popover>

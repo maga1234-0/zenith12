@@ -3,17 +3,14 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Fonctions d'aide
     function isSignedIn() {
       return request.auth != null;
     }
 
-    // Accès aux profils utilisateurs
     match /users/{userId} {
       allow read, write: if isSignedIn();
     }
 
-    // Accès aux données des hôtels
     match /hotels/{hotelId} {
       allow read, write: if isSignedIn();
 
@@ -28,9 +25,12 @@ service cloud.firestore {
       match /guests/{guestId} {
         allow read, write: if isSignedIn();
       }
+
+      match /notifications/{notifId} {
+        allow read, write: if isSignedIn();
+      }
     }
 
-    // Support pour les requêtes collectionGroup (Vue globale Super Admin)
     match /{path=**}/rooms/{roomId} {
       allow read: if isSignedIn();
     }

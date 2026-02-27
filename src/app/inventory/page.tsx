@@ -194,6 +194,16 @@ export default function InventoryPage() {
 
     addDocumentNonBlocking(collection(db, "hotels", hotelId, "reservations"), resData);
     updateDocumentNonBlocking(doc(db, "hotels", hotelId, "rooms", newBooking.roomId), { status: 'occupied' });
+
+    // Notification
+    addDocumentNonBlocking(collection(db, "hotels", hotelId, "notifications"), {
+      title: "Arrivée Directe",
+      message: `La chambre ${newBooking.roomNumber} a été occupée par ${newBooking.guestName}.`,
+      severity: "info",
+      type: "booking",
+      read: false,
+      createdAt: serverTimestamp()
+    });
     
     setIsBookingDialogOpen(false);
     setBookingRoom(null);
@@ -202,7 +212,35 @@ export default function InventoryPage() {
 
   const handleSaveRoom = () => {
     if (!db || !editingRoom || isReadOnly) return;
+    
+    // Find original room to check for status change
+    const originalRoom = rooms?.find(r => r.id === editingRoom.id);
+    const statusChanged = originalRoom?.status !== editingRoom.status;
+
     setDocumentNonBlocking(doc(db, "hotels", hotelId, "rooms", editingRoom.id), editingRoom, { merge: true });
+    
+    if (statusChanged) {
+      if (editingRoom.status === 'dirty') {
+        addDocumentNonBlocking(collection(db, "hotels", hotelId, "notifications"), {
+          title: "Nettoyage requis",
+          message: `La chambre ${editingRoom.num} a été marquée comme sale.`,
+          severity: "warning",
+          type: "housekeeping",
+          read: false,
+          createdAt: serverTimestamp()
+        });
+      } else if (editingRoom.status === 'maintenance') {
+        addDocumentNonBlocking(collection(db, "hotels", hotelId, "notifications"), {
+          title: "Maintenance nécessaire",
+          message: `Un incident a été signalé en chambre ${editingRoom.num}.`,
+          severity: "error",
+          type: "maintenance",
+          read: false,
+          createdAt: serverTimestamp()
+        });
+      }
+    }
+
     setIsEditDialogOpen(false);
     toast({ title: "Mise à jour réussie", description: `L'unité ${editingRoom.num} a été actualisée.` });
   };

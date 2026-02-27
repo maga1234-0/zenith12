@@ -184,6 +184,16 @@ export default function ReservationsPage() {
     updateDocumentNonBlocking(doc(db, "hotels", hotelId, "rooms", newBooking.roomId), {
       status: 'occupied'
     });
+
+    // Create Notification
+    addDocumentNonBlocking(collection(db, "hotels", hotelId, "notifications"), {
+      title: "Nouvelle Réservation",
+      message: `${newBooking.guestName} a réservé la chambre ${docData.roomNumber}.`,
+      severity: "info",
+      type: "booking",
+      read: false,
+      createdAt: serverTimestamp()
+    });
     
     setIsNewBookingOpen(false);
     setNewBooking({

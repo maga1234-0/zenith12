@@ -84,6 +84,21 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "name", "phone", "createdAt"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "type": "object",
+      "description": "System alert or notification.",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "type": { "type": "string" },
+        "severity": { "type": "string", "enum": ["info", "warning", "error"] },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "message", "severity", "read", "createdAt"]
     }
   },
   "auth": {
@@ -105,6 +120,10 @@
     "/hotels/{hotelId}/guests/{guestId}": {
       "schema": { "$ref": "#/entities/Guest" },
       "description": "Guest profiles in the CRM."
+    },
+    "/hotels/{hotelId}/notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "Real-time alerts for staff."
     },
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/User" },
