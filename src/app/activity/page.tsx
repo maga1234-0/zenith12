@@ -3,19 +3,48 @@
 import { Sidebar } from "@/components/layout/sidebar";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ListRestart, Search, Filter, Download, CalendarCheck, ShieldAlert, LogIn, Loader2, Info, FileText, CreditCard, BedDouble, User } from "lucide-react";
+import { 
+  ListRestart, 
+  Search, 
+  Filter, 
+  Download, 
+  CalendarCheck, 
+  ShieldAlert, 
+  LogIn, 
+  Loader2, 
+  Info, 
+  FileText, 
+  CreditCard, 
+  BedDouble, 
+  User,
+  Trash2,
+  AlertTriangle
+} from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from "@/firebase";
+import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc, deleteDocumentNonBlocking } from "@/firebase";
 import { collection, query, doc, orderBy, limit } from "firebase/firestore";
 import { useState, useMemo } from "react";
+import { useToast } from "@/hooks/use-toast";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 const HOTEL_ID = "zenith-01";
 
 export default function ActivityLogPage() {
   const { user } = useUser();
   const db = useFirestore();
+  const { toast } = useToast();
   const [searchQuery, setSearchQuery] = useState("");
 
   const userDocRef = useMemoFirebase(() => {
@@ -25,6 +54,8 @@ export default function ActivityLogPage() {
   const { data: profile } = useDoc(userDocRef);
 
   const hotelId = profile?.hotelId || HOTEL_ID;
+  const role = profile?.role || 'staff';
+  const canCleanLogs = ['super_admin', 'admin_hotel', 'manager'].includes(role);
 
   const logsQuery = useMemoFirebase(() => {
     if (!db || !hotelId) return null;
@@ -86,9 +117,29 @@ export default function ActivityLogPage() {
     return logs.filter(log => 
       log.action?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       log.userId?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      log.payload?.toLowerCase().includes(searchQuery.toLowerCase())
+      String(log.payload)?.toLowerCase().includes(searchQuery.toLowerCase())
     );
   }, [logs, searchQuery]);
+
+  const handleDeleteLog = (logId: string) => {
+    if (!db || !hotelId) return;
+    deleteDocumentNonBlocking(doc(db, "hotels", hotelId, "audit_logs", logId));
+    toast({
+      description: "Entrée supprimée du journal.",
+    });
+  };
+
+  const handleClearAll = () => {
+    if (!db || !hotelId || !logs) return;
+    logs.forEach(log => {
+      deleteDocumentNonBlocking(doc(db, "hotels", hotelId, "audit_logs", log.id));
+    });
+    toast({
+      variant: "destructive",
+      title: "Journal vidé",
+      description: "Toutes les activités récentes ont été effacées.",
+    });
+  };
 
   return (
     <div className="flex min-h-screen bg-background">
@@ -100,8 +151,34 @@ export default function ActivityLogPage() {
             <h1 className="text-xl font-headline font-bold">Journal d'opérations en temps réel</h1>
           </div>
           <div className="flex items-center gap-3">
+            {canCleanLogs && filteredLogs.length > 0 && (
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive hover:bg-destructive/10 gap-2">
+                    <Trash2 className="w-4 h-4" /> Vider le journal
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent className="bg-card border-muted">
+                  <AlertDialogHeader>
+                    <AlertDialogTitle className="flex items-center gap-2">
+                      <AlertTriangle className="w-5 h-5 text-destructive" />
+                      Confirmer le nettoyage
+                    </AlertDialogTitle>
+                    <AlertDialogDescription>
+                      Cette action supprimera définitivement les 100 dernières entrées du journal d'audit de cet établissement. Cette opération est irréversible.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Annuler</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleClearAll} className="bg-destructive text-destructive-foreground">
+                      Effacer définitivement
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            )}
             <Button variant="outline" size="sm" className="gap-2"><Download className="w-4 h-4" /> Exporter CSV</Button>
-            <Button size="sm" className="bg-primary gap-2"><Filter className="w-4 h-4" /> Filtrer le journal</Button>
+            <Button size="sm" className="bg-primary gap-2"><Filter className="w-4 h-4" /> Filtrer</Button>
           </div>
         </header>
 
@@ -132,7 +209,7 @@ export default function ActivityLogPage() {
                       <TableHead>Détails / Payload</TableHead>
                       <TableHead>Déclenché par</TableHead>
                       <TableHead>Horodatage</TableHead>
-                      <TableHead className="text-right">Catégorie</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -140,13 +217,15 @@ export default function ActivityLogPage() {
                       filteredLogs.map((log) => {
                         const Icon = getActionIcon(log.action);
                         return (
-                          <TableRow key={log.id} className="border-muted hover:bg-muted/5 transition-colors">
+                          <TableRow key={log.id} className="border-muted hover:bg-muted/5 transition-colors group">
                             <TableCell>
                               <div className={cn("p-2 rounded-lg", getActionColor(log.action))}>
                                 <Icon className="w-4 h-4" />
                               </div>
                             </TableCell>
-                            <TableCell className="font-bold text-sm uppercase tracking-tight">{log.action?.replace(/_/g, ' ')}</TableCell>
+                            <TableCell className="font-bold text-sm uppercase tracking-tight">
+                              {log.action?.replace(/_/g, ' ')}
+                            </TableCell>
                             <TableCell className="max-w-xs">
                               <p className="text-[10px] text-muted-foreground font-mono truncate hover:whitespace-normal cursor-help" title={log.payload}>
                                 {formatPayload(log.payload)}
@@ -160,9 +239,21 @@ export default function ActivityLogPage() {
                             </TableCell>
                             <TableCell className="text-[10px] font-mono whitespace-nowrap">{formatDate(log.createdAt)}</TableCell>
                             <TableCell className="text-right">
-                              <Badge variant="outline" className={cn("text-[8px] uppercase font-black px-2 py-0", getActionColor(log.action))}>
-                                {log.action?.split('_')[0] || 'INFO'}
-                              </Badge>
+                              <div className="flex items-center justify-end gap-2">
+                                <Badge variant="outline" className={cn("text-[8px] uppercase font-black px-2 py-0", getActionColor(log.action))}>
+                                  {log.action?.split('_')[0] || 'INFO'}
+                                </Badge>
+                                {canCleanLogs && (
+                                  <Button 
+                                    variant="ghost" 
+                                    size="icon" 
+                                    className="h-7 w-7 text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
+                                    onClick={() => handleDeleteLog(log.id)}
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </Button>
+                                )}
+                              </div>
                             </TableCell>
                           </TableRow>
                         );
