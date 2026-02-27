@@ -11,7 +11,7 @@ service cloud.firestore {
       return isSignedIn() && request.auth.token.role == "super_admin";
     }
 
-    // --- COLLECTION GROUP RULES (Must be top-level for group queries) ---
+    // --- COLLECTION GROUP RULES (Pour les vues consolidées) ---
     
     match /{path=**}/rooms/{roomId} {
       allow read: if isSignedIn();
@@ -21,20 +21,22 @@ service cloud.firestore {
       allow read: if isSignedIn();
     }
 
-    match /{path=**}/users/{userId} {
-      allow read: if isSignedIn() && (request.auth.uid == userId || isSuperAdmin());
-    }
-
     match /{path=**}/notifications/{notifId} {
       allow read: if isSignedIn();
     }
 
-    // --- SPECIFIC PATH RULES ---
+    // --- USERS COLLECTION ---
 
     match /users/{userId} {
+      // Un utilisateur peut lire son propre profil
+      // Un super admin peut lister et lire tous les profils
       allow read: if isSignedIn() && (request.auth.uid == userId || isSuperAdmin());
+      
+      // Seul un super admin peut créer ou modifier des profils (via Cloud Functions ou direct)
       allow write: if isSuperAdmin();
     }
+
+    // --- HOTELS & SUBCOLLECTIONS ---
 
     match /hotels/{hotelId} {
       allow read, write: if isSignedIn();

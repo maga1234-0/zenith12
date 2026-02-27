@@ -5,40 +5,49 @@ import { getAuth } from "firebase-admin/auth";
 
 /**
  * Trigger Cloud Function qui s'exécute à la création d'un utilisateur Firebase Auth.
- * Crée un profil par défaut dans Firestore et définit les Custom Claims pour la sécurité.
+ * Définit les rôles et établissements, avec une configuration spéciale pour l'admin principal.
  */
 export const onUserCreate = functions.auth.user().onCreate(async (user) => {
   const db = getFirestore();
   const auth = getAuth();
   const userRef = db.doc(`users/${user.uid}`);
   
-  // Vérifier si le document existe déjà (ex: invitation admin créée via l'onglet Personnel)
   const userSnap = await userRef.get();
   
+  // Configuration par défaut
   let role = "staff";
   let hotelId = "zenith-01";
+  let status = "active";
+
+  // Cas spécial : Administrateur principal
+  if (user.email === "admin@zenith-stay.com") {
+    role = "super_admin";
+    hotelId = "hotel_zenith";
+  }
 
   if (userSnap.exists) {
     // Si un profil existe déjà (invitation), on récupère ses paramètres
     const data = userSnap.data();
     role = data?.role || role;
     hotelId = data?.hotelId || hotelId;
+    status = data?.status || status;
   } else {
-    // Sinon, on crée un profil par défaut sécurisé
+    // Sinon, on crée le profil avec les privilèges appropriés
     await userRef.set({
       id: user.uid,
       role: role,
       hotelId: hotelId,
       email: user.email,
-      firstName: user.displayName?.split(" ")[0] || "Nouvel",
-      lastName: user.displayName?.split(" ")[1] || "Utilisateur",
-      isActive: true,
+      firstName: user.displayName?.split(" ")[0] || (role === "super_admin" ? "Admin" : "Nouvel"),
+      lastName: user.displayName?.split(" ")[1] || (role === "super_admin" ? "Système" : "Utilisateur"),
+      isActive: status === "active",
+      status: status,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     });
   }
 
-  // CRITICAL: Définir les Custom Claims pour le "CHECK AU LOGIN" et la sécurité des fonctions
+  // CRITICAL: Définition des Custom Claims pour la sécurité et AuthGate
   await auth.setCustomUserClaims(user.uid, { 
     role: role,
     hotelId: hotelId
