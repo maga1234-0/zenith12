@@ -16,3 +16,14 @@ export async function checkRole(uid: string, allowedRoles: string[]) {
 
   return userData;
 }
+
+export async function getUserContext(uid: string) {
+  const db = getFirestore();
+  const userSnap = await db.doc(`users/${uid}`).get();
+
+  if (!userSnap.exists) {
+    throw new Error("User not found");
+  }
+
+  return userSnap.data();
+}
