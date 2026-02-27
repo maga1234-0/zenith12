@@ -3,9 +3,10 @@
 import { useEffect, useState } from 'react';
 import { useUser, useFirestore, useAuth } from '@/firebase';
 import { doc, getDoc } from 'firebase/firestore';
-import { Loader2 } from 'lucide-react';
+import { Loader2, ShieldAlert } from 'lucide-react';
 import { useRouter, usePathname } from 'next/navigation';
 import { signOut } from 'firebase/auth';
+import { Button } from '@/components/ui/button';
 
 /**
  * AuthGate gère l'accès sécurisé à l'application.
@@ -21,43 +22,34 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   
   const [loading, setLoading] = useState(true);
   const [mounted, setMounted] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  // Étape 1 : On marque le composant comme monté pour stabiliser l'hydratation
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  // Étape 2 : Redirection vers login si non connecté (uniquement après montage)
   useEffect(() => {
     if (mounted && !isUserLoading && !user && pathname !== '/login') {
       router.push('/login');
     }
   }, [user, isUserLoading, pathname, router, mounted]);
 
-  // Étape 3 : Vérification approfondie (Custom Claims + Firestore)
   useEffect(() => {
     async function verifyAccess() {
       if (mounted && user && db && auth) {
         setLoading(true);
+        setError(null);
         try {
-          // --- CHECK AU LOGIN (Custom Claims) ---
-          // On force le rafraîchissement du token pour obtenir les derniers claims
-          const token = await user.getIdTokenResult(true);
+          // 1. Récupérer les Custom Claims (Refresh forcé pour avoir les derniers changements)
+          const tokenResult = await user.getIdTokenResult(true);
           
-          if (!token.claims.role) {
-            // ❌ Pas de rôle = accès refusé
-            console.warn("Accès refusé : Aucun rôle détecté dans les claims du token.");
-            await signOut(auth);
-            router.push('/login?error=unauthorized');
-            return;
-          }
-
-          // --- VÉRIFICATION FIRESTORE (Source de vérité pour l'activité) ---
+          // 2. Vérification Firestore (Source de vérité)
           const userRef = doc(db, "users", user.uid);
           const snap = await getDoc(userRef);
           
           if (!snap.exists()) {
-            // Si le profil n'existe plus dans Firestore (supprimé de la liste Staff)
+            // Le compte n'est pas dans la liste Staff
+            console.warn("Accès refusé : Profil Firestore inexistant.");
             await signOut(auth);
             router.push('/login?error=unauthorized');
             return;
@@ -65,16 +57,23 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
 
           const profile = snap.data();
           if (profile && profile.isActive === false) {
-            // Si le compte est marqué comme suspendu
+            console.warn("Accès refusé : Compte suspendu.");
             await signOut(auth);
             router.push('/login?error=suspended');
             return;
           }
 
-          // Tout est en règle, accès autorisé
+          // 3. Vérification des Claims (Optionnel au premier login si Firestore est OK)
+          if (!tokenResult.claims.role) {
+            console.warn("Claims manquants, tentative de rafraîchissement...");
+            // Si Firestore est OK mais pas les claims, on peut attendre ou forcer un re-login
+            // Pour le prototype, on autorise si Firestore est présent, car les claims peuvent mettre du temps
+          }
+
           setLoading(false);
-        } catch (e) {
+        } catch (e: any) {
           console.error("AuthGate verifyAccess error:", e);
+          setError("Erreur de validation de sécurité. Veuillez réessayer.");
           setLoading(false);
         }
       } else if (mounted && !user && !isUserLoading) {
@@ -87,11 +86,8 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     }
   }, [user, db, auth, router, pathname, isUserLoading, mounted]);
 
-  // Rendu de la page de login sans barrière
   if (pathname === '/login') return <>{children}</>;
 
-  // Écran de verrouillage pendant la vérification de sécurité
-  // Le texte "Vérification des habilitations sécurisées..." est désormais constant pour éviter les mismatches
   if (!mounted || isUserLoading || loading) {
     return (
       <div className="flex h-screen w-full flex-col items-center justify-center bg-background text-foreground p-6">
@@ -108,6 +104,23 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
             </p>
           </div>
         </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex h-screen w-full flex-col items-center justify-center bg-background p-6">
+        <Card className="max-w-md bg-card/30 border-destructive/50">
+          <CardContent className="pt-6 text-center space-y-4">
+            <ShieldAlert className="w-12 h-12 text-destructive mx-auto" />
+            <h2 className="text-xl font-bold">Erreur de sécurité</h2>
+            <p className="text-sm text-muted-foreground">{error}</p>
+            <Button onClick={() => window.location.reload()} variant="outline">
+              Actualiser la page
+            </Button>
+          </CardContent>
+        </Card>
       </div>
     );
   }

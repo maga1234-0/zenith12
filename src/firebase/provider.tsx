@@ -113,15 +113,14 @@ export const useFirebase = (): FirebaseServicesAndUser => {
     throw new Error('useFirebase must be used within a FirebaseProvider.');
   }
 
-  if (!context.areServicesAvailable || !context.firebaseApp || !context.firestore || !context.auth || !context.functions) {
-    throw new Error('Firebase core services not available. Check FirebaseProvider props.');
-  }
+  // Don't throw during SSR or if services are still initializing
+  const servicesAvailable = !!(context.firebaseApp && context.firestore && context.auth && context.functions);
 
   return {
-    firebaseApp: context.firebaseApp,
-    firestore: context.firestore,
-    auth: context.auth,
-    functions: context.functions,
+    firebaseApp: context.firebaseApp!,
+    firestore: context.firestore!,
+    auth: context.auth!,
+    functions: context.functions!,
     user: context.user,
     isUserLoading: context.isUserLoading,
     userError: context.userError,

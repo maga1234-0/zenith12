@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Sidebar } from "@/components/layout/sidebar";
@@ -12,7 +11,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useState, useMemo, useEffect } from "react";
 import { cn } from "@/lib/utils";
-import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc, useAuth, updateDocumentNonBlocking, deleteDocumentNonBlocking } from "@/firebase";
+import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc, useAuth, deleteDocumentNonBlocking } from "@/firebase";
 import { collection, query, collectionGroup, doc, orderBy, limit } from "firebase/firestore";
 import { useSettings } from "@/context/settings-context";
 import { useToast } from "@/hooks/use-toast";
@@ -45,9 +44,8 @@ export default function Dashboard() {
 
   const { data: profile } = useDoc(userDocRef);
   
-  // Use assigned hotelId, or fallback to default if 'global' is just a role flag
   const hotelId = useMemo(() => {
-    if (!profile) return DEFAULT_HOTEL_ID;
+    if (!profile) return null;
     if (profile.hotelId === 'global') return DEFAULT_HOTEL_ID;
     return profile.hotelId || DEFAULT_HOTEL_ID;
   }, [profile]);
@@ -63,7 +61,6 @@ export default function Dashboard() {
   const notifQuery = useMemoFirebase(() => {
     if (!db || !user || !profile || !hotelId) return null;
     
-    // Only use collectionGroup if explicitly in global mode and is super_admin
     const useGroup = showGlobalView && profile.role === 'super_admin';
     const path = useGroup 
       ? collectionGroup(db, "notifications") 
@@ -103,7 +100,6 @@ export default function Dashboard() {
 
   const deleteNotification = (id: string) => {
     if (!db || !hotelId) return;
-    // In global mode, we'd need the specific path, but for now we delete from current hotel context
     deleteDocumentNonBlocking(doc(db, "hotels", hotelId, "notifications", id));
   };
 
