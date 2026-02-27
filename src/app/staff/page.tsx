@@ -98,7 +98,7 @@ export default function StaffManagementPage() {
   }, [profile]);
 
   const staffQuery = useMemoFirebase(() => {
-    if (!db || !profile || !profile.role) return null;
+    if (!db || !user || !profile || !profile.role) return null;
     
     if (profile.role === 'super_admin') {
       return query(collection(db, "users"));
@@ -108,7 +108,7 @@ export default function StaffManagementPage() {
       collection(db, "users"),
       where("hotelId", "==", profile.hotelId || HOTEL_ID)
     );
-  }, [db, profile]);
+  }, [db, user, profile]);
 
   const { data: staff, isLoading } = useCollection(staffQuery);
 
@@ -136,7 +136,6 @@ export default function StaffManagementPage() {
       return;
     }
 
-    // Vérifier si un profil existe déjà pour cet email pour éviter les doublons
     const existing = staff?.find(s => s.email?.toLowerCase() === newStaff.email.toLowerCase());
     const staffId = existing ? existing.id : newStaff.email;
     const effectiveHotelId = isSuperAdmin ? newStaff.hotelId : (profile.hotelId || HOTEL_ID);
@@ -157,7 +156,6 @@ export default function StaffManagementPage() {
 
     setDocumentNonBlocking(doc(db, "users", staffId), staffData, { merge: true });
     
-    // Log Activity
     addDocumentNonBlocking(collection(db, "hotels", hotelId, "notifications"), {
       title: "Profil configuré",
       message: `Rôle ${newStaff.role} assigné à ${newStaff.firstName}.`,
@@ -186,7 +184,6 @@ export default function StaffManagementPage() {
       updatedAt: new Date().toISOString()
     });
 
-    // Log Activity
     addDocumentNonBlocking(collection(db, "hotels", hotelId, "notifications"), {
       title: "Mise à jour profil",
       message: `Rôle ${editingStaff.role} sauvegardé pour ${editingStaff.firstName}.`,

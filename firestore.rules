@@ -38,5 +38,13 @@ service cloud.firestore {
     match /{path=**}/reservations/{resId} {
       allow read: if isSignedIn();
     }
+
+    match /{path=**}/users/{userId} {
+      allow read: if isSignedIn();
+    }
+
+    match /{path=**}/notifications/{notifId} {
+      allow read: if isSignedIn();
+    }
   }
 }

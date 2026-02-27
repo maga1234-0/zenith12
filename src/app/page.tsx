@@ -45,15 +45,15 @@ export default function Dashboard() {
   const { data: profile } = useDoc(userDocRef);
   const hotelId = profile?.hotelId || HOTEL_ID;
 
-  // Real-time notifications
+  // Real-time notifications - Ensure user and profile are ready
   const notifQuery = useMemoFirebase(() => {
-    if (!db || !user || !hotelId) return null;
+    if (!db || !user || !profile || !hotelId) return null;
     return query(
       collection(db, "hotels", hotelId, "notifications"),
       orderBy("createdAt", "desc"),
       limit(20)
     );
-  }, [db, user, hotelId]);
+  }, [db, user, profile, hotelId]);
 
   const { data: notifications, isLoading: notifsLoading } = useCollection(notifQuery);
 
@@ -184,7 +184,7 @@ export default function Dashboard() {
     return date.toLocaleDateString();
   };
 
-  if (roomsLoading || resLoading) {
+  if (roomsLoading || resLoading || !profile) {
     return (
       <div className="flex h-screen items-center justify-center bg-background">
         <Loader2 className="w-10 h-10 animate-spin text-primary opacity-20" />

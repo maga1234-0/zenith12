@@ -25,7 +25,6 @@ export default function SecurityPage() {
   const { user } = useUser();
   const db = useFirestore();
   const [refreshKey, setRefreshKey] = useState(0);
-  const [isReady, setIsReady] = useState(false);
   const [selectedAuditUser, setSelectedAuditUser] = useState<any>(null);
   const [isAuditOpen, setIsAuditOpen] = useState(false);
 
@@ -36,17 +35,11 @@ export default function SecurityPage() {
 
   const { data: profile } = useDoc(userDocRef);
 
-  useEffect(() => {
-    if (profile?.role) {
-      const timer = setTimeout(() => setIsReady(true), 1500);
-      return () => clearTimeout(timer);
-    }
-  }, [profile]);
-
+  // We wait for profile to be loaded to ensure auth context is ready in SDK
   const usersQuery = useMemoFirebase(() => {
-    if (!db || !isReady) return null;
+    if (!db || !user || !profile) return null;
     return query(collection(db, "users"));
-  }, [db, isReady, refreshKey]);
+  }, [db, user, profile, refreshKey]);
 
   const { data: users, isLoading: isUsersLoading, error: usersError } = useCollection(usersQuery);
 
@@ -68,7 +61,7 @@ export default function SecurityPage() {
     setIsAuditOpen(true);
   };
 
-  const isLoading = isUsersLoading || !isReady;
+  const isLoading = isUsersLoading || !profile;
 
   return (
     <div className="flex min-h-screen bg-background text-foreground">
@@ -140,7 +133,7 @@ export default function SecurityPage() {
                   <div className="space-y-1">
                     <p className="text-sm font-bold text-destructive">Erreur de synchronisation</p>
                     <p className="text-xs text-muted-foreground max-w-xs mx-auto">
-                      Les règles de sécurité n'ont pas encore autorisé la lecture. Veuillez rafraîchir dans quelques secondes.
+                      Les règles de sécurité n'ont pas encore autorisé la lecture. Veuillez rafraîchir.
                     </p>
                   </div>
                   <Button variant="outline" size="sm" onClick={handleRefresh}>Réessayer</Button>
