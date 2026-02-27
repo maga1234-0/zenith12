@@ -4,7 +4,7 @@
 import { Sidebar } from "@/components/layout/sidebar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { CreditCard, ArrowUpRight, ArrowDownRight, FileText, Download, Loader2, Plus, Printer, Building2, User, CalendarDays } from "lucide-react";
+import { CreditCard, ArrowUpRight, ArrowDownRight, FileText, Download, Loader2, Plus, Printer, Building2, User, CalendarDays, MessageSquare } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useSettings } from "@/context/settings-context";
 import { cn } from "@/lib/utils";
@@ -112,6 +112,23 @@ export default function FinancePage() {
 
   const handlePrintInvoice = () => {
     window.print();
+  };
+
+  const handleWhatsAppInvoice = () => {
+    if (!selectedInvoice) return;
+    
+    const phone = selectedInvoice.guestPhone?.replace(/\D/g, '');
+    if (!phone) {
+      toast({
+        variant: "destructive",
+        title: "Numéro manquant",
+        description: "Le client n'a pas de numéro de téléphone enregistré pour l'envoi WhatsApp.",
+      });
+      return;
+    }
+
+    const message = encodeURIComponent(`Bonjour ${selectedInvoice.guestName}, voici le récapitulatif de votre facture pour votre séjour au ${settings.systemName}. Montant total : ${formatCurrency(selectedInvoice.amount)}. Merci de votre confiance !`);
+    window.open(`https://wa.me/${phone}?text=${message}`, '_blank');
   };
 
   const canExport = role === 'super_admin' || role === 'admin_hotel' || role === 'auditor' || role === 'manager';
@@ -356,11 +373,16 @@ export default function FinancePage() {
             </div>
           </div>
 
-          <DialogFooter className="bg-slate-50 p-4 border-t border-slate-100 print:hidden">
+          <DialogFooter className="bg-slate-50 p-4 border-t border-slate-100 print:hidden flex flex-row justify-between gap-2">
             <Button variant="ghost" onClick={() => setIsInvoiceOpen(false)} className="rounded-full text-[10px] font-bold text-slate-500">Annuler</Button>
-            <Button onClick={handlePrintInvoice} className="bg-slate-900 hover:bg-slate-800 text-white rounded-full gap-2 px-6 h-8 text-[10px] font-bold shadow-lg">
-              <Printer className="w-3 h-3" /> Imprimer
-            </Button>
+            <div className="flex gap-2">
+              <Button onClick={handleWhatsAppInvoice} className="bg-[#25D366] hover:bg-[#128C7E] text-white rounded-full gap-2 px-6 h-8 text-[10px] font-bold shadow-lg">
+                <MessageSquare className="w-3 h-3" /> WhatsApp
+              </Button>
+              <Button onClick={handlePrintInvoice} className="bg-slate-900 hover:bg-slate-800 text-white rounded-full gap-2 px-6 h-8 text-[10px] font-bold shadow-lg">
+                <Printer className="w-3 h-3" /> Imprimer
+              </Button>
+            </div>
           </DialogFooter>
         </DialogContent>
       </Dialog>
