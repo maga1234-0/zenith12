@@ -2,6 +2,7 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { checkAuth } from "../helpers/auth";
 import { isRoomAvailable } from "./checkOverbooking";
+import { writeAuditLog } from "../audit/writeAuditLog";
 
 export const createReservation = onCall(async (request) => {
   const auth = checkAuth(request);
@@ -39,6 +40,14 @@ export const createReservation = onCall(async (request) => {
   if (new Date(checkInDate).toDateString() === new Date().toDateString()) {
     await db.collection("hotels").doc(hotelId).collection("rooms").doc(roomId).update({ status: "occupied" });
   }
+
+  // Journalisation de l'opération
+  await writeAuditLog(hotelId, auth.uid, "RES_CREATE_BOOKING", {
+    reservationId,
+    guestName,
+    roomId,
+    amount
+  });
 
   return { success: true, reservationId };
 });

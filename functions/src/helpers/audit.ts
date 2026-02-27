@@ -2,7 +2,7 @@ import { getFirestore } from "firebase-admin/firestore";
 
 /**
  * Enregistre manuellement une action dans le journal d'audit d'un hôtel.
- * Utile pour les actions qui ne sont pas déclenchées par un onWrite Firestore.
+ * Unifie vers le chemin 'audit_logs'.
  * 
  * @param hotelId - L'identifiant de l'hôtel.
  * @param userId - L'identifiant de l'utilisateur ayant effectué l'action.
@@ -17,10 +17,11 @@ export async function writeAuditLog(
 ) {
   const db = getFirestore();
 
-  await db.collection(`hotels/${hotelId}/auditLogs`).add({
+  await db.collection(`hotels/${hotelId}/audit_logs`).add({
     userId,
     action,
-    payload,
+    payload: typeof payload === 'string' ? payload : JSON.stringify(payload),
+    timestamp: new Date().toISOString(),
     createdAt: new Date(),
   });
 }

@@ -2,6 +2,7 @@ import { getFirestore } from "firebase-admin/firestore";
 
 /**
  * Enregistre une action dans le journal d'audit d'un hôtel.
+ * Utilise le chemin normalisé 'audit_logs'.
  */
 export async function writeAuditLog(
   hotelId: string,
@@ -11,10 +12,11 @@ export async function writeAuditLog(
 ) {
   const db = getFirestore();
 
-  await db.collection("hotels").doc(hotelId).collection("auditLogs").add({
+  await db.collection("hotels").doc(hotelId).collection("audit_logs").add({
     userId,
     action,
-    payload,
-    createdAt: new Date(),
+    payload: JSON.stringify(payload),
+    timestamp: new Date().toISOString(),
+    createdAt: new Date(), // Pour le tri Firestore
   });
 }

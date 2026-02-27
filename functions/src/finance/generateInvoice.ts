@@ -19,7 +19,8 @@ export const generateInvoice = functions.firestore
       paymentId: context.params.paymentId
     });
 
-    await writeAuditLog(hotelId, "system", "GENERATE_INVOICE", {
+    await writeAuditLog(hotelId, "system", "FINANCE_GENERATE_INVOICE", {
       paymentId: context.params.paymentId,
+      reservationId: payment.reservationId
     });
   });

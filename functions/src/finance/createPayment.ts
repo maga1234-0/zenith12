@@ -21,18 +21,21 @@ export const createPayment = functions.https.onCall(
 
     const db = getFirestore();
 
-    await db.collection("hotels").doc(hotelId).collection("payments").add({
+    const paymentData = {
       reservationId,
       amount: Number(amount),
       method: method || "non spécifié",
       status: "paid",
       processedBy: context.auth.uid,
       createdAt: new Date(),
-    });
+    };
 
-    await writeAuditLog(hotelId, context.auth.uid, "CREATE_PAYMENT", {
+    await db.collection("hotels").doc(hotelId).collection("payments").add(paymentData);
+
+    await writeAuditLog(hotelId, context.auth.uid, "FINANCE_CREATE_PAYMENT", {
       reservationId,
       amount,
+      method
     });
 
     return { success: true };
