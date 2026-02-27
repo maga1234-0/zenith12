@@ -6,13 +6,13 @@ import { StatsGrid } from "@/components/dashboard/stats-grid";
 import { RecentActivity } from "@/components/dashboard/recent-activity";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Search, Bell, UserCircle, Info, AlertTriangle, ShieldAlert, Loader2, TrendingUp, FileText, LogOut, Settings, Check, BedDouble, CheckCircle2, User, Droplets, Wrench } from "lucide-react";
+import { Search, Bell, UserCircle, Info, AlertTriangle, ShieldAlert, Loader2, TrendingUp, FileText, LogOut, Settings, Check, BedDouble, CheckCircle2, User, Droplets, Wrench, Trash2 } from "lucide-react";
 import { Area, AreaChart, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useState, useMemo, useEffect } from "react";
 import { cn } from "@/lib/utils";
-import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc, useAuth, updateDocumentNonBlocking } from "@/firebase";
+import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc, useAuth, updateDocumentNonBlocking, deleteDocumentNonBlocking } from "@/firebase";
 import { collection, query, collectionGroup, doc, orderBy, limit } from "firebase/firestore";
 import { useSettings } from "@/context/settings-context";
 import { useToast } from "@/hooks/use-toast";
@@ -45,7 +45,7 @@ export default function Dashboard() {
   const { data: profile } = useDoc(userDocRef);
   const hotelId = profile?.hotelId || HOTEL_ID;
 
-  // Real-time notifications - Ensure user and profile are ready
+  // Real-time notifications
   const notifQuery = useMemoFirebase(() => {
     if (!db || !user || !profile || !hotelId) return null;
     return query(
@@ -58,7 +58,7 @@ export default function Dashboard() {
   const { data: notifications, isLoading: notifsLoading } = useCollection(notifQuery);
 
   const unreadCount = useMemo(() => {
-    return notifications?.filter(n => !n.read).length || 0;
+    return notifications?.length || 0;
   }, [notifications]);
 
   const roomsQuery = useMemoFirebase(() => {
@@ -80,15 +80,19 @@ export default function Dashboard() {
   const { data: rooms, isLoading: roomsLoading } = useCollection(roomsQuery);
   const { data: reservations, isLoading: resLoading } = useCollection(resQuery);
 
-  const markAsRead = (id: string) => {
+  const deleteNotification = (id: string) => {
     if (!db || !hotelId) return;
-    updateDocumentNonBlocking(doc(db, "hotels", hotelId, "notifications", id), { read: true });
+    deleteDocumentNonBlocking(doc(db, "hotels", hotelId, "notifications", id));
   };
 
-  const markAllAsRead = () => {
+  const deleteAllNotifications = () => {
     if (!notifications || !db || !hotelId) return;
     notifications.forEach(n => {
-      if (!n.read) markAsRead(n.id);
+      deleteNotification(n.id);
+    });
+    toast({
+      title: "Notifications effacées",
+      description: "Toutes les alertes ont été supprimées.",
     });
   };
 
@@ -103,7 +107,7 @@ export default function Dashboard() {
   const handleExportPDF = () => {
     toast({
       title: "Export",
-      description: "Audit PDF generation started.",
+      description: "Génération de l'audit PDF en cours.",
     });
     setTimeout(() => {
       window.print();
@@ -118,15 +122,13 @@ export default function Dashboard() {
   const filteredReservations = useMemo(() => {
     if (!reservations) return [];
     
-    const filtered = reservations.filter(res => 
+    return reservations.filter(res => 
       !searchQuery || 
       res.guestName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       res.roomNumber?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       res.status?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       res.id?.toLowerCase().includes(searchQuery.toLowerCase())
     );
-
-    return filtered;
   }, [reservations, searchQuery]);
 
   const roomStats = useMemo(() => {
@@ -177,7 +179,7 @@ export default function Dashboard() {
     const now = new Date();
     const diff = now.getTime() - date.getTime();
     const minutes = Math.floor(diff / 60000);
-    if (minutes < 1) return "A l'instant";
+    if (minutes < 1) return "À l'instant";
     if (minutes < 60) return `Il y a ${minutes}m`;
     const hours = Math.floor(minutes / 60);
     if (hours < 24) return `Il y a ${hours}h`;
@@ -228,9 +230,11 @@ export default function Dashboard() {
                 <div className="p-4 border-b flex justify-between items-center bg-muted/20">
                   <h3 className="font-headline font-bold text-sm">{t('notifications')}</h3>
                   <div className="flex items-center gap-2">
-                    <Button variant="ghost" size="sm" onClick={markAllAsRead} className="h-6 text-[9px] uppercase font-bold px-2 rounded-full hover:bg-primary/10">
-                      Tout marquer
-                    </Button>
+                    {unreadCount > 0 && (
+                      <Button variant="ghost" size="sm" onClick={deleteAllNotifications} className="h-6 text-[9px] uppercase font-bold px-2 rounded-full hover:bg-destructive/10 text-destructive">
+                        Tout effacer
+                      </Button>
+                    )}
                     <span className="text-[10px] bg-primary/20 text-primary px-2 py-0.5 rounded-full font-bold uppercase tracking-widest">
                       {unreadCount}
                     </span>
@@ -241,11 +245,8 @@ export default function Dashboard() {
                     notifications.map((alert) => (
                       <div 
                         key={alert.id} 
-                        onClick={() => markAsRead(alert.id)}
-                        className={cn(
-                          "p-4 border-b border-muted/50 cursor-pointer hover:bg-muted/10 transition-colors flex gap-3",
-                          !alert.read && "bg-primary/5"
-                        )}
+                        onClick={() => deleteNotification(alert.id)}
+                        className="p-4 border-b border-muted/50 cursor-pointer hover:bg-muted/10 transition-colors flex gap-3 group/item"
                       >
                         <div className="mt-1">{getAlertIcon(alert.severity)}</div>
                         <div className="flex-1 space-y-1">
@@ -255,7 +256,9 @@ export default function Dashboard() {
                           </div>
                           <p className="text-[11px] text-muted-foreground leading-tight">{alert.message}</p>
                         </div>
-                        {!alert.read && <div className="w-1.5 h-1.5 rounded-full bg-accent mt-2 shrink-0" />}
+                        <div className="opacity-0 group-hover/item:opacity-100 transition-opacity">
+                          <Check className="w-3.5 h-3.5 text-primary" />
+                        </div>
                       </div>
                     ))
                   ) : (
@@ -301,11 +304,11 @@ export default function Dashboard() {
             <div>
               <h1 className="text-4xl font-headline font-black uppercase tracking-tighter">{settings.systemName}</h1>
               <p className="text-sm font-bold text-slate-500 tracking-[0.3em] uppercase">
-                {profile?.role === 'super_admin' ? 'Group Performance Audit' : 'Property Performance Audit'}
+                {profile?.role === 'super_admin' ? 'Audit de Performance Groupe' : 'Audit de Performance Établissement'}
               </p>
             </div>
             <div className="text-right">
-              <p className="text-xs font-bold uppercase text-slate-400">Audit Date</p>
+              <p className="text-xs font-bold uppercase text-slate-400">Date de l'Audit</p>
               <p className="text-sm font-mono font-bold text-slate-900">
                 {mounted ? new Date().toLocaleDateString(localeCode, { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''}
               </p>
@@ -318,7 +321,7 @@ export default function Dashboard() {
             <div>
               <h2 className="text-3xl font-headline font-bold text-foreground">{t('dashboard')}</h2>
               <p className="text-muted-foreground mt-1 text-sm">
-                {profile?.role === 'super_admin' ? 'Real-time portfolio consolidation' : `Performances for ${settings.systemName}`}
+                {profile?.role === 'super_admin' ? 'Consolidation du portefeuille en temps réel' : `Performances pour ${settings.systemName}`}
               </p>
             </div>
             <Button 
@@ -339,12 +342,12 @@ export default function Dashboard() {
               <CardHeader className="flex flex-row items-center justify-between border-b border-muted/50 pb-6 print:border-b-2 print:border-black">
                 <div>
                   <CardTitle className="text-lg font-headline font-bold print:text-black">{t('weekly_analysis')}</CardTitle>
-                  <p className="text-xs text-muted-foreground mt-1 print:text-black">Revenue vs Occupancy %</p>
+                  <p className="text-xs text-muted-foreground mt-1 print:text-black">Revenus vs Taux d'Occupation %</p>
                 </div>
                 <div className="flex items-center gap-4 print:hidden">
                   <div className="flex items-center gap-1.5">
                     <div className="w-3 h-3 rounded-full bg-primary" />
-                    <span className="text-[10px] uppercase font-bold text-muted-foreground">Revenue</span>
+                    <span className="text-[10px] uppercase font-bold text-muted-foreground">Revenus</span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <div className="w-3 h-3 rounded-full bg-accent" />
@@ -371,7 +374,7 @@ export default function Dashboard() {
                     <Tooltip 
                       contentStyle={{ backgroundColor: 'hsl(var(--card))', borderRadius: '12px', border: '1px solid hsl(var(--border))' }}
                       formatter={(value: any, name: string) => {
-                        if (name === 'rev') return [`${currencySymbol}${value}`, 'Revenue'];
+                        if (name === 'rev') return [`${currencySymbol}${value}`, 'Revenu'];
                         return [`${value}%`, 'Occupation %'];
                       }}
                     />
