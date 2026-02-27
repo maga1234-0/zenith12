@@ -4,11 +4,11 @@
 import { Sidebar } from "@/components/layout/sidebar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { CreditCard, ArrowUpRight, ArrowDownRight, FileText, Download, Loader2, Plus, FileDown, Building2, User, CalendarDays, MessageSquare } from "lucide-react";
+import { CreditCard, ArrowUpRight, ArrowDownRight, FileText, Download, Loader2, Plus, FileDown, Building2, User, CalendarDays, MessageSquare, Trash2 } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useSettings } from "@/context/settings-context";
 import { cn } from "@/lib/utils";
-import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from "@/firebase";
+import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc, deleteDocumentNonBlocking } from "@/firebase";
 import { collection, query, orderBy, doc } from "firebase/firestore";
 import { useMemo, useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -110,6 +110,27 @@ export default function FinancePage() {
     setIsInvoiceOpen(true);
   };
 
+  const handleDeleteTransaction = (transaction: any) => {
+    if (!db || isReadOnly) return;
+    
+    // Check role again for safety - super_admin, admin_hotel, manager can delete
+    if (!['super_admin', 'admin_hotel', 'manager'].includes(role)) {
+      toast({
+        variant: "destructive",
+        title: "Permission refusée",
+        description: "Seule la direction peut supprimer des transactions financières.",
+      });
+      return;
+    }
+
+    deleteDocumentNonBlocking(doc(db, "hotels", hotelId, "reservations", transaction.id));
+    toast({
+      variant: "destructive",
+      title: "Transaction supprimée",
+      description: `La transaction ${transaction.id} a été retirée du journal.`,
+    });
+  };
+
   const handlePrintInvoice = () => {
     window.print();
   };
@@ -133,6 +154,7 @@ export default function FinancePage() {
 
   const canExport = role === 'super_admin' || role === 'admin_hotel' || role === 'auditor' || role === 'manager' || role === 'reception';
   const canCreateInvoice = !isReadOnly && (role === 'super_admin' || role === 'admin_hotel' || role === 'reception');
+  const canDelete = !isReadOnly && (role === 'super_admin' || role === 'admin_hotel' || role === 'manager');
 
   return (
     <div className="flex min-h-screen bg-background">
@@ -226,7 +248,7 @@ export default function FinancePage() {
                       <TableHead>Date</TableHead>
                       <TableHead>Montant</TableHead>
                       <TableHead>Statut Paiement</TableHead>
-                      <TableHead className="text-right print:hidden">Détails</TableHead>
+                      <TableHead className="text-right print:hidden">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -253,14 +275,26 @@ export default function FinancePage() {
                               </Badge>
                             </TableCell>
                             <TableCell className="text-right print:hidden">
-                              <Button 
-                                variant="ghost" 
-                                size="icon" 
-                                className="h-8 w-8 p-0 text-muted-foreground hover:text-primary transition-colors"
-                                onClick={() => handleViewInvoice(res)}
-                              >
-                                <FileText className="w-4 h-4" />
-                              </Button>
+                              <div className="flex justify-end gap-2">
+                                <Button 
+                                  variant="ghost" 
+                                  size="icon" 
+                                  className="h-8 w-8 p-0 text-muted-foreground hover:text-primary transition-colors"
+                                  onClick={() => handleViewInvoice(res)}
+                                >
+                                  <FileText className="w-4 h-4" />
+                                </Button>
+                                {canDelete && (
+                                  <Button 
+                                    variant="ghost" 
+                                    size="icon" 
+                                    className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive transition-colors"
+                                    onClick={() => handleDeleteTransaction(res)}
+                                  >
+                                    <Trash2 className="w-4 h-4" />
+                                  </Button>
+                                )}
+                              </div>
                             </TableCell>
                           </TableRow>
                         );
