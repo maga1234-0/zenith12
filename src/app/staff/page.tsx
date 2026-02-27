@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Sidebar } from "@/components/layout/sidebar";
@@ -34,9 +33,11 @@ import {
   updateDocumentNonBlocking,
   addDocumentNonBlocking,
   useUser,
-  useDoc
+  useDoc,
+  useFirebase
 } from "@/firebase";
 import { collection, query, where, doc, serverTimestamp } from "firebase/firestore";
+import { httpsCallable } from "firebase/functions";
 import {
   Dialog,
   DialogContent,
@@ -61,6 +62,7 @@ const HOTEL_ID = "zenith-01";
 
 export default function StaffManagementPage() {
   const { user } = useUser();
+  const { functions } = useFirebase();
   const db = useFirestore();
   const { toast } = useToast();
   
@@ -69,6 +71,7 @@ export default function StaffManagementPage() {
   const [editingStaff, setEditingStaff] = useState<any>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [isMounted, setIsMounted] = useState(false);
+  const [isDeleting, setIsDeleting] = useState<string | null>(null);
   
   const [showAddPassword, setShowAddPassword] = useState(false);
   const [showEditPassword, setShowEditPassword] = useState(false);
@@ -197,10 +200,37 @@ export default function StaffManagementPage() {
     toast({ title: "Profil mis à jour", description: "Les modifications ont été enregistrées." });
   };
 
-  const handleDeleteStaff = (memberId: string, name: string) => {
+  const handleDeleteStaff = async (memberId: string, name: string) => {
     if (!db || isReadOnly || !canManageStaff) return;
-    deleteDocumentNonBlocking(doc(db, "users", memberId));
-    toast({ variant: "destructive", title: "Personnel supprimé", description: `${name} a été retiré.` });
+    
+    // Si c'est un super_admin, on utilise la Cloud Function pour supprimer aussi l'Auth
+    if (isSuperAdmin && functions) {
+      setIsDeleting(memberId);
+      const deleteFn = httpsCallable(functions, "deleteStaffUser");
+      try {
+        await deleteFn({ uid: memberId });
+        toast({ 
+          variant: "destructive", 
+          title: "Personnel supprimé", 
+          description: `${name} a été retiré définitivement du système (Auth + Firestore).` 
+        });
+      } catch (error: any) {
+        console.error("Cloud function deletion failed:", error);
+        // Fallback: suppression Firestore seulement si Auth échoue
+        deleteDocumentNonBlocking(doc(db, "users", memberId));
+        toast({ 
+          variant: "destructive", 
+          title: "Suppression partielle", 
+          description: "Le profil Firestore a été supprimé, mais le compte Auth n'a pu être retiré automatiquement." 
+        });
+      } finally {
+        setIsDeleting(null);
+      }
+    } else {
+      // Pour les autres rôles autorisés, on supprime seulement le doc Firestore (l'AuthGate bloquera l'accès)
+      deleteDocumentNonBlocking(doc(db, "users", memberId));
+      toast({ variant: "destructive", title: "Personnel supprimé", description: `${name} a été retiré de la liste.` });
+    }
   };
 
   const handleToggleStatus = (member: any) => {
@@ -267,7 +297,7 @@ export default function StaffManagementPage() {
                 return (
                   <Card key={member.id} className={cn(
                     "group relative overflow-hidden bg-card/30 border-muted hover:border-primary/50 transition-all duration-300 rounded-3xl",
-                    !member.isActive && "opacity-60 grayscale-[0.5]"
+                    (!member.isActive || isDeleting === member.id) && "opacity-60 grayscale-[0.5]"
                   )}>
                     <CardHeader className="pb-4">
                       <div className="flex justify-between items-start">
@@ -326,10 +356,11 @@ export default function StaffManagementPage() {
                           <Button 
                             variant="outline" 
                             size="icon" 
+                            disabled={isDeleting === member.id}
                             className="rounded-xl h-9 w-9 text-destructive border-destructive/30 hover:bg-destructive/10"
                             onClick={() => handleDeleteStaff(member.id, `${member.firstName} ${member.lastName}`)}
                           >
-                            <Trash2 className="w-4 h-4" />
+                            {isDeleting === member.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
                           </Button>
                         </>
                       )}
