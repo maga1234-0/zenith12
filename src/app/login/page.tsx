@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Building2, Loader2, LogIn, ShieldCheck, Eye, EyeOff, UserPlus } from "lucide-react";
+import { Building2, Loader2, LogIn, ShieldCheck, Eye, EyeOff, UserPlus, Info } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 export default function LoginPage() {
@@ -34,9 +34,11 @@ export default function LoginPage() {
     initiateEmailSignIn(auth, email, password, {
       onError: (error) => {
         setIsLoading(false);
-        let message = "Identifiants invalides ou compte inexistant.";
+        let message = "Identifiants invalides. Si c'est votre première connexion, créez votre compte dans l'onglet 'S'inscrire'.";
         if (error.code === 'auth/invalid-credential') {
-          message = "L'email ou le mot de passe est incorrect.";
+          message = "L'email ou le mot de passe est incorrect. Vérifiez vos identifiants ou inscrivez-vous.";
+        } else if (error.code === 'auth/user-not-found') {
+          message = "Aucun compte trouvé pour cet e-mail. Veuillez vous inscrire.";
         }
         
         toast({
@@ -71,7 +73,7 @@ export default function LoginPage() {
         setIsLoading(false);
         let message = "Impossible de créer le compte.";
         if (error.code === 'auth/email-already-in-use') {
-          message = "Cet e-mail est déjà associé à un compte.";
+          message = "Cet e-mail est déjà associé à un compte. Connectez-vous plutôt.";
         } else if (error.code === 'auth/weak-password') {
           message = "Le mot de passe doit contenir au moins 6 caractères.";
         }
@@ -112,7 +114,7 @@ export default function LoginPage() {
             <Tabs defaultValue="login" className="space-y-6">
               <TabsList className="grid w-full grid-cols-2 rounded-xl bg-muted/20">
                 <TabsTrigger value="login" className="rounded-lg">Connexion</TabsTrigger>
-                <TabsTrigger value="signup" className="rounded-lg">Créer un compte</TabsTrigger>
+                <TabsTrigger value="signup" className="rounded-lg">S'inscrire</TabsTrigger>
               </TabsList>
 
               <TabsContent value="login" className="space-y-5">
@@ -132,7 +134,7 @@ export default function LoginPage() {
                   <div className="space-y-2">
                     <div className="flex justify-between items-center">
                       <Label htmlFor="login-password" className="text-[10px] uppercase font-bold tracking-widest opacity-70">Mot de passe</Label>
-                      <Button variant="link" className="h-auto p-0 text-[10px] uppercase font-bold text-muted-foreground hover:text-primary">
+                      <Button variant="link" type="button" className="h-auto p-0 text-[10px] uppercase font-bold text-muted-foreground hover:text-primary">
                         Perdu ?
                       </Button>
                     </div>
@@ -163,12 +165,19 @@ export default function LoginPage() {
                     )}
                   </Button>
                 </form>
+                
+                <div className="p-4 bg-primary/5 border border-primary/10 rounded-xl flex gap-3 items-start">
+                  <Info className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                  <p className="text-[10px] text-muted-foreground leading-relaxed">
+                    <strong>Note :</strong> Pour votre première visite, utilisez l'onglet <strong>S'inscrire</strong> avec l'email <code>admin@zenith-stay.com</code> et le mot de passe de votre choix.
+                  </p>
+                </div>
               </TabsContent>
 
               <TabsContent value="signup" className="space-y-5">
                 <form onSubmit={handleEmailSignUp} className="space-y-5">
                   <div className="space-y-2">
-                    <Label htmlFor="signup-email" className="text-[10px] uppercase font-bold tracking-widest opacity-70">E-mail personnel / pro</Label>
+                    <Label htmlFor="signup-email" className="text-[10px] uppercase font-bold tracking-widest opacity-70">E-mail de connexion</Label>
                     <Input 
                       id="signup-email" 
                       type="email" 
@@ -180,7 +189,7 @@ export default function LoginPage() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="signup-password" className="text-[10px] uppercase font-bold tracking-widest opacity-70">Nouveau mot de passe</Label>
+                    <Label htmlFor="signup-password" className="text-[10px] uppercase font-bold tracking-widest opacity-70">Définir un mot de passe</Label>
                     <div className="relative">
                       <Input 
                         id="signup-password" 
@@ -203,7 +212,7 @@ export default function LoginPage() {
                     {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : (
                       <>
                         <UserPlus className="w-5 h-5 mr-2" />
-                        S'inscrire
+                        Activer mon accès
                       </>
                     )}
                   </Button>

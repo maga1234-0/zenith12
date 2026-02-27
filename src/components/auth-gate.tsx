@@ -3,7 +3,7 @@
 
 import { useEffect, useState, useRef } from 'react';
 import { useUser, useFirestore, useDoc, useMemoFirebase, setDocumentNonBlocking, deleteDocumentNonBlocking, useAuth } from '@/firebase';
-import { doc, getDoc, collection, query, where, getDocs } from 'firebase/firestore';
+import { doc, getDoc } from 'firebase/firestore';
 import { Loader2, LogOut, AlertCircle } from 'lucide-react';
 import { useRouter, usePathname } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -45,9 +45,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
         provisioningAttempted.current = true;
         setIsProvisioning(true);
         
-        const isSuperDemo = typeof window !== 'undefined' && localStorage.getItem('zenith_super_admin_demo') === 'true';
         const isSuperEmail = user.email?.toLowerCase().includes('super') || user.email === 'admin@zenith-stay.com';
-        const isSuper = isSuperDemo || isSuperEmail;
 
         // Pattern de liaison pour le personnel : on cherche par e-mail
         if (user.email) {
@@ -66,7 +64,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
               // On supprime le document temporaire basé sur l'e-mail
               deleteDocumentNonBlocking(emailDocRef);
               
-              setTimeout(() => setIsProvisioning(false), 3000);
+              setTimeout(() => setIsProvisioning(false), 1000);
               return;
             }
           } catch (e) {
@@ -76,29 +74,35 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
         
         const userProfile = {
           id: user.uid,
-          hotelId: isSuper ? 'global' : 'zenith-01',
-          firstName: isSuperDemo ? 'Super' : (user.isAnonymous ? 'Invité' : (user.displayName?.split(' ')[0] || 'Utilisateur')),
-          lastName: isSuperDemo ? 'Admin' : (user.isAnonymous ? 'Collaborateur' : (user.displayName?.split(' ')[1] || 'PMS')),
-          email: user.email || (isSuperDemo ? 'super-admin@zenith.com' : 'invite@zenith.com'),
+          hotelId: isSuperEmail ? 'global' : 'zenith-01',
+          firstName: isSuperEmail ? 'Super' : (user.isAnonymous ? 'Invité' : (user.displayName?.split(' ')[0] || 'Utilisateur')),
+          lastName: isSuperEmail ? 'Admin' : (user.isAnonymous ? 'Collaborateur' : (user.displayName?.split(' ')[1] || 'PMS')),
+          email: user.email || (isSuperEmail ? 'admin@zenith-stay.com' : 'invite@zenith.com'),
           phone: "+33 0 00 00 00 00",
-          password: isSuper ? "admin123" : "staff123", // Mot de passe par défaut pour le provisionnement
-          role: isSuper ? 'super_admin' : 'staff',
+          password: isSuperEmail ? "admin123" : "staff123",
+          role: isSuperEmail ? 'super_admin' : 'staff',
           isActive: true,
           createdAt: new Date().toISOString(),
         };
         
         setDocumentNonBlocking(doc(db, 'users', user.uid), userProfile, { merge: true });
-        if (isSuperDemo && typeof window !== 'undefined') localStorage.removeItem('zenith_super_admin_demo');
 
-        // Délai de synchronisation pour les règles de sécurité
+        // Délai court de synchronisation
         setTimeout(() => {
           setIsProvisioning(false);
-        }, 5000);
+        }, 2000);
       }
     };
 
     runProvisioning();
   }, [user, isProfileLoading, profile, db]);
+
+  // Si le profil est trouvé, on arrête le chargement immédiatement
+  useEffect(() => {
+    if (profile && isProvisioning) {
+      setIsProvisioning(false);
+    }
+  }, [profile, isProvisioning]);
 
   useEffect(() => {
     let timeoutTimer: NodeJS.Timeout;
@@ -138,7 +142,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
           <div className="space-y-3">
             <h2 className="text-lg font-headline font-bold uppercase tracking-[0.4em] text-foreground">Zenith Stay</h2>
             <p className="text-[10px] uppercase tracking-widest text-muted-foreground animate-pulse">
-              Chargement sécurisé...
+              Authentification sécurisée...
             </p>
           </div>
 
