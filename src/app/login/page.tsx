@@ -85,14 +85,14 @@ function LoginContent() {
   return (
     <div className="w-full max-w-md space-y-8 relative z-10 animate-in fade-in zoom-in duration-700">
       <div className="text-center space-y-4">
-        <div className="mx-auto w-24 h-24 bg-white rounded-3xl flex items-center justify-center shadow-2xl shadow-primary/20 transform rotate-3 hover:rotate-0 transition-transform duration-500 overflow-hidden p-2">
+        <div className="mx-auto w-24 h-24 bg-white rounded-3xl flex items-center justify-center shadow-2xl shadow-primary/20 transform rotate-3 hover:rotate-0 transition-transform duration-500 overflow-hidden">
           {logo && (
             <Image 
               src={logo.imageUrl} 
               alt="Zenith Logo" 
-              width={80} 
-              height={80} 
-              className="object-contain"
+              width={100} 
+              height={100} 
+              className="object-cover w-full h-full"
               data-ai-hint={logo.imageHint}
             />
           )}

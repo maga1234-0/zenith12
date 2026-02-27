@@ -94,14 +94,14 @@ export function Sidebar() {
         "p-6 border-b flex items-center gap-3 transition-all",
         !mobile && isCollapsed ? "px-4 justify-center" : "px-6"
       )}>
-        <div className="w-10 h-10 rounded-lg bg-white flex items-center justify-center shrink-0 shadow-lg shadow-primary/5 overflow-hidden p-1">
+        <div className="w-10 h-10 rounded-xl bg-white flex items-center justify-center shrink-0 shadow-lg shadow-primary/5 overflow-hidden">
           {logo && (
             <Image 
               src={logo.imageUrl} 
               alt="Logo" 
-              width={32} 
-              height={32} 
-              className="object-contain"
+              width={40} 
+              height={40} 
+              className="object-cover w-full h-full"
               data-ai-hint={logo.imageHint}
             />
           )}

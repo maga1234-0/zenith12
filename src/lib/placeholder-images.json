@@ -27,8 +27,8 @@
     {
       "id": "system-logo",
       "description": "Zenith Official Logo",
-      "imageUrl": "https://picsum.photos/seed/zenith-logo/400/400",
-      "imageHint": "zenith hexagon logo"
+      "imageUrl": "https://images.unsplash.com/photo-1494548162494-384bba4ab999?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=400",
+      "imageHint": "zenith sunset"
     }
   ]
 }
