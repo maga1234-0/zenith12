@@ -1,29 +1,37 @@
-import { onCall, HttpsError } from "firebase-functions/v2/https";
+import { firestore } from "firebase-functions/v1";
 import { getFirestore } from "firebase-admin/firestore";
-import { checkAuth } from "../helpers/auth";
+import { writeAuditLog } from "../helpers/audit";
 
-export const generateInvoice = onCall(async (request) => {
-  checkAuth(request);
-  const db = getFirestore();
-  const { reservationId, hotelId } = request.data;
+/**
+ * Trigger automatique : génère une facture dès qu'un paiement est créé.
+ */
+export const generateInvoice = firestore
+  .document("hotels/{hotelId}/payments/{paymentId}")
+  .onCreate(async (snap, context) => {
+    const { hotelId } = context.params;
+    const payment = snap.data();
+    const db = getFirestore();
 
-  const resDoc = await db.collection("hotels").doc(hotelId).collection("reservations").doc(reservationId).get();
-  if (!resDoc.exists) throw new HttpsError("not-found", "Réservation introuvable.");
+    if (!payment) return;
 
-  const data = resDoc.data();
-  const invoiceId = `INV-${Date.now()}`;
+    const invoiceData = {
+      reservationId: payment.reservationId,
+      guestName: payment.guestName || "Client", // Optionnel selon les données du paiement
+      amount: payment.amount,
+      total: payment.amount,
+      date: new Date().toISOString(),
+      createdAt: new Date(),
+      status: "Générée",
+      paymentId: context.params.paymentId
+    };
 
-  const invoice = {
-    id: invoiceId,
-    reservationId,
-    guestName: data?.guestName,
-    amount: data?.amount,
-    date: new Date().toISOString(),
-    status: "Générée"
-  };
+    // Enregistrement de la facture dans la sous-collection de l'hôtel
+    await db.collection("hotels").doc(hotelId).collection("invoices").add(invoiceData);
 
-  // Enregistrement de la facture
-  await db.collection("hotels").doc(hotelId).collection("invoices").doc(invoiceId).set(invoice);
-
-  return { invoiceId, invoice };
-});
+    // Journalisation automatique par le système
+    await writeAuditLog(hotelId, "system", "GENERATE_INVOICE_AUTO", {
+      paymentId: context.params.paymentId,
+      reservationId: payment.reservationId,
+      amount: payment.amount
+    });
+  });
