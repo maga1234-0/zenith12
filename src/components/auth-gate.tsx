@@ -43,6 +43,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
         try {
           // 1. Récupération des Custom Claims actuels
           let tokenResult = await user.getIdTokenResult();
+          console.log("AuthGate: Claims actuels", tokenResult.claims);
           
           // 2. Vérification Firestore (Source de vérité pour le profil)
           const userRef = doc(db, "users", user.uid);
@@ -52,6 +53,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
             console.warn("AuthGate: Profil Firestore inexistant.");
             // Si c'est l'admin, on lui laisse une chance que la Cloud Function termine
             if (user.email === 'admin@zenith-stay.com') {
+              console.log("AuthGate: Admin détecté sans profil, attente Cloud Function...");
               setLoading(true);
               return;
             }
@@ -62,6 +64,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
 
           const profile = snap.data();
           if (profile && profile.isActive === false) {
+            console.warn("AuthGate: Compte suspendu.");
             await signOut(auth);
             router.push('/login?error=suspended');
             return;
@@ -70,24 +73,31 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
           // 3. CHECK AU LOGIN : Validation du rôle
           // Si le rôle est présent dans Firestore mais pas dans le Token, on force un refresh
           if (!tokenResult.claims.role && profile?.role) {
-            console.warn("AuthGate: Claims manquants, tentative de rafraîchissement...");
+            console.warn("AuthGate: Claims manquants dans le jeton, tentative de rafraîchissement...");
             await user.getIdToken(true);
             tokenResult = await user.getIdTokenResult();
           }
 
-          // Si après rafraîchissement on n'a toujours rien dans les claims ET rien dans Firestore
+          // Résilience : Si après rafraîchissement on n'a toujours rien dans les claims
+          // mais que Firestore confirme le rôle, on autorise l'accès pour éviter le blocage.
+          // Les règles Firestore bloqueront les actions si le jeton est invalide au niveau sécurité.
           if (!tokenResult.claims.role && !profile?.role) {
-            console.error("AuthGate: Aucun rôle détecté.");
+            console.error("AuthGate: Aucun rôle détecté ni dans le jeton ni dans Firestore.");
             await signOut(auth);
             router.push('/login?error=unauthorized');
             return;
           }
 
-          // Succès : L'utilisateur a au moins un rôle reconnu par Firestore ou les Claims
+          // Succès : L'utilisateur a au moins un rôle reconnu
           setLoading(false);
         } catch (e: any) {
           console.error("AuthGate error:", e);
-          setError("Échec de la validation de sécurité. Veuillez vous reconnecter.");
+          // On ne déconnecte pas immédiatement sur une erreur réseau/firestore
+          if (e.code === 'permission-denied') {
+             setError("Accès refusé par les règles de sécurité. Vérifiez votre profil.");
+          } else {
+             setError("Échec de la validation de sécurité. Veuillez rafraîchir la page.");
+          }
           setLoading(false);
         }
       } else if (mounted && !user && !isUserLoading) {
@@ -130,9 +140,14 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
             <ShieldAlert className="w-12 h-12 text-destructive mx-auto" />
             <h2 className="text-xl font-bold">Erreur de sécurité</h2>
             <p className="text-sm text-muted-foreground">{error}</p>
-            <Button onClick={() => signOut(auth).then(() => router.push('/login'))} variant="outline">
-              Retour à la connexion
-            </Button>
+            <div className="flex flex-col gap-2">
+              <Button onClick={() => window.location.reload()} variant="default">
+                Réessayer
+              </Button>
+              <Button onClick={() => signOut(auth).then(() => router.push('/login'))} variant="outline">
+                Retour à la connexion
+              </Button>
+            </div>
           </CardContent>
         </Card>
       </div>

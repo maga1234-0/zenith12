@@ -47,7 +47,7 @@ export const onUserCreate = functions.auth.user().onCreate(async (user) => {
     });
   }
 
-  // Définition des Custom Claims pour la sécurité backend
+  // Définition IMMÉDIATE des Custom Claims pour la sécurité backend
   await auth.setCustomUserClaims(user.uid, { 
     role: role,
     hotelId: hotelId
