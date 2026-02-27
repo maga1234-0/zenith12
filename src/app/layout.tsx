@@ -4,6 +4,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { SettingsProvider } from "@/context/settings-context";
 import { FirebaseClientProvider } from "@/firebase";
 import { AuthGate } from "@/components/auth-gate";
+import { DynamicFavicon } from "@/components/dynamic-favicon";
 
 export const metadata: Metadata = {
   title: 'Zenith Stay PMS',
@@ -32,6 +33,7 @@ export default function RootLayout({
       <body className="font-body antialiased min-h-screen bg-background overflow-x-hidden">
         <FirebaseClientProvider>
           <SettingsProvider>
+            <DynamicFavicon />
             <AuthGate>
               {children}
             </AuthGate>

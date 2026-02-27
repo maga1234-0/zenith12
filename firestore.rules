@@ -10,11 +10,6 @@ service cloud.firestore {
      * partitioned by 'hotelId'. The system uses a "Flat Authorization" approach 
      * where documents include a denormalized 'hotelId' to allow for atomic, 
      * performant security checks without deep recursive 'get()' calls.
-     *
-     * Key Security Decisions:
-     * 1. Multi-Tenancy: Users are locked to their 'hotelId' unless they are Super Admins.
-     * 2. Identity Source: 'request.auth.uid' and 'request.auth.token.email' for bootstrapping.
-     * 3. Super Admin Sovereignty: Full read/write access for the master admin account.
      */
 
     // --- GLOBAL HELPER FUNCTIONS ---
@@ -48,29 +43,29 @@ service cloud.firestore {
       return isSignedIn() && getUserData().hotelId == hotelId;
     }
 
-    // Combined ownership and existence check for updates/deletes
-    function isExistingOwner(userId) {
-      return resource != null && isOwner(userId);
-    }
-
     // Enforces that a document belongs to the hotel specified in the user's profile OR user is Super Admin
     function isAuthorizedForHotelData(hotelId) {
       return isSignedIn() && (belongsToHotel(hotelId) || isSuperAdmin());
     }
 
-    // --- COLLECTION RULES ---
+    // --- SYSTEM RULES ---
 
     /**
-     * @description Rules for the Hotel Groups collection.
+     * @description Allow all signed-in users to read system settings (logos, branding).
+     * Only super admins can modify them.
      */
+    match /system/settings {
+      allow read: if isSignedIn();
+      allow write: if isSuperAdmin();
+    }
+
+    // --- COLLECTION RULES ---
+
     match /hotel_groups/{hotelGroupId} {
       allow read: if isSignedIn();
       allow write: if isSuperAdmin();
     }
 
-    /**
-     * @description Rules for Hotel establishment profiles.
-     */
     match /hotels/{hotelId} {
       allow get, list: if isSignedIn() && (belongsToHotel(hotelId) || isSuperAdmin());
       allow create: if isSuperAdmin() || (isSignedIn() && belongsToHotel(hotelId) && request.resource.data.id == hotelId);
@@ -78,9 +73,6 @@ service cloud.firestore {
       allow delete: if isSuperAdmin();
     }
 
-    /**
-     * @description Rules for User profiles.
-     */
     match /users/{userId} {
       allow get: if isOwner(userId) || isSuperAdmin() || (isSignedIn() && belongsToHotel(resource.data.hotelId));
       allow list: if isSignedIn() && (isSuperAdmin() || belongsToHotel(getUserData().hotelId));
@@ -89,145 +81,48 @@ service cloud.firestore {
       allow delete: if isSuperAdmin();
     }
 
-    /**
-     * @description Rules for User notifications.
-     */
     match /users/{userId}/notifications/{notificationId} {
       allow read, write: if isOwner(userId) || isSuperAdmin();
     }
 
     /**
      * @description Generic rules for hotel-scoped subcollections.
-     * All operational data follows the isAuthorizedForHotelData logic.
      */
     
-    match /hotels/{hotelId}/roles/{id} {
-      allow read, write: if isAuthorizedForHotelData(hotelId);
-    }
-
-    match /hotels/{hotelId}/guests/{id} {
-      allow read, write: if isAuthorizedForHotelData(hotelId);
-    }
-
-    match /hotels/{hotelId}/room_types/{id} {
-      allow read, write: if isAuthorizedForHotelData(hotelId);
-    }
-
-    match /hotels/{hotelId}/rooms/{id} {
-      allow read, write: if isAuthorizedForHotelData(hotelId);
-    }
-
-    match /hotels/{hotelId}/reservations/{id} {
-      allow read, write: if isAuthorizedForHotelData(hotelId);
-    }
-
-    match /hotels/{hotelId}/group_bookings/{id} {
-      allow read, write: if isAuthorizedForHotelData(hotelId);
-    }
-
-    match /hotels/{hotelId}/rate_plans/{id} {
-      allow read, write: if isAuthorizedForHotelData(hotelId);
-    }
-
-    match /hotels/{hotelId}/seasons/{id} {
-      allow read, write: if isAuthorizedForHotelData(hotelId);
-    }
-
-    match /hotels/{hotelId}/promo_codes/{id} {
-      allow read, write: if isAuthorizedForHotelData(hotelId);
-    }
-
-    match /hotels/{hotelId}/channels/{id} {
-      allow read, write: if isAuthorizedForHotelData(hotelId);
-    }
-
-    match /hotels/{hotelId}/channel_room_mappings/{id} {
-      allow read, write: if isAuthorizedForHotelData(hotelId);
-    }
-
-    match /hotels/{hotelId}/channel_sync_logs/{id} {
-      allow read, write: if isAuthorizedForHotelData(hotelId);
-    }
-
-    match /hotels/{hotelId}/room_blocks/{id} {
-      allow read, write: if isAuthorizedForHotelData(hotelId);
-    }
-
-    match /hotels/{hotelId}/housekeeping_checklist_templates/{id} {
-      allow read, write: if isAuthorizedForHotelData(hotelId);
-    }
-
-    match /hotels/{hotelId}/housekeeping_checklist_templates/{templateId}/items/{itemId} {
-      allow read, write: if isAuthorizedForHotelData(hotelId);
-    }
-
-    match /hotels/{hotelId}/housekeeping_tasks/{id} {
-      allow read, write: if isAuthorizedForHotelData(hotelId);
-    }
-
-    match /hotels/{hotelId}/maintenance_tickets/{id} {
-      allow read, write: if isAuthorizedForHotelData(hotelId);
-    }
-
-    match /hotels/{hotelId}/guest_documents/{id} {
-      allow read, write: if isAuthorizedForHotelData(hotelId);
-    }
-
-    match /hotels/{hotelId}/communication_logs/{id} {
-      allow read, write: if isAuthorizedForHotelData(hotelId);
-    }
-
-    match /hotels/{hotelId}/services/{id} {
-      allow read, write: if isAuthorizedForHotelData(hotelId);
-    }
-
-    match /hotels/{hotelId}/service_bookings/{id} {
-      allow read, write: if isAuthorizedForHotelData(hotelId);
-    }
-
-    match /hotels/{hotelId}/tax_rates/{id} {
-      allow read, write: if isAuthorizedForHotelData(hotelId);
-    }
-
-    match /hotels/{hotelId}/invoices/{id} {
-      allow read, write: if isAuthorizedForHotelData(hotelId);
-    }
-
-    match /hotels/{hotelId}/invoices/{invoiceId}/line_items/{lineItemId} {
-      allow read, write: if isAuthorizedForHotelData(hotelId);
-    }
-
-    match /hotels/{hotelId}/payments/{id} {
-      allow read, write: if isAuthorizedForHotelData(hotelId);
-    }
-
-    match /hotels/{hotelId}/staff_shifts/{id} {
-      allow read, write: if isAuthorizedForHotelData(hotelId);
-    }
-
-    match /hotels/{hotelId}/audit_logs/{id} {
-      allow read, write: if isAuthorizedForHotelData(hotelId);
-    }
-
-    match /hotels/{hotelId}/automation_rules/{id} {
-      allow read, write: if isAuthorizedForHotelData(hotelId);
-    }
-
-    match /hotels/{hotelId}/reports/{id} {
-      allow read, write: if isAuthorizedForHotelData(hotelId);
-    }
+    match /hotels/{hotelId}/roles/{id} { allow read, write: if isAuthorizedForHotelData(hotelId); }
+    match /hotels/{hotelId}/guests/{id} { allow read, write: if isAuthorizedForHotelData(hotelId); }
+    match /hotels/{hotelId}/room_types/{id} { allow read, write: if isAuthorizedForHotelData(hotelId); }
+    match /hotels/{hotelId}/rooms/{id} { allow read, write: if isAuthorizedForHotelData(hotelId); }
+    match /hotels/{hotelId}/reservations/{id} { allow read, write: if isAuthorizedForHotelData(hotelId); }
+    match /hotels/{hotelId}/group_bookings/{id} { allow read, write: if isAuthorizedForHotelData(hotelId); }
+    match /hotels/{hotelId}/rate_plans/{id} { allow read, write: if isAuthorizedForHotelData(hotelId); }
+    match /hotels/{hotelId}/seasons/{id} { allow read, write: if isAuthorizedForHotelData(hotelId); }
+    match /hotels/{hotelId}/promo_codes/{id} { allow read, write: if isAuthorizedForHotelData(hotelId); }
+    match /hotels/{hotelId}/channels/{id} { allow read, write: if isAuthorizedForHotelData(hotelId); }
+    match /hotels/{hotelId}/channel_room_mappings/{id} { allow read, write: if isAuthorizedForHotelData(hotelId); }
+    match /hotels/{hotelId}/channel_sync_logs/{id} { allow read, write: if isAuthorizedForHotelData(hotelId); }
+    match /hotels/{hotelId}/room_blocks/{id} { allow read, write: if isAuthorizedForHotelData(hotelId); }
+    match /hotels/{hotelId}/housekeeping_checklist_templates/{id} { allow read, write: if isAuthorizedForHotelData(hotelId); }
+    match /hotels/{hotelId}/housekeeping_checklist_templates/{templateId}/items/{itemId} { allow read, write: if isAuthorizedForHotelData(hotelId); }
+    match /hotels/{hotelId}/housekeeping_tasks/{id} { allow read, write: if isAuthorizedForHotelData(hotelId); }
+    match /hotels/{hotelId}/maintenance_tickets/{id} { allow read, write: if isAuthorizedForHotelData(hotelId); }
+    match /hotels/{hotelId}/guest_documents/{id} { allow read, write: if isAuthorizedForHotelData(hotelId); }
+    match /hotels/{hotelId}/communication_logs/{id} { allow read, write: if isAuthorizedForHotelData(hotelId); }
+    match /hotels/{hotelId}/services/{id} { allow read, write: if isAuthorizedForHotelData(hotelId); }
+    match /hotels/{hotelId}/service_bookings/{id} { allow read, write: if isAuthorizedForHotelData(hotelId); }
+    match /hotels/{hotelId}/tax_rates/{id} { allow read, write: if isAuthorizedForHotelData(hotelId); }
+    match /hotels/{hotelId}/invoices/{id} { allow read, write: if isAuthorizedForHotelData(hotelId); }
+    match /hotels/{hotelId}/invoices/{invoiceId}/line_items/{lineItemId} { allow read, write: if isAuthorizedForHotelData(hotelId); }
+    match /hotels/{hotelId}/payments/{id} { allow read, write: if isAuthorizedForHotelData(hotelId); }
+    match /hotels/{hotelId}/staff_shifts/{id} { allow read, write: if isAuthorizedForHotelData(hotelId); }
+    match /hotels/{hotelId}/audit_logs/{id} { allow read, write: if isAuthorizedForHotelData(hotelId); }
+    match /hotels/{hotelId}/automation_rules/{id} { allow read, write: if isAuthorizedForHotelData(hotelId); }
+    match /hotels/{hotelId}/reports/{id} { allow read, write: if isAuthorizedForHotelData(hotelId); }
 
     // --- COLLECTION GROUP RULES ---
-    // Allows Super Admin to query across all hotels
-    match /{path=**}/notifications/{id} {
-      allow read: if isSuperAdmin();
-    }
-    match /{path=**}/rooms/{id} {
-      allow read: if isSuperAdmin();
-    }
-    match /{path=**}/reservations/{id} {
-      allow read: if isSuperAdmin();
-    }
+    match /{path=**}/notifications/{id} { allow read: if isSuperAdmin(); }
+    match /{path=**}/rooms/{id} { allow read: if isSuperAdmin(); }
+    match /{path=**}/reservations/{id} { allow read: if isSuperAdmin(); }
 
   }
 }
