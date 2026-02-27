@@ -17,14 +17,15 @@ import {
   Phone,
   KeyRound,
   Eye,
-  EyeOff
+  EyeOff,
+  RefreshCw
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useSettings } from "@/context/settings-context";
 import { useUser, useFirestore, useDoc, useMemoFirebase, updateDocumentNonBlocking, useAuth } from "@/firebase";
 import { doc } from "firebase/firestore";
-import { updatePassword } from "firebase/auth";
+import { updatePassword, updateEmail } from "firebase/auth";
 
 export default function SettingsPage() {
   const { user } = useUser();
@@ -36,6 +37,7 @@ export default function SettingsPage() {
   const [isSavingSystem, setIsSavingSystem] = useState(false);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
+  const [isUpdatingEmail, setIsUpdatingEmail] = useState(false);
   
   const [localSystemName, setLocalSystemName] = useState(settings.systemName);
   const [showNewPassword, setShowNewPassword] = useState(false);
@@ -115,7 +117,6 @@ export default function SettingsPage() {
     updateDocumentNonBlocking(doc(db, 'users', user.uid), {
       firstName: profileForm.firstName,
       lastName: profileForm.lastName,
-      email: profileForm.email,
       phone: profileForm.phone,
       updatedAt: new Date().toISOString()
     });
@@ -127,6 +128,59 @@ export default function SettingsPage() {
         description: "Vos informations personnelles ont été enregistrées.",
       });
     }, 600);
+  };
+
+  const handleUpdateEmail = async () => {
+    if (!auth.currentUser || !profileForm.email) return;
+    
+    if (user?.isAnonymous) {
+      toast({
+        variant: "destructive",
+        title: "Action restreinte",
+        description: "Le changement d'email n'est pas disponible pour les comptes démo anonymes.",
+      });
+      return;
+    }
+
+    if (profileForm.email === profile?.email) {
+      toast({
+        title: "Aucun changement",
+        description: "Cette adresse est déjà votre adresse actuelle.",
+      });
+      return;
+    }
+
+    setIsUpdatingEmail(true);
+    try {
+      // 1. Update in Firebase Auth
+      await updateEmail(auth.currentUser, profileForm.email);
+      
+      // 2. Sync in Firestore User Document
+      if (db && user) {
+        updateDocumentNonBlocking(doc(db, 'users', user.uid), {
+          email: profileForm.email,
+          updatedAt: new Date().toISOString()
+        });
+      }
+
+      toast({
+        title: "Email mis à jour",
+        description: "Votre adresse de connexion a été modifiée avec succès.",
+      });
+    } catch (error: any) {
+      console.error(error);
+      let message = "Impossible de mettre à jour l'email.";
+      if (error.code === 'auth/requires-recent-login') {
+        message = "Cette action sensible nécessite une connexion récente. Veuillez vous reconnecter puis réessayer.";
+      }
+      toast({
+        variant: "destructive",
+        title: "Erreur de sécurité",
+        description: message,
+      });
+    } finally {
+      setIsUpdatingEmail(false);
+    }
   };
 
   const handleUpdatePassword = async () => {
@@ -248,17 +302,6 @@ export default function SettingsPage() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-bold tracking-widest opacity-60">{t('email')}</Label>
-                    <div className="relative">
-                      <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                      <input 
-                        value={profileForm.email}
-                        disabled
-                        className="w-full h-11 bg-muted/10 border border-muted rounded-xl pl-10 pr-3 text-sm opacity-60"
-                      />
-                    </div>
-                  </div>
-                  <div className="space-y-2">
                     <Label className="text-[10px] uppercase font-bold tracking-widest opacity-60">{t('phone')} ({t('required')})</Label>
                     <div className="relative">
                       <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -270,6 +313,39 @@ export default function SettingsPage() {
                       />
                     </div>
                   </div>
+                </div>
+              </CardContent>
+            </Card>
+          </section>
+
+          {/* EMAIL UPDATE SECTION */}
+          <section className="space-y-4">
+            <h2 className="text-lg font-headline font-bold flex items-center gap-2">
+              <Mail className="w-5 h-5 text-chart-1" /> Identifiant de connexion
+            </h2>
+            <Card className="bg-card/30 border-muted rounded-2xl overflow-hidden shadow-sm">
+              <CardContent className="pt-6 space-y-4">
+                <div className="space-y-2">
+                  <Label className="text-[10px] uppercase font-bold tracking-widest opacity-60">Adresse E-mail</Label>
+                  <div className="flex gap-3">
+                    <div className="relative flex-1">
+                      <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                      <input 
+                        value={profileForm.email}
+                        onChange={(e) => setProfileForm({...profileForm, email: e.target.value})}
+                        className="w-full h-11 bg-muted/30 border border-muted rounded-xl pl-10 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
+                      />
+                    </div>
+                    <Button 
+                      onClick={handleUpdateEmail}
+                      disabled={isUpdatingEmail || profileForm.email === profile?.email}
+                      className="bg-muted text-foreground hover:bg-muted/80 rounded-xl h-11 gap-2"
+                    >
+                      {isUpdatingEmail ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
+                      Mettre à jour l'email
+                    </Button>
+                  </div>
+                  <p className="text-[10px] text-muted-foreground italic">Note: Changer votre e-mail modifiera votre identifiant pour votre prochaine connexion.</p>
                 </div>
               </CardContent>
             </Card>
