@@ -10,8 +10,8 @@ import { signOut } from 'firebase/auth';
 
 /**
  * AuthGate gère l'accès sécurisé à l'application.
- * Elle vérifie non seulement l'authentification Firebase, mais aussi
- * l'existence et l'activité du profil dans Firestore (source de vérité).
+ * Elle implémente le "CHECK AU LOGIN" via Custom Claims (getIdTokenResult)
+ * et assure la synchronisation avec le statut du profil dans Firestore.
  */
 export function AuthGate({ children }: { children: React.ReactNode }) {
   const { user, isUserLoading } = useUser();
@@ -27,7 +27,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     setMounted(true);
   }, []);
 
-  // Redirection vers login si non connecté (et pas déjà sur login)
+  // Redirection vers login si non connecté
   useEffect(() => {
     if (!isUserLoading && !user && pathname !== '/login') {
       router.push('/login');
@@ -36,33 +36,44 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     async function verifyAccess() {
-      // On ne vérifie que si l'utilisateur est authentifié via Firebase Auth
       if (user && db) {
         setLoading(true);
         try {
-          const userRef = doc(db, "users", user.uid);
-          const snap = await getDoc(userRef);
+          // --- CHECK AU LOGIN (Custom Claims) ---
+          // On force le rafraîchissement du token pour obtenir les derniers claims
+          const token = await user.getIdTokenResult(true);
           
-          // CONDITION STRICTE : Si le profil n'existe pas dans Firestore, 
-          // c'est qu'il a été supprimé ou n'est pas autorisé.
-          if (!snap.exists()) {
+          if (!token.claims.role) {
+            // ❌ Pas de rôle = accès refusé
+            console.warn("Accès refusé : Aucun rôle détecté dans les claims du token.");
             await signOut(auth);
             router.push('/login?error=unauthorized');
             return;
           }
 
-          // Vérification du statut d'activité
+          // --- VÉRIFICATION FIRESTORE (Source de vérité pour l'activité) ---
+          const userRef = doc(db, "users", user.uid);
+          const snap = await getDoc(userRef);
+          
+          if (!snap.exists()) {
+            // Si le profil n'existe plus dans Firestore (supprimé de la liste Staff)
+            await signOut(auth);
+            router.push('/login?error=unauthorized');
+            return;
+          }
+
           const profile = snap.data();
           if (profile && profile.isActive === false) {
+            // Si le compte est marqué comme suspendu
             await signOut(auth);
             router.push('/login?error=suspended');
             return;
           }
 
-          // Tout est en règle
+          // Tout est en règle, accès autorisé
           setLoading(false);
         } catch (e) {
-          console.error("AuthGate error:", e);
+          console.error("AuthGate verifyAccess error:", e);
           setLoading(false);
         }
       } else if (!user && !isUserLoading) {
@@ -70,13 +81,15 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
       }
     }
 
-    verifyAccess();
-  }, [user, db, auth, router, pathname]);
+    if (!isUserLoading) {
+      verifyAccess();
+    }
+  }, [user, db, auth, router, pathname, isUserLoading]);
 
   // Rendu de la page de login sans barrière
   if (pathname === '/login') return <>{children}</>;
 
-  // Écran de chargement pendant la vérification
+  // Écran de verrouillage pendant la vérification de sécurité
   if (!mounted || isUserLoading || loading) {
     return (
       <div className="flex h-screen w-full flex-col items-center justify-center bg-background text-foreground p-6">
@@ -89,7 +102,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
           <div className="space-y-3">
             <h2 className="text-lg font-headline font-bold uppercase tracking-[0.4em] text-foreground">Zenith Stay</h2>
             <p className="text-[10px] uppercase tracking-widest text-muted-foreground animate-pulse">
-              Initialisation du profil sécurisé...
+              Vérification des habilitations sécurisées...
             </p>
           </div>
         </div>
