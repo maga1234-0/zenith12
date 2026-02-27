@@ -5,7 +5,7 @@ import { getAuth } from "firebase-admin/auth";
 
 /**
  * Trigger Cloud Function qui s'exécute à la création d'un utilisateur Firebase Auth.
- * Définit les rôles et établissements, avec une configuration spéciale pour l'admin principal.
+ * Configure le Super Administrateur et définit les Custom Claims.
  */
 export const onUserCreate = functions.auth.user().onCreate(async (user) => {
   const db = getFirestore();
@@ -19,39 +19,39 @@ export const onUserCreate = functions.auth.user().onCreate(async (user) => {
   let hotelId = "zenith-01";
   let status = "active";
 
-  // Cas spécial : Administrateur principal
+  // CAS SPÉCIAL : Super Administrateur principal
   if (user.email === "admin@zenith-stay.com") {
     role = "super_admin";
     hotelId = "hotel_zenith";
-  }
-
-  if (userSnap.exists) {
-    // Si un profil existe déjà (invitation via UI), on récupère ses paramètres
+    status = "active";
+    console.log(`Boostrapping Super Admin: ${user.email}`);
+  } else if (userSnap.exists) {
+    // Si un profil existe déjà (invité via UI), on respecte ses paramètres
     const data = userSnap.data();
     role = data?.role || role;
     hotelId = data?.hotelId || hotelId;
     status = data?.status || status;
-  } else {
-    // Sinon (premier login direct), on crée le profil
-    await userRef.set({
-      id: user.uid,
-      role: role,
-      hotelId: hotelId,
-      email: user.email,
-      firstName: user.displayName?.split(" ")[0] || (role === "super_admin" ? "Admin" : "Nouveau"),
-      lastName: user.displayName?.split(" ")[1] || (role === "super_admin" ? "Système" : "Membre"),
-      isActive: status === "active",
-      status: status,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    });
   }
 
-  // Définition IMMÉDIATE des Custom Claims pour la sécurité backend
+  // Création ou mise à jour du profil Firestore
+  await userRef.set({
+    id: user.uid,
+    role: role,
+    hotelId: hotelId,
+    email: user.email,
+    firstName: user.displayName?.split(" ")[0] || (role === "super_admin" ? "Admin" : "Nouveau"),
+    lastName: user.displayName?.split(" ")[1] || (role === "super_admin" ? "Système" : "Membre"),
+    isActive: status === "active",
+    status: status,
+    createdAt: userSnap.exists ? (userSnap.data()?.createdAt || new Date().toISOString()) : new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  }, { merge: true });
+
+  // Définition immédiate des Custom Claims pour la sécurité JWT
   await auth.setCustomUserClaims(user.uid, { 
     role: role,
     hotelId: hotelId
   });
   
-  console.log(`Claims set for ${user.email}: role=${role}, hotelId=${hotelId}`);
+  console.log(`Habilitations configurées pour ${user.email}: role=${role}, hotelId=${hotelId}`);
 });

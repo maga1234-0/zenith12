@@ -8,10 +8,11 @@ import { Loader2, ShieldAlert } from 'lucide-react';
 import { useRouter, usePathname } from 'next/navigation';
 import { signOut } from 'firebase/auth';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
 
 /**
  * AuthGate gère l'accès sécurisé à l'application.
- * Implémente le CHECK AU LOGIN via Custom Claims et Firestore avec fallback.
+ * Implémente une vérification résiliente des rôles via Custom Claims et Firestore.
  */
 export function AuthGate({ children }: { children: React.ReactNode }) {
   const { user, isUserLoading } = useUser();
@@ -41,22 +42,22 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
         setLoading(true);
         setError(null);
         try {
-          // 1. Récupération des Custom Claims actuels
+          // 1. Récupération des jetons actuels
           let tokenResult = await user.getIdTokenResult();
-          console.log("AuthGate: Claims actuels", tokenResult.claims);
           
           // 2. Vérification Firestore (Source de vérité pour le profil)
           const userRef = doc(db, "users", user.uid);
-          const snap = await getDoc(userRef);
+          let snap = await getDoc(userRef);
           
+          // Cas spécial bootstrap admin : on attend si le profil n'est pas encore là
+          if (!snap.exists() && user.email === 'admin@zenith-stay.com') {
+            console.log("AuthGate: Attente création profil admin...");
+            await new Promise(resolve => setTimeout(resolve, 3000));
+            snap = await getDoc(userRef);
+          }
+
           if (!snap.exists()) {
-            console.warn("AuthGate: Profil Firestore inexistant.");
-            // Si c'est l'admin, on lui laisse une chance que la Cloud Function termine
-            if (user.email === 'admin@zenith-stay.com') {
-              console.log("AuthGate: Admin détecté sans profil, attente Cloud Function...");
-              setLoading(true);
-              return;
-            }
+            console.warn("AuthGate: Profil inexistant.");
             await signOut(auth);
             router.push('/login?error=unauthorized');
             return;
@@ -70,33 +71,29 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
             return;
           }
 
-          // 3. CHECK AU LOGIN : Validation du rôle
-          // Si le rôle est présent dans Firestore mais pas dans le Token, on force un refresh
+          // 3. Rafraîchissement des Claims si nécessaire
+          // On ne bloque pas si Firestore confirme le rôle mais que le jeton est en retard
           if (!tokenResult.claims.role && profile?.role) {
-            console.warn("AuthGate: Claims manquants dans le jeton, tentative de rafraîchissement...");
+            console.warn("AuthGate: Rafraîchissement forcé du jeton...");
             await user.getIdToken(true);
             tokenResult = await user.getIdTokenResult();
           }
 
-          // Résilience : Si après rafraîchissement on n'a toujours rien dans les claims
-          // mais que Firestore confirme le rôle, on autorise l'accès pour éviter le blocage.
-          // Les règles Firestore bloqueront les actions si le jeton est invalide au niveau sécurité.
+          // Validation finale : au moins une source doit confirmer l'accès
           if (!tokenResult.claims.role && !profile?.role) {
-            console.error("AuthGate: Aucun rôle détecté ni dans le jeton ni dans Firestore.");
+            console.error("AuthGate: Aucun rôle valide détecté.");
             await signOut(auth);
             router.push('/login?error=unauthorized');
             return;
           }
 
-          // Succès : L'utilisateur a au moins un rôle reconnu
           setLoading(false);
         } catch (e: any) {
           console.error("AuthGate error:", e);
-          // On ne déconnecte pas immédiatement sur une erreur réseau/firestore
           if (e.code === 'permission-denied') {
-             setError("Accès refusé par les règles de sécurité. Vérifiez votre profil.");
+             setError("Accès refusé par les règles de sécurité.");
           } else {
-             setError("Échec de la validation de sécurité. Veuillez rafraîchir la page.");
+             setError("Échec de la validation de sécurité. Veuillez rafraîchir.");
           }
           setLoading(false);
         }
@@ -120,11 +117,10 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
             <div className="absolute inset-0 rounded-full border-4 border-primary/10" />
             <Loader2 className="absolute inset-0 w-20 h-20 animate-spin text-primary" />
           </div>
-          
           <div className="space-y-3">
-            <h2 className="text-lg font-headline font-bold uppercase tracking-[0.4em] text-foreground">Zenith Stay</h2>
+            <h2 className="text-lg font-headline font-bold uppercase tracking-[0.4em]">Zenith Stay</h2>
             <p className="text-[10px] uppercase tracking-widest text-muted-foreground animate-pulse">
-              Vérification des habilitations sécurisées...
+              Validation des habilitations sécurisées...
             </p>
           </div>
         </div>
@@ -141,12 +137,8 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
             <h2 className="text-xl font-bold">Erreur de sécurité</h2>
             <p className="text-sm text-muted-foreground">{error}</p>
             <div className="flex flex-col gap-2">
-              <Button onClick={() => window.location.reload()} variant="default">
-                Réessayer
-              </Button>
-              <Button onClick={() => signOut(auth).then(() => router.push('/login'))} variant="outline">
-                Retour à la connexion
-              </Button>
+              <Button onClick={() => window.location.reload()} variant="default">Réessayer</Button>
+              <Button onClick={() => signOut(auth).then(() => router.push('/login'))} variant="outline">Retour</Button>
             </div>
           </CardContent>
         </Card>

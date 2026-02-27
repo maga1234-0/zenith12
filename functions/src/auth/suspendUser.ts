@@ -25,12 +25,12 @@ export const suspendUser = functions.https.onCall(async (data, context) => {
   }
 
   try {
-    // 1️⃣ Mettre à jour le statut dans Firebase Authentication (bloque/autorise la connexion)
+    // 1. Mise à jour dans Firebase Authentication
     await getAuth().updateUser(uid, {
       disabled: !!disabled
     });
 
-    // 2️⃣ Mettre à jour le document dans Firestore
+    // 2. Mise à jour dans Firestore
     await getFirestore().doc(`users/${uid}`).update({
       isActive: !disabled,
       status: disabled ? "suspended" : "active",
