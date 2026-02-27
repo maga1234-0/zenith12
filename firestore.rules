@@ -22,6 +22,11 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    // Checks if the user has the specific 'owner' role in their auth token
+    function isSystemOwner() {
+      return isSignedIn() && request.auth.token.role == "owner";
+    }
+
     // Fetches the user document to retrieve their tenant context (hotelId)
     function getUserData() {
       let path = /databases/$(database)/documents/users/$(request.auth.uid);
@@ -51,12 +56,12 @@ service cloud.firestore {
     // --- SYSTEM RULES ---
 
     /**
-     * @description Allow all signed-in users to read system settings (logos, branding).
-     * Only super admins can modify them.
+     * @description Public read for system settings (logos, branding) to prevent errors on mount.
+     * Only system owners can modify them.
      */
     match /system/settings {
-      allow read: if isSignedIn();
-      allow write: if isSuperAdmin();
+      allow read: if true;
+      allow write: if isSystemOwner() || isSuperAdmin();
     }
 
     // --- COLLECTION RULES ---
