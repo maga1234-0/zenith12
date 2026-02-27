@@ -18,19 +18,22 @@ import {
   KeyRound,
   Eye,
   EyeOff,
-  RefreshCw
+  RefreshCw,
+  LogOut
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useSettings } from "@/context/settings-context";
 import { useUser, useFirestore, useDoc, useMemoFirebase, updateDocumentNonBlocking, useAuth } from "@/firebase";
 import { doc } from "firebase/firestore";
-import { updatePassword, verifyBeforeUpdateEmail } from "firebase/auth";
+import { updatePassword, verifyBeforeUpdateEmail, signOut } from "firebase/auth";
+import { useRouter } from "next/navigation";
 
 export default function SettingsPage() {
   const { user } = useUser();
   const db = useFirestore();
   const auth = useAuth();
+  const router = useRouter();
   const { settings, updateSettings, t } = useSettings();
   const { toast } = useToast();
 
@@ -152,8 +155,6 @@ export default function SettingsPage() {
 
     setIsUpdatingEmail(true);
     try {
-      // Use the modern verifyBeforeUpdateEmail instead of updateEmail
-      // This sends a verification email to the new address
       await verifyBeforeUpdateEmail(auth.currentUser, profileForm.email);
       
       toast({
@@ -161,16 +162,15 @@ export default function SettingsPage() {
         description: `Un e-mail de confirmation a été envoyé à ${profileForm.email}. Le changement sera effectif après validation.`,
       });
     } catch (error: any) {
-      console.error(error);
       let message = "Impossible de lancer la procédure de changement d'email.";
       if (error.code === 'auth/requires-recent-login') {
-        message = "Cette action sensible nécessite une connexion récente. Veuillez vous reconnecter puis réessayer.";
+        message = "Par sécurité, cette action nécessite une connexion récente. Veuillez vous déconnecter et vous reconnecter pour continuer.";
       } else if (error.code === 'auth/operation-not-allowed') {
-        message = "La modification d'e-mail nécessite une configuration de vérification dans la console Firebase.";
+        message = "La modification d'e-mail n'est pas activée dans la configuration du projet.";
       }
       toast({
         variant: "destructive",
-        title: "Erreur de sécurité",
+        title: "Sécurité",
         description: message,
       });
     } finally {
@@ -209,10 +209,8 @@ export default function SettingsPage() {
 
     setIsUpdatingPassword(true);
     try {
-      // 1. Update in Firebase Auth
       await updatePassword(auth.currentUser, passwords.new);
       
-      // 2. Sync in Firestore User Document
       if (db && user) {
         updateDocumentNonBlocking(doc(db, 'users', user.uid), {
           password: passwords.new,
@@ -226,19 +224,23 @@ export default function SettingsPage() {
       });
       setPasswords({ new: "", confirm: "" });
     } catch (error: any) {
-      console.error(error);
       let message = "Impossible de mettre à jour le mot de passe.";
       if (error.code === 'auth/requires-recent-login') {
-        message = "Cette action sensible nécessite une connexion récente. Veuillez vous reconnecter puis réessayer.";
+        message = "Par sécurité, cette action nécessite une connexion récente. Veuillez vous déconnecter et vous reconnecter pour continuer.";
       }
       toast({
         variant: "destructive",
-        title: "Erreur de sécurité",
+        title: "Sécurité",
         description: message,
       });
     } finally {
       setIsUpdatingPassword(false);
     }
+  };
+
+  const handleForcedLogout = async () => {
+    await signOut(auth);
+    router.push('/login');
   };
 
   return (
@@ -384,7 +386,10 @@ export default function SettingsPage() {
                     />
                   </div>
                 </div>
-                <div className="flex justify-end pt-2">
+                <div className="flex justify-between items-center pt-2">
+                  <p className="text-[10px] text-muted-foreground max-w-[60%]">
+                    Si vous rencontrez une erreur de sécurité, veuillez vous <button onClick={handleForcedLogout} className="text-primary font-bold hover:underline">reconnecter</button>.
+                  </p>
                   <Button 
                     onClick={handleUpdatePassword}
                     disabled={isUpdatingPassword || !passwords.new}
