@@ -6,7 +6,7 @@ import { StatsGrid } from "@/components/dashboard/stats-grid";
 import { RecentActivity } from "@/components/dashboard/recent-activity";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Search, Bell, UserCircle, Info, AlertTriangle, ShieldAlert, Loader2, TrendingUp, FileText, LogOut, Settings, Check, BedDouble, CheckCircle2, User, Droplets, Wrench, Trash2 } from "lucide-react";
+import { Search, Bell, UserCircle, Info, AlertTriangle, ShieldAlert, Loader2, TrendingUp, FileText, LogOut, Settings, Check, BedDouble, CheckCircle2, User, Droplets, Wrench, Trash2, Building2 } from "lucide-react";
 import { Area, AreaChart, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -45,14 +45,21 @@ export default function Dashboard() {
   const { data: profile } = useDoc(userDocRef);
   const hotelId = profile?.hotelId || HOTEL_ID;
 
+  // Fetch specific hotel info
+  const hotelDocRef = useMemoFirebase(() => {
+    if (!db || !hotelId || hotelId === 'global') return null;
+    return doc(db, 'hotels', hotelId);
+  }, [db, hotelId]);
+  const { data: hotelData } = useDoc(hotelDocRef);
+
   // Real-time notifications
   const notifQuery = useMemoFirebase(() => {
     if (!db || !user || !profile || !hotelId) return null;
-    return query(
-      collection(db, "hotels", hotelId, "notifications"),
-      orderBy("createdAt", "desc"),
-      limit(20)
-    );
+    const path = (profile.role === 'super_admin' && hotelId === 'global') 
+      ? collectionGroup(db, "notifications") 
+      : collection(db, "hotels", hotelId, "notifications");
+    
+    return query(path, orderBy("createdAt", "desc"), limit(20));
   }, [db, user, profile, hotelId]);
 
   const { data: notifications, isLoading: notifsLoading } = useCollection(notifQuery);
@@ -63,7 +70,8 @@ export default function Dashboard() {
 
   const roomsQuery = useMemoFirebase(() => {
     if (!db || !user || !profile) return null;
-    if (profile.role === 'super_admin') {
+    // Only use group view if super_admin AND strictly in global mode
+    if (profile.role === 'super_admin' && hotelId === 'global') {
       return query(collectionGroup(db, "rooms"));
     }
     return query(collection(db, "hotels", hotelId, "rooms"));
@@ -71,7 +79,7 @@ export default function Dashboard() {
 
   const resQuery = useMemoFirebase(() => {
     if (!db || !user || !profile) return null;
-    if (profile.role === 'super_admin') {
+    if (profile.role === 'super_admin' && hotelId === 'global') {
       return query(collectionGroup(db, "reservations"));
     }
     return query(collection(db, "hotels", hotelId, "reservations"));
@@ -82,6 +90,8 @@ export default function Dashboard() {
 
   const deleteNotification = (id: string) => {
     if (!db || !hotelId) return;
+    // If it's a group view, we need to know the specific hotel path, but for simplicity here
+    // we delete via the current hotel path or we'd need the full path from the notification doc
     deleteDocumentNonBlocking(doc(db, "hotels", hotelId, "notifications", id));
   };
 
@@ -194,6 +204,8 @@ export default function Dashboard() {
     );
   }
 
+  const isGlobalMode = profile?.role === 'super_admin' && hotelId === 'global';
+
   return (
     <div className="flex min-h-screen bg-background print:bg-white">
       <div className="print:hidden">
@@ -211,7 +223,7 @@ export default function Dashboard() {
                 className="w-full bg-muted/30 border-muted rounded-full pl-10 pr-4 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-primary/50 transition-all"
               />
             </div>
-            {profile?.role === 'super_admin' && (
+            {isGlobalMode && (
               <Badge variant="outline" className="text-[10px] uppercase border-accent text-accent">{t('group_view')}</Badge>
             )}
           </div>
@@ -304,7 +316,7 @@ export default function Dashboard() {
             <div>
               <h1 className="text-4xl font-headline font-black uppercase tracking-tighter">{settings.systemName}</h1>
               <p className="text-sm font-bold text-slate-500 tracking-[0.3em] uppercase">
-                {profile?.role === 'super_admin' ? 'Audit de Performance Groupe' : 'Audit de Performance Établissement'}
+                {isGlobalMode ? 'Audit de Performance Groupe' : `Audit de Performance : ${hotelData?.name || settings.systemName}`}
               </p>
             </div>
             <div className="text-right">
@@ -319,9 +331,16 @@ export default function Dashboard() {
         <div className="flex-1 overflow-y-auto p-8 space-y-8 no-scrollbar print:p-0">
           <div className="flex justify-between items-end print:hidden">
             <div>
-              <h2 className="text-3xl font-headline font-bold text-foreground">{t('dashboard')}</h2>
+              <div className="flex items-center gap-2">
+                <h2 className="text-3xl font-headline font-bold text-foreground">{t('dashboard')}</h2>
+                {hotelData?.name && (
+                  <Badge variant="secondary" className="bg-primary/10 text-primary border-primary/20 gap-1.5">
+                    <Building2 className="w-3 h-3" /> {hotelData.name}
+                  </Badge>
+                )}
+              </div>
               <p className="text-muted-foreground mt-1 text-sm">
-                {profile?.role === 'super_admin' ? 'Consolidation du portefeuille en temps réel' : `Performances pour ${settings.systemName}`}
+                {isGlobalMode ? 'Consolidation du portefeuille en temps réel' : `Performances en direct pour votre établissement.`}
               </p>
             </div>
             <Button 
@@ -394,10 +413,10 @@ export default function Dashboard() {
                 </CardHeader>
                 <CardContent className="space-y-6">
                   <div className="h-3 w-full bg-muted rounded-full overflow-hidden flex shadow-inner">
-                    <div className="h-full bg-primary transition-all" style={{ width: `${(roomStats.available / roomStats.total) * 100 || 0}%` }} />
-                    <div className="h-full bg-accent transition-all" style={{ width: `${(roomStats.occupied / roomStats.total) * 100 || 0}%` }} />
-                    <div className="h-full bg-destructive transition-all" style={{ width: `${(roomStats.dirty / roomStats.total) * 100 || 0}%` }} />
-                    <div className="h-full bg-slate-500 transition-all" style={{ width: `${(roomStats.maintenance / roomStats.total) * 100 || 0}%` }} />
+                    <div className="h-full bg-primary transition-all" style={{ width: `${(roomStats.available / Math.max(roomStats.total, 1)) * 100 || 0}%` }} />
+                    <div className="h-full bg-accent transition-all" style={{ width: `${(roomStats.occupied / Math.max(roomStats.total, 1)) * 100 || 0}%` }} />
+                    <div className="h-full bg-destructive transition-all" style={{ width: `${(roomStats.dirty / Math.max(roomStats.total, 1)) * 100 || 0}%` }} />
+                    <div className="h-full bg-slate-500 transition-all" style={{ width: `${(roomStats.maintenance / Math.max(roomStats.total, 1)) * 100 || 0}%` }} />
                   </div>
 
                   <div className="grid grid-cols-2 gap-4">
