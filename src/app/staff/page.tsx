@@ -16,13 +16,12 @@ import {
   Power, 
   Briefcase,
   Eye,
-  EyeOff,
   Mail,
   Phone as PhoneIcon,
   Building2,
   Trash2,
-  Lock,
-  Eraser
+  User,
+  Layout
 } from "lucide-react";
 import { useState, useMemo, useEffect } from "react";
 import { 
@@ -70,7 +69,6 @@ export default function StaffManagementPage() {
   const [isMounted, setIsMounted] = useState(false);
   
   const [showAddPassword, setShowAddPassword] = useState(false);
-  const [showEditPassword, setShowEditPassword] = useState(false);
 
   const userDocRef = useMemoFirebase(() => {
     if (!db || !user) return null;
@@ -134,7 +132,6 @@ export default function StaffManagementPage() {
       return;
     }
 
-    // Utilisation de l'e-mail comme ID temporaire pour l'invitation
     const staffId = newStaff.email;
     const effectiveHotelId = isSuperAdmin ? newStaff.hotelId : (profile.hotelId || HOTEL_ID);
 
@@ -157,7 +154,7 @@ export default function StaffManagementPage() {
     setShowAddPassword(false);
     toast({ 
       title: "Profil créé", 
-      description: `${newStaff.firstName} peut maintenant s'inscrire avec cet e-mail.` 
+      description: `${newStaff.firstName} (${newStaff.role}) peut maintenant s'inscrire.` 
     });
   };
 
@@ -168,7 +165,6 @@ export default function StaffManagementPage() {
     }
     updateDocumentNonBlocking(doc(db, "users", editingStaff.id), editingStaff);
     setIsEditStaffOpen(false);
-    setShowEditPassword(false);
     toast({ title: "Profil mis à jour", description: "Les modifications ont été enregistrées." });
   };
 
@@ -205,10 +201,12 @@ export default function StaffManagementPage() {
   const getRoleBadge = (role: string) => {
     switch (role) {
       case 'super_admin': return { label: "Super Admin", color: "bg-destructive/20 text-destructive border-destructive/30", icon: ShieldAlert };
-      case 'admin_hotel': return { label: "Hôtel Admin", color: "bg-accent/20 text-accent border-accent/30", icon: ShieldAlert };
+      case 'admin_hotel': return { label: "Admin Hôtel", color: "bg-orange-500/20 text-orange-500 border-orange-500/30", icon: ShieldAlert };
       case 'manager': return { label: "Manager", color: "bg-primary/20 text-primary border-primary/30", icon: ShieldCheck };
-      case 'auditor': return { label: "Auditeur", color: "bg-blue-500/20 text-blue-500 border-blue-500/30", icon: Eye };
-      default: return { label: "Personnel", color: "bg-muted text-muted-foreground border-transparent", icon: Briefcase };
+      case 'reception': return { label: "Réception", color: "bg-blue-500/20 text-blue-500 border-blue-500/30", icon: Layout };
+      case 'auditor': return { label: "Auditeur", color: "bg-emerald-500/20 text-emerald-500 border-emerald-500/30", icon: Eye };
+      case 'staff': return { label: "Personnel", color: "bg-muted text-muted-foreground border-transparent", icon: Briefcase };
+      default: return { label: role, color: "bg-muted text-muted-foreground border-transparent", icon: User };
     }
   };
 
@@ -231,7 +229,7 @@ export default function StaffManagementPage() {
                 onClick={handleBulkDeleteStaff}
                 className="rounded-full border-destructive/30 text-destructive hover:bg-destructive/10 gap-2"
               >
-                <Eraser className="w-4 h-4" /> Réinitialiser l'équipe
+                Réinitialiser l'équipe
               </Button>
             )}
             {canManageStaff && (
@@ -243,16 +241,14 @@ export default function StaffManagementPage() {
         </header>
 
         <div className="flex-1 p-8 space-y-8 overflow-y-auto no-scrollbar">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-            <div className="relative w-full max-w-md">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <input 
-                placeholder="Rechercher par nom, e-mail ou rôle..." 
-                value={searchQuery} 
-                onChange={(e) => setSearchQuery(e.target.value)} 
-                className="w-full pl-12 bg-card/30 border border-muted rounded-2xl h-12 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all shadow-sm" 
-              />
-            </div>
+          <div className="relative w-full max-w-md">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <input 
+              placeholder="Rechercher un collaborateur..." 
+              value={searchQuery} 
+              onChange={(e) => setSearchQuery(e.target.value)} 
+              className="w-full pl-12 bg-card/30 border border-muted rounded-2xl h-12 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all shadow-sm" 
+            />
           </div>
 
           {isLoading ? (
@@ -342,14 +338,11 @@ export default function StaffManagementPage() {
       </main>
 
       {/* MODAL: AJOUTER UN PROFIL */}
-      <Dialog open={isAddStaffOpen} onOpenChange={(open) => {
-        setIsAddStaffOpen(open);
-        if (!open) setShowAddPassword(false);
-      }}>
-        <DialogContent className="sm:max-w-[425px] bg-card border-muted text-card-foreground rounded-3xl">
+      <Dialog open={isAddStaffOpen} onOpenChange={setIsAddStaffOpen}>
+        <DialogContent className="sm:max-w-[400px] bg-card border-muted text-card-foreground rounded-3xl">
           <DialogHeader>
-            <DialogTitle className="font-headline font-bold text-xl uppercase tracking-tighter">Pré-création de Profil</DialogTitle>
-            <DialogDescription>Créez le profil d'un employé. Il pourra ensuite s'inscrire avec cet e-mail.</DialogDescription>
+            <DialogTitle className="font-headline font-bold text-xl uppercase tracking-tighter">Nouveau Profil</DialogTitle>
+            <DialogDescription>Créez le profil d'un employé dans le système.</DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="grid grid-cols-2 gap-4">
@@ -363,7 +356,7 @@ export default function StaffManagementPage() {
               </div>
             </div>
             <div className="space-y-1">
-              <Label className="text-[10px] uppercase font-bold opacity-60">E-mail de connexion *</Label>
+              <Label className="text-[10px] uppercase font-bold opacity-60">E-mail *</Label>
               <Input type="email" value={newStaff.email} onChange={(e) => setNewStaff({...newStaff, email: e.target.value})} className="bg-muted/30 border-muted h-11 rounded-xl" />
             </div>
             <div className="grid grid-cols-2 gap-4">
@@ -372,67 +365,40 @@ export default function StaffManagementPage() {
                 <Input value={newStaff.phone} onChange={(e) => setNewStaff({...newStaff, phone: e.target.value})} className="bg-muted/30 border-muted h-11 rounded-xl" />
               </div>
               <div className="space-y-1">
-                <Label className="text-[10px] uppercase font-bold opacity-60">Mot de passe temporaire *</Label>
-                <div className="relative">
-                  <Input 
-                    type={showAddPassword ? "text" : "password"} 
-                    value={newStaff.password} 
-                    onChange={(e) => setNewStaff({...newStaff, password: e.target.value})} 
-                    className="bg-muted/30 border-muted h-11 rounded-xl pr-10" 
-                  />
-                  <button type="button" onClick={() => setShowAddPassword(!showAddPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground opacity-50">
-                    {showAddPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
+                <Label className="text-[10px] uppercase font-bold opacity-60">Mot de passe *</Label>
+                <Input type="password" value={newStaff.password} onChange={(e) => setNewStaff({...newStaff, password: e.target.value})} className="bg-muted/30 border-muted h-11 rounded-xl" />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1">
-                <Label className="text-[10px] uppercase font-bold opacity-60">Rôle</Label>
-                <Select value={newStaff.role} onValueChange={(val) => setNewStaff({...newStaff, role: val})}>
-                  <SelectTrigger className="bg-muted/30 border-muted h-11 rounded-xl"><SelectValue /></SelectTrigger>
-                  <SelectContent className="bg-popover border-muted shadow-2xl">
-                    <SelectItem value="admin_hotel">Hôtel Admin</SelectItem>
-                    <SelectItem value="manager">Manager</SelectItem>
-                    <SelectItem value="reception">Réception</SelectItem>
-                    <SelectItem value="staff">Personnel</SelectItem>
-                    <SelectItem value="auditor">Auditeur</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1">
-                <Label className="text-[10px] uppercase font-bold opacity-60">Hôtel ID</Label>
-                <Input value={newStaff.hotelId || HOTEL_ID} onChange={(e) => setNewStaff({...newStaff, hotelId: e.target.value})} disabled={!isSuperAdmin} className="bg-muted/30 border-muted h-11 rounded-xl" />
-              </div>
+            <div className="space-y-1">
+              <Label className="text-[10px] uppercase font-bold opacity-60">Rôle réel</Label>
+              <Select value={newStaff.role} onValueChange={(val) => setNewStaff({...newStaff, role: val})}>
+                <SelectTrigger className="bg-muted/30 border-muted h-11 rounded-xl"><SelectValue /></SelectTrigger>
+                <SelectContent className="bg-popover border-muted shadow-2xl">
+                  <SelectItem value="super_admin">Super Admin</SelectItem>
+                  <SelectItem value="admin_hotel">Admin Hôtel</SelectItem>
+                  <SelectItem value="manager">Manager</SelectItem>
+                  <SelectItem value="reception">Réception</SelectItem>
+                  <SelectItem value="staff">Personnel (Standard)</SelectItem>
+                  <SelectItem value="auditor">Auditeur</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setIsAddStaffOpen(false)} className="rounded-xl">Annuler</Button>
-            <Button onClick={handleAddStaff} className="bg-primary px-8 rounded-xl shadow-lg shadow-primary/20">Créer l'invitation</Button>
+            <Button onClick={handleAddStaff} className="bg-primary px-8 rounded-xl shadow-lg shadow-primary/20">Créer</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {/* MODAL: ÉDITER UN PROFIL */}
-      <Dialog open={isEditStaffOpen} onOpenChange={(open) => {
-        setIsEditStaffOpen(open);
-        if (!open) setShowEditPassword(false);
-      }}>
-        <DialogContent className="sm:max-w-[425px] bg-card border-muted text-card-foreground rounded-3xl">
+      <Dialog open={isEditStaffOpen} onOpenChange={setIsEditStaffOpen}>
+        <DialogContent className="sm:max-w-[400px] bg-card border-muted text-card-foreground rounded-3xl">
           <DialogHeader>
             <DialogTitle className="font-headline font-bold text-xl uppercase tracking-tighter">Édition de Profil</DialogTitle>
           </DialogHeader>
           {editingStaff && (
             <div className="grid gap-4 py-4">
-              <div className="flex flex-col items-center pb-4">
-                <Avatar className="h-20 w-20 border-4 border-muted mb-4 shadow-xl">
-                  <AvatarFallback className="text-xl font-bold">{editingStaff.firstName?.[0]}</AvatarFallback>
-                </Avatar>
-                <Badge variant="outline" className={cn("rounded-full px-4 border-2 font-black uppercase tracking-widest text-[9px]", getRoleBadge(editingStaff.role).color)}>
-                  {getRoleBadge(editingStaff.role).label}
-                </Badge>
-              </div>
-              
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
                   <Label className="text-[10px] uppercase font-bold opacity-60">Prénom</Label>
@@ -444,27 +410,22 @@ export default function StaffManagementPage() {
                 </div>
               </div>
               <div className="space-y-1">
-                <Label className="text-[10px] uppercase font-bold opacity-60">E-mail</Label>
-                <Input value={editingStaff.email} disabled className="bg-muted/10 border-muted h-11 rounded-xl" />
+                <Label className="text-[10px] uppercase font-bold opacity-60">Téléphone *</Label>
+                <Input value={editingStaff.phone || ""} onChange={(e) => setEditingStaff({...editingStaff, phone: e.target.value})} disabled={!canManageStaff} className="bg-muted/30 border-muted h-11 rounded-xl" />
               </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1">
-                  <Label className="text-[10px] uppercase font-bold opacity-60">Téléphone *</Label>
-                  <Input value={editingStaff.phone || ""} onChange={(e) => setEditingStaff({...editingStaff, phone: e.target.value})} disabled={!canManageStaff} className="bg-muted/30 border-muted h-11 rounded-xl" />
-                </div>
-                <div className="space-y-1">
-                  <Label className="text-[10px] uppercase font-bold opacity-60">Rôle</Label>
-                  <Select value={editingStaff.role} onValueChange={(val) => setEditingStaff({...editingStaff, role: val})} disabled={!canManageStaff}>
-                    <SelectTrigger className="bg-muted/30 border-muted h-11 rounded-xl"><SelectValue /></SelectTrigger>
-                    <SelectContent className="bg-popover border-muted shadow-2xl">
-                      <SelectItem value="admin_hotel">Hôtel Admin</SelectItem>
-                      <SelectItem value="manager">Manager</SelectItem>
-                      <SelectItem value="reception">Réception</SelectItem>
-                      <SelectItem value="staff">Personnel</SelectItem>
-                      <SelectItem value="auditor">Auditeur</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
+              <div className="space-y-1">
+                <Label className="text-[10px] uppercase font-bold opacity-60">Rôle réel</Label>
+                <Select value={editingStaff.role} onValueChange={(val) => setEditingStaff({...editingStaff, role: val})} disabled={!canManageStaff}>
+                  <SelectTrigger className="bg-muted/30 border-muted h-11 rounded-xl"><SelectValue /></SelectTrigger>
+                  <SelectContent className="bg-popover border-muted shadow-2xl">
+                    <SelectItem value="super_admin">Super Admin</SelectItem>
+                    <SelectItem value="admin_hotel">Admin Hôtel</SelectItem>
+                    <SelectItem value="manager">Manager</SelectItem>
+                    <SelectItem value="reception">Réception</SelectItem>
+                    <SelectItem value="staff">Personnel (Standard)</SelectItem>
+                    <SelectItem value="auditor">Auditeur</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
             </div>
           )}
