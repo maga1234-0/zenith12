@@ -12,6 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useSearchParams, useRouter } from "next/navigation";
 import Image from "next/image";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
+import { useSettings } from "@/context/settings-context";
 
 function LoginContent() {
   const [email, setEmail] = useState("");
@@ -20,11 +21,13 @@ function LoginContent() {
   const [isLoading, setIsLoading] = useState(false);
   const auth = useAuth();
   const { user, isUserLoading } = useUser();
+  const { settings } = useSettings();
   const { toast } = useToast();
   const searchParams = useSearchParams();
   const router = useRouter();
 
-  const logo = PlaceHolderImages.find(img => img.id === 'system-logo');
+  const fallbackLogo = PlaceHolderImages.find(img => img.id === 'system-logo');
+  const dynamicLogoUrl = settings.logos?.primary?.url;
 
   useEffect(() => {
     if (user && !isUserLoading) {
@@ -85,20 +88,18 @@ function LoginContent() {
   return (
     <div className="w-full max-w-md space-y-8 relative z-10 animate-in fade-in zoom-in duration-700">
       <div className="text-center space-y-4">
-        <div className="mx-auto w-24 h-24 bg-[#111] rounded-3xl flex items-center justify-center shadow-2xl shadow-primary/20 transform rotate-3 hover:rotate-0 transition-transform duration-500 overflow-hidden border border-accent/20">
-          {logo && (
-            <Image 
-              src={logo.imageUrl} 
-              alt="Zenith Logo" 
-              width={100} 
-              height={100} 
-              className="object-cover w-full h-full"
-              data-ai-hint={logo.imageHint}
-            />
-          )}
+        <div className="mx-auto w-24 h-24 bg-[#111] rounded-3xl flex items-center justify-center shadow-2xl shadow-primary/20 transform rotate-3 hover:rotate-0 transition-transform duration-500 overflow-hidden border border-accent/20 relative">
+          <Image 
+            src={dynamicLogoUrl || fallbackLogo?.imageUrl || ""} 
+            alt="Zenith Logo" 
+            width={100} 
+            height={100} 
+            className="object-cover w-full h-full"
+            data-ai-hint="corporate monogram"
+          />
         </div>
         <div>
-          <h1 className="text-4xl font-headline font-black tracking-tighter">ZENITH</h1>
+          <h1 className="text-4xl font-headline font-black tracking-tighter uppercase">{settings.systemName}</h1>
           <p className="text-muted-foreground text-[10px] uppercase tracking-[0.3em] font-bold mt-2">
             PATH TO EXCELLENCE • Accès Privé
           </p>

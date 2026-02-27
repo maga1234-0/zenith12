@@ -36,7 +36,8 @@ export default function FinancePage() {
   const [isInvoiceOpen, setIsInvoiceOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
 
-  const logo = PlaceHolderImages.find(img => img.id === 'system-logo');
+  const fallbackLogo = PlaceHolderImages.find(img => img.id === 'system-logo');
+  const dynamicLogoUrl = settings.logos?.primary?.url;
 
   useEffect(() => {
     setMounted(true);
@@ -325,17 +326,15 @@ export default function FinancePage() {
           <div className="p-8 space-y-6">
             <div className="flex justify-between items-start">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 bg-[#111] rounded-xl flex items-center justify-center shadow-md overflow-hidden border border-slate-100">
-                  {logo && (
-                    <Image 
-                      src={logo.imageUrl} 
-                      alt="Zenith Logo" 
-                      width={40} 
-                      height={40} 
-                      className="object-contain w-full h-full"
-                      data-ai-hint={logo.imageHint}
-                    />
-                  )}
+                <div className="w-12 h-12 bg-[#111] rounded-xl flex items-center justify-center shadow-md overflow-hidden border border-slate-100 relative">
+                  <Image 
+                    src={dynamicLogoUrl || fallbackLogo?.imageUrl || ""} 
+                    alt="Zenith Logo" 
+                    width={40} 
+                    height={40} 
+                    className="object-contain w-full h-full"
+                    data-ai-hint="corporate monogram"
+                  />
                 </div>
                 <div>
                   <h2 className="text-lg font-headline font-bold uppercase tracking-tighter">{settings.systemName}</h2>

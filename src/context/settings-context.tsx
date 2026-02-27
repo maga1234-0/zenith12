@@ -2,12 +2,21 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, useMemo } from "react";
+import { useFirestore, useMemoFirebase } from "@/firebase";
+import { doc, onSnapshot } from "firebase/firestore";
+
+interface SystemLogos {
+  primary?: { url: string; updatedAt: any };
+  dark?: { url: string; updatedAt: any };
+  icon?: { url: string; updatedAt: any };
+}
 
 interface SystemSettings {
   systemName: string;
   autoBackups: boolean;
   currency: string;
   language: string;
+  logos?: SystemLogos;
 }
 
 const dictionaries: Record<string, Record<string, string>> = {
@@ -111,6 +120,7 @@ interface SettingsContextType {
 const SettingsContext = createContext<SettingsContextType | undefined>(undefined);
 
 export function SettingsProvider({ children }: { children: React.ReactNode }) {
+  const db = useFirestore();
   const [settings, setSettings] = useState<SystemSettings>({
     systemName: "Zenith Stay",
     autoBackups: true,
@@ -118,16 +128,33 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     language: "French (FR)",
   });
 
+  // Load from local storage
   useEffect(() => {
     const saved = localStorage.getItem("zenith_settings");
     if (saved) {
       try {
-        setSettings(JSON.parse(saved));
+        setSettings(prev => ({ ...prev, ...JSON.parse(saved) }));
       } catch (e) {
         console.error("Failed to load settings", e);
       }
     }
   }, []);
+
+  // Subscribe to global system settings in Firestore
+  useEffect(() => {
+    if (!db) return;
+    const unsub = onSnapshot(doc(db, "system", "settings"), (snap) => {
+      if (snap.exists()) {
+        const data = snap.data() as Partial<SystemSettings>;
+        setSettings(prev => ({
+          ...prev,
+          ...data,
+          logos: data.logos || prev.logos
+        }));
+      }
+    });
+    return () => unsub();
+  }, [db]);
 
   const updateSettings = (newSettings: Partial<SystemSettings>) => {
     const updated = { ...settings, ...newSettings };

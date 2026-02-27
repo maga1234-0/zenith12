@@ -58,7 +58,8 @@ export function Sidebar() {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [mounted, setMounted] = useState(false);
 
-  const logo = PlaceHolderImages.find(img => img.id === 'system-logo');
+  const fallbackLogo = PlaceHolderImages.find(img => img.id === 'system-logo');
+  const dynamicLogoUrl = settings.logos?.primary?.url;
 
   const userDocRef = useMemoFirebase(() => {
     if (!user || !db) return null;
@@ -94,17 +95,15 @@ export function Sidebar() {
         "p-6 border-b flex items-center gap-3 transition-all",
         !mobile && isCollapsed ? "px-4 justify-center" : "px-6"
       )}>
-        <div className="w-10 h-10 rounded-xl bg-[#111] flex items-center justify-center shrink-0 shadow-lg shadow-primary/5 overflow-hidden border border-accent/10">
-          {logo && (
-            <Image 
-              src={logo.imageUrl} 
-              alt="Logo" 
-              width={40} 
-              height={40} 
-              className="object-cover w-full h-full"
-              data-ai-hint={logo.imageHint}
-            />
-          )}
+        <div className="w-10 h-10 rounded-xl bg-[#111] flex items-center justify-center shrink-0 shadow-lg shadow-primary/5 overflow-hidden border border-accent/10 relative">
+          <Image 
+            src={dynamicLogoUrl || fallbackLogo?.imageUrl || ""} 
+            alt="Logo" 
+            width={40} 
+            height={40} 
+            className="object-cover w-full h-full"
+            data-ai-hint="corporate monogram"
+          />
         </div>
         {(!isCollapsed || mobile) && (
           <div className="overflow-hidden animate-in fade-in slide-in-from-left-2 duration-300">
