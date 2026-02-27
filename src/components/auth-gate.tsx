@@ -41,65 +41,69 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const runProvisioning = async () => {
-      if (user && !isProfileLoading && !profile && db && !provisioningAttempted.current) {
-        provisioningAttempted.current = true;
-        setIsProvisioning(true);
+      if (user && db && !provisioningAttempted.current) {
         
-        const emailLower = user.email?.toLowerCase() || '';
-        const isSuperEmail = emailLower.includes('super') || emailLower === 'admin@zenith-stay.com';
-        const isReceptionEmail = emailLower.includes('reception');
-
-        // Liaison par e-mail si un document pré-existant existe
+        // 1. Toujours vérifier si une invitation (par email) existe d'abord
         if (user.email) {
           try {
             const emailDocRef = doc(db, 'users', user.email);
             const emailDocSnap = await getDoc(emailDocRef);
 
             if (emailDocSnap.exists()) {
-              const existingData = emailDocSnap.data();
+              provisioningAttempted.current = true;
+              setIsProvisioning(true);
+              const invitationData = emailDocSnap.data();
+              
+              // Fusionner l'invitation (qui contient le rôle assigné) vers le document UID final
               setDocumentNonBlocking(doc(db, 'users', user.uid), {
-                ...existingData,
+                ...invitationData,
                 id: user.uid,
                 updatedAt: new Date().toISOString()
               }, { merge: true });
+              
               deleteDocumentNonBlocking(emailDocRef);
-              setIsProvisioning(false);
+              setTimeout(() => setIsProvisioning(false), 800);
               return;
             }
           } catch (e) {
-            // Ignorer l'erreur silencieusement
+            // Ignorer
           }
         }
         
-        // Détermination du rôle initial basé sur l'email
-        let initialRole = 'staff';
-        if (isSuperEmail) initialRole = 'super_admin';
-        else if (isReceptionEmail) initialRole = 'reception';
+        // 2. Si aucun profil n'existe et aucune invitation n'a été trouvée, créer un profil par défaut
+        if (!isProfileLoading && !profile) {
+          provisioningAttempted.current = true;
+          setIsProvisioning(true);
+          
+          const emailLower = user.email?.toLowerCase() || '';
+          const isSuperEmail = emailLower.includes('super') || emailLower === 'admin@zenith-stay.com';
+          const isReceptionEmail = emailLower.includes('reception');
 
-        const userProfile = {
-          id: user.uid,
-          hotelId: isSuperEmail ? 'global' : 'zenith-01',
-          firstName: isSuperEmail ? 'Super' : (isReceptionEmail ? 'Réception' : (user.displayName?.split(' ')[0] || 'Utilisateur')),
-          lastName: isSuperEmail ? 'Admin' : (isReceptionEmail ? 'Hôtel' : (user.displayName?.split(' ')[1] || 'Zenith')),
-          email: user.email || 'user@zenith.com',
-          phone: "+33 0 00 00 00 00",
-          password: "password123",
-          role: initialRole,
-          isActive: true,
-          createdAt: new Date().toISOString(),
-        };
-        
-        setDocumentNonBlocking(doc(db, 'users', user.uid), userProfile, { merge: true });
-        
-        // Laisser un petit temps pour que Firestore indexe le nouveau document
-        setTimeout(() => setIsProvisioning(false), 800);
+          let initialRole = 'staff';
+          if (isSuperEmail) initialRole = 'super_admin';
+          else if (isReceptionEmail) initialRole = 'reception';
+
+          const userProfile = {
+            id: user.uid,
+            hotelId: isSuperEmail ? 'global' : 'zenith-01',
+            firstName: isSuperEmail ? 'Super' : (isReceptionEmail ? 'Réception' : (user.displayName?.split(' ')[0] || 'Utilisateur')),
+            lastName: isSuperEmail ? 'Admin' : (isReceptionEmail ? 'Hôtel' : (user.displayName?.split(' ')[1] || 'Zenith')),
+            email: user.email || 'user@zenith.com',
+            phone: "+33 0 00 00 00 00",
+            role: initialRole,
+            isActive: true,
+            createdAt: new Date().toISOString(),
+          };
+          
+          setDocumentNonBlocking(doc(db, 'users', user.uid), userProfile, { merge: true });
+          setTimeout(() => setIsProvisioning(false), 800);
+        }
       }
     };
 
     runProvisioning();
   }, [user, isProfileLoading, profile, db]);
 
-  // Réinitialiser le drapeau de provisioning lors de la déconnexion
   useEffect(() => {
     if (!user) {
       provisioningAttempted.current = false;

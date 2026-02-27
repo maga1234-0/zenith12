@@ -32,10 +32,11 @@ import {
   setDocumentNonBlocking, 
   deleteDocumentNonBlocking,
   updateDocumentNonBlocking,
+  addDocumentNonBlocking,
   useUser,
   useDoc
 } from "@/firebase";
-import { collection, query, where, doc } from "firebase/firestore";
+import { collection, query, where, doc, serverTimestamp } from "firebase/firestore";
 import {
   Dialog,
   DialogContent,
@@ -120,6 +121,7 @@ export default function StaffManagementPage() {
   }, [staff, searchQuery]);
 
   const currentUserRole = profile?.role || 'staff';
+  const hotelId = profile?.hotelId || HOTEL_ID;
   const isReadOnly = currentUserRole === 'auditor';
   const isSuperAdmin = currentUserRole === 'super_admin';
   const canManageStaff = !isReadOnly && (isSuperAdmin || currentUserRole === 'admin_hotel' || currentUserRole === 'manager');
@@ -151,6 +153,17 @@ export default function StaffManagementPage() {
     };
 
     setDocumentNonBlocking(doc(db, "users", staffId), staffData, { merge: true });
+    
+    // Log Activity
+    addDocumentNonBlocking(collection(db, "hotels", hotelId, "notifications"), {
+      title: "Nouveau collaborateur",
+      message: `Rôle ${newStaff.role} assigné à ${newStaff.firstName}.`,
+      severity: "info",
+      type: "security",
+      read: false,
+      createdAt: serverTimestamp()
+    });
+
     setIsAddStaffOpen(false);
     setNewStaff({ firstName: "", lastName: "", email: "", phone: "", password: "", role: "staff", hotelId: profile.hotelId || HOTEL_ID });
     setShowAddPassword(false);
@@ -165,7 +178,21 @@ export default function StaffManagementPage() {
       toast({ variant: "destructive", title: "Erreur", description: "Le téléphone est obligatoire." });
       return;
     }
-    updateDocumentNonBlocking(doc(db, "users", editingStaff.id), editingStaff);
+    updateDocumentNonBlocking(doc(db, "users", editingStaff.id), {
+      ...editingStaff,
+      updatedAt: new Date().toISOString()
+    });
+
+    // Log Activity
+    addDocumentNonBlocking(collection(db, "hotels", hotelId, "notifications"), {
+      title: "Mise à jour profil",
+      message: `Rôle ${editingStaff.role} sauvegardé pour ${editingStaff.firstName}.`,
+      severity: "warning",
+      type: "security",
+      read: false,
+      createdAt: serverTimestamp()
+    });
+
     setIsEditStaffOpen(false);
     toast({ title: "Profil mis à jour", description: "Les modifications ont été enregistrées." });
   };
@@ -174,21 +201,6 @@ export default function StaffManagementPage() {
     if (!db || isReadOnly || !canManageStaff) return;
     deleteDocumentNonBlocking(doc(db, "users", memberId));
     toast({ variant: "destructive", title: "Personnel supprimé", description: `${name} a été retiré.` });
-  };
-
-  const handleBulkDeleteStaff = () => {
-    if (!db || !staff || !isSuperAdmin) return;
-    
-    const staffToDelete = staff.filter(s => s.id !== user?.uid);
-    staffToDelete.forEach(member => {
-      deleteDocumentNonBlocking(doc(db, "users", member.id));
-    });
-
-    toast({ 
-      variant: "destructive",
-      title: "Réinitialisation terminée", 
-      description: `${staffToDelete.length} collaborateurs ont été supprimés.` 
-    });
   };
 
   const handleToggleStatus = (member: any) => {
@@ -224,16 +236,6 @@ export default function StaffManagementPage() {
             <h1 className="text-xl font-headline font-bold">Équipe & Collaborateurs</h1>
           </div>
           <div className="flex items-center gap-3">
-            {isSuperAdmin && staff && staff.length > 1 && (
-              <Button 
-                variant="outline" 
-                size="sm" 
-                onClick={handleBulkDeleteStaff}
-                className="rounded-full border-destructive/30 text-destructive hover:bg-destructive/10 gap-2"
-              >
-                Réinitialiser l'équipe
-              </Button>
-            )}
             {canManageStaff && (
               <Button onClick={() => setIsAddStaffOpen(true)} className="bg-primary rounded-full px-6 gap-2 shadow-lg shadow-primary/20">
                 <UserPlus className="w-4 h-4" /> Nouveau profil
@@ -340,12 +342,11 @@ export default function StaffManagementPage() {
         </div>
       </main>
 
-      {/* MODAL: AJOUTER UN PROFIL */}
       <Dialog open={isAddStaffOpen} onOpenChange={setIsAddStaffOpen}>
         <DialogContent className="sm:max-w-[400px] bg-card border-muted text-card-foreground rounded-3xl">
           <DialogHeader>
             <DialogTitle className="font-headline font-bold text-xl uppercase tracking-tighter">Nouveau Profil</DialogTitle>
-            <DialogDescription>Créez le profil d'un employé dans le système.</DialogDescription>
+            <DialogDescription>Créez le profil d'un employé. Le rôle sera sauvegardé et prioritaire.</DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="grid grid-cols-2 gap-4">
@@ -403,12 +404,11 @@ export default function StaffManagementPage() {
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setIsAddStaffOpen(false)} className="rounded-xl">Annuler</Button>
-            <Button onClick={handleAddStaff} className="bg-primary px-8 rounded-xl shadow-lg shadow-primary/20">Créer</Button>
+            <Button onClick={handleAddStaff} className="bg-primary px-8 rounded-xl shadow-lg shadow-primary/20">Créer & Sauvegarder</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* MODAL: ÉDITER UN PROFIL */}
       <Dialog open={isEditStaffOpen} onOpenChange={setIsEditStaffOpen}>
         <DialogContent className="sm:max-w-[400px] bg-card border-muted text-card-foreground rounded-3xl">
           <DialogHeader>
@@ -469,7 +469,7 @@ export default function StaffManagementPage() {
           <DialogFooter>
             <Button variant="ghost" onClick={() => setIsEditStaffOpen(false)} className="rounded-xl">Fermer</Button>
             {canManageStaff && (
-              <Button onClick={handleUpdateStaff} className="bg-primary px-8 rounded-xl shadow-lg shadow-primary/20">Enregistrer</Button>
+              <Button onClick={handleUpdateStaff} className="bg-primary px-8 rounded-xl shadow-lg shadow-primary/20">Enregistrer les rôles</Button>
             )}
           </DialogFooter>
         </DialogContent>
