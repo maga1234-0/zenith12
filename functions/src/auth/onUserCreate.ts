@@ -1,47 +1,29 @@
 
-import { auth } from "firebase-functions/v1";
+import * as functions from "firebase-functions";
 import { getFirestore } from "firebase-admin/firestore";
 
-export const onUserCreate = auth.user().onCreate(async (user) => {
+/**
+ * Trigger Cloud Function qui s'exécute à la création d'un utilisateur Firebase Auth.
+ * Crée un profil par défaut dans Firestore seulement si aucun document n'existe déjà.
+ */
+export const onUserCreate = functions.auth.user().onCreate(async (user) => {
   const db = getFirestore();
-  const userRef = db.collection("users").doc(user.uid);
+  const userRef = db.doc(`users/${user.uid}`);
   
-  // 1. VÉRIFICATION : Ne rien faire si le profil existe déjà avec un rôle
-  // Cela évite d'écraser un rôle défini manuellement (ex: Manager) par un rôle par défaut.
+  // Vérifier si le document existe déjà (ex: invitation admin)
   const userSnap = await userRef.get();
-  if (userSnap.exists && userSnap.data()?.role) {
-    return;
-  }
-
-  // 2. Vérifier si une invitation (document par email) existe
-  let invitationData = null;
-  if (user.email) {
-    const emailRef = db.collection("users").doc(user.email);
-    const emailSnap = await emailRef.get();
-    if (emailSnap.exists()) {
-      invitationData = emailSnap.data();
-      // On supprime l'invitation temporaire après migration
-      await emailRef.delete();
-    }
-  }
-
-  const emailLower = user.email?.toLowerCase() || '';
-  const isSuperAdmin = emailLower === "admin@zenith-stay.com" || emailLower.includes("superadmin");
-  const isReception = emailLower.includes("reception");
   
-  const userProfile = {
-    id: user.uid,
-    hotelId: invitationData?.hotelId || (isSuperAdmin ? "global" : "zenith-01"),
-    firstName: invitationData?.firstName || user.displayName?.split(" ")[0] || (isSuperAdmin ? "Super" : (isReception ? "Réception" : "Nouvel")),
-    lastName: invitationData?.lastName || user.displayName?.split(" ")[1] || (isSuperAdmin ? "Admin" : (isReception ? "Hôtel" : "Utilisateur")),
-    email: user.email,
-    phone: invitationData?.phone || user.phoneNumber || "+33 0 00 00 00 00",
-    role: invitationData?.role || (isSuperAdmin ? "super_admin" : (isReception ? "reception" : "staff")),
-    isActive: invitationData?.isActive ?? true,
-    createdAt: invitationData?.createdAt || new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  };
-
-  // ✅ CRÉER LE USER SEULEMENT S'IL N'EXISTE PAS
-  await userRef.set(userProfile, { merge: true });
+  if (!userSnap.exists) {
+    await userRef.set({
+      id: user.uid,
+      role: "staff",
+      hotelId: "zenith-01",
+      email: user.email,
+      firstName: user.displayName?.split(" ")[0] || "Nouvel",
+      lastName: user.displayName?.split(" ")[1] || "Utilisateur",
+      isActive: true,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    });
+  }
 });
