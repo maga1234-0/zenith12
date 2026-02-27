@@ -4,25 +4,47 @@
 import { Sidebar } from "@/components/layout/sidebar";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Settings as SettingsIcon, Bell, Shield, Languages, Save, Loader2, UserCircle, Mail, Phone } from "lucide-react";
+import { 
+  Settings as SettingsIcon, 
+  Shield, 
+  Languages, 
+  Save, 
+  Loader2, 
+  UserCircle, 
+  Mail, 
+  Phone,
+  KeyRound,
+  Eye,
+  EyeOff
+} from "lucide-react";
 import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useSettings } from "@/context/settings-context";
-import { useUser, useFirestore, useDoc, useMemoFirebase, updateDocumentNonBlocking } from "@/firebase";
+import { useUser, useFirestore, useDoc, useMemoFirebase, updateDocumentNonBlocking, useAuth } from "@/firebase";
 import { doc } from "firebase/firestore";
+import { updatePassword } from "firebase/auth";
 
 export default function SettingsPage() {
   const { user } = useUser();
   const db = useFirestore();
+  const auth = useAuth();
   const { settings, updateSettings, t } = useSettings();
   const { toast } = useToast();
 
   const [isSavingSystem, setIsSavingSystem] = useState(false);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
+  const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
+  
   const [localSystemName, setLocalSystemName] = useState(settings.systemName);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+
+  // Password state
+  const [passwords, setPasswords] = useState({
+    new: "",
+    confirm: ""
+  });
 
   // Fetch current user profile
   const userDocRef = useMemoFirebase(() => {
@@ -62,14 +84,14 @@ export default function SettingsPage() {
       await new Promise(resolve => setTimeout(resolve, 800));
       updateSettings({ systemName: localSystemName });
       toast({
-        title: t('settings'),
-        description: t('settings') + " updated.",
+        title: "Système mis à jour",
+        description: "Les paramètres globaux ont été enregistrés.",
       });
     } catch (error) {
       toast({
         variant: "destructive",
-        title: "Error",
-        description: "Failed to save system settings.",
+        title: "Erreur",
+        description: "Échec de la sauvegarde des paramètres système.",
       });
     } finally {
       setIsSavingSystem(false);
@@ -82,8 +104,8 @@ export default function SettingsPage() {
     if (!profileForm.firstName || !profileForm.phone) {
       toast({
         variant: "destructive",
-        title: t('required'),
-        description: t('firstName') + " & " + t('phone') + " are required.",
+        title: "Champs requis",
+        description: "Le prénom et le téléphone sont obligatoires.",
       });
       return;
     }
@@ -101,10 +123,73 @@ export default function SettingsPage() {
     setTimeout(() => {
       setIsSavingProfile(false);
       toast({
-        title: t('my_profile'),
-        description: t('update_profile') + " success.",
+        title: "Profil mis à jour",
+        description: "Vos informations personnelles ont été enregistrées.",
       });
     }, 600);
+  };
+
+  const handleUpdatePassword = async () => {
+    if (!auth.currentUser) return;
+    if (user?.isAnonymous) {
+      toast({
+        variant: "destructive",
+        title: "Action restreinte",
+        description: "Le changement de mot de passe n'est pas disponible pour les comptes démo anonymes.",
+      });
+      return;
+    }
+
+    if (!passwords.new || passwords.new.length < 6) {
+      toast({
+        variant: "destructive",
+        title: "Mot de passe trop court",
+        description: "Le mot de passe doit contenir au moins 6 caractères.",
+      });
+      return;
+    }
+
+    if (passwords.new !== passwords.confirm) {
+      toast({
+        variant: "destructive",
+        title: "Erreur de confirmation",
+        description: "Les mots de passe ne correspondent pas.",
+      });
+      return;
+    }
+
+    setIsUpdatingPassword(true);
+    try {
+      // 1. Update in Firebase Auth
+      await updatePassword(auth.currentUser, passwords.new);
+      
+      // 2. Sync in Firestore User Document
+      if (db && user) {
+        updateDocumentNonBlocking(doc(db, 'users', user.uid), {
+          password: passwords.new,
+          updatedAt: new Date().toISOString()
+        });
+      }
+
+      toast({
+        title: "Sécurité mise à jour",
+        description: "Votre nouveau mot de passe a été configuré avec succès.",
+      });
+      setPasswords({ new: "", confirm: "" });
+    } catch (error: any) {
+      console.error(error);
+      let message = "Impossible de mettre à jour le mot de passe.";
+      if (error.code === 'auth/requires-recent-login') {
+        message = "Cette action sensible nécessite une connexion récente. Veuillez vous reconnecter puis réessayer.";
+      }
+      toast({
+        variant: "destructive",
+        title: "Erreur de sécurité",
+        description: message,
+      });
+    } finally {
+      setIsUpdatingPassword(false);
+    }
   };
 
   return (
@@ -168,8 +253,8 @@ export default function SettingsPage() {
                       <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                       <input 
                         value={profileForm.email}
-                        onChange={(e) => setProfileForm({...profileForm, email: e.target.value})}
-                        className="w-full h-11 bg-muted/30 border border-muted rounded-xl pl-10 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
+                        disabled
+                        className="w-full h-11 bg-muted/10 border border-muted rounded-xl pl-10 pr-3 text-sm opacity-60"
                       />
                     </div>
                   </div>
@@ -185,6 +270,58 @@ export default function SettingsPage() {
                       />
                     </div>
                   </div>
+                </div>
+              </CardContent>
+            </Card>
+          </section>
+
+          {/* PASSWORD UPDATE SECTION */}
+          <section className="space-y-4">
+            <h2 className="text-lg font-headline font-bold flex items-center gap-2">
+              <KeyRound className="w-5 h-5 text-accent" /> Sécurité du compte
+            </h2>
+            <Card className="bg-card/30 border-muted rounded-2xl overflow-hidden shadow-sm">
+              <CardContent className="space-y-6 pt-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                    <Label className="text-[10px] uppercase font-bold tracking-widest opacity-60">Nouveau mot de passe</Label>
+                    <div className="relative">
+                      <input 
+                        type={showNewPassword ? "text" : "password"}
+                        value={passwords.new}
+                        onChange={(e) => setPasswords({...passwords, new: e.target.value})}
+                        placeholder="••••••••"
+                        className="w-full h-11 bg-muted/30 border border-muted rounded-xl px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 pr-10"
+                      />
+                      <button 
+                        type="button" 
+                        onClick={() => setShowNewPassword(!showNewPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                      >
+                        {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-[10px] uppercase font-bold tracking-widest opacity-60">Confirmer le mot de passe</Label>
+                    <input 
+                      type="password"
+                      value={passwords.confirm}
+                      onChange={(e) => setPasswords({...passwords, confirm: e.target.value})}
+                      placeholder="••••••••"
+                      className="w-full h-11 bg-muted/30 border border-muted rounded-xl px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    />
+                  </div>
+                </div>
+                <div className="flex justify-end pt-2">
+                  <Button 
+                    onClick={handleUpdatePassword}
+                    disabled={isUpdatingPassword || !passwords.new}
+                    className="bg-accent text-accent-foreground hover:bg-accent/90 rounded-full px-8 gap-2"
+                  >
+                    {isUpdatingPassword ? <Loader2 className="w-4 h-4 animate-spin" /> : <KeyRound className="w-4 h-4" />}
+                    Changer le mot de passe
+                  </Button>
                 </div>
               </CardContent>
             </Card>
