@@ -26,20 +26,20 @@ export const onUserCreate = functions.auth.user().onCreate(async (user) => {
   }
 
   if (userSnap.exists) {
-    // Si un profil existe déjà (invitation), on récupère ses paramètres
+    // Si un profil existe déjà (invitation via UI), on récupère ses paramètres
     const data = userSnap.data();
     role = data?.role || role;
     hotelId = data?.hotelId || hotelId;
     status = data?.status || status;
   } else {
-    // Sinon, on crée le profil avec les privilèges appropriés
+    // Sinon (premier login direct), on crée le profil
     await userRef.set({
       id: user.uid,
       role: role,
       hotelId: hotelId,
       email: user.email,
-      firstName: user.displayName?.split(" ")[0] || (role === "super_admin" ? "Admin" : "Nouvel"),
-      lastName: user.displayName?.split(" ")[1] || (role === "super_admin" ? "Système" : "Utilisateur"),
+      firstName: user.displayName?.split(" ")[0] || (role === "super_admin" ? "Admin" : "Nouveau"),
+      lastName: user.displayName?.split(" ")[1] || (role === "super_admin" ? "Système" : "Membre"),
       isActive: status === "active",
       status: status,
       createdAt: new Date().toISOString(),
@@ -47,9 +47,12 @@ export const onUserCreate = functions.auth.user().onCreate(async (user) => {
     });
   }
 
-  // CRITICAL: Définition des Custom Claims pour la sécurité et AuthGate
+  // CRITICAL: Définition des Custom Claims pour la sécurité via AuthGate
+  // Cela permet à AuthGate de lire token.claims.role
   await auth.setCustomUserClaims(user.uid, { 
     role: role,
     hotelId: hotelId
   });
+  
+  console.log(`Claims set for ${user.email}: role=${role}, hotelId=${hotelId}`);
 });

@@ -1,3 +1,4 @@
+
 import * as functions from "firebase-functions/v1";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
@@ -11,7 +12,7 @@ export const suspendUser = functions.https.onCall(async (data, context) => {
   if (!context.auth || context.auth.token.role !== "super_admin") {
     throw new functions.https.HttpsError(
       "permission-denied",
-      "Not authorized"
+      "Action réservée aux Super Administrateurs."
     );
   }
 
@@ -24,24 +25,27 @@ export const suspendUser = functions.https.onCall(async (data, context) => {
   }
 
   try {
-    // 1️⃣ Mettre à jour le statut dans Firebase Authentication (bloque la connexion)
+    // 1️⃣ Mettre à jour le statut dans Firebase Authentication (bloque/autorise la connexion)
     await getAuth().updateUser(uid, {
-      disabled: disabled
+      disabled: !!disabled
     });
 
-    // 2️⃣ Mettre à jour le document dans Firestore (bloque l'accès via AuthGate)
+    // 2️⃣ Mettre à jour le document dans Firestore
     await getFirestore().doc(`users/${uid}`).update({
       isActive: !disabled,
       status: disabled ? "suspended" : "active",
       updatedAt: new Date().toISOString()
     });
 
-    return { success: true, message: disabled ? "Compte suspendu" : "Compte réactivé" };
+    return { 
+      success: true, 
+      message: disabled ? "Compte suspendu avec succès." : "Compte réactivé avec succès." 
+    };
   } catch (error: any) {
-    console.error("Erreur lors de la suspension:", error);
+    console.error("Erreur lors de l'opération de suspension:", error);
     throw new functions.https.HttpsError(
       "internal",
-      "Une erreur est survenue : " + error.message
+      "Une erreur système est survenue : " + error.message
     );
   }
 });

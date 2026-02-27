@@ -29,10 +29,10 @@ service cloud.firestore {
 
     match /users/{userId} {
       // Un utilisateur peut lire son propre profil
-      // Un super admin peut lister et lire tous les profils
+      // Un super admin peut lister et lire tous les profils (nécessaire pour l'onglet Personnel)
       allow read: if isSignedIn() && (request.auth.uid == userId || isSuperAdmin());
       
-      // Seul un super admin peut créer ou modifier des profils (via Cloud Functions ou direct)
+      // Seul un super admin peut modifier les profils directement
       allow write: if isSuperAdmin();
     }
 
