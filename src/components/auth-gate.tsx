@@ -45,9 +45,11 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
         provisioningAttempted.current = true;
         setIsProvisioning(true);
         
-        const isSuperEmail = user.email?.toLowerCase().includes('super') || user.email === 'admin@zenith-stay.com';
+        const emailLower = user.email?.toLowerCase() || '';
+        const isSuperEmail = emailLower.includes('super') || emailLower === 'admin@zenith-stay.com';
+        const isReceptionEmail = emailLower.includes('reception');
 
-        // Liaison par e-mail
+        // Liaison par e-mail si un document pré-existant existe
         if (user.email) {
           try {
             const emailDocRef = doc(db, 'users', user.email);
@@ -65,19 +67,24 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
               return;
             }
           } catch (e) {
-            // Ignorer l'erreur silencieusement et passer au défaut
+            // Ignorer l'erreur silencieusement
           }
         }
         
+        // Détermination du rôle initial basé sur l'email
+        let initialRole = 'staff';
+        if (isSuperEmail) initialRole = 'super_admin';
+        else if (isReceptionEmail) initialRole = 'reception';
+
         const userProfile = {
           id: user.uid,
           hotelId: isSuperEmail ? 'global' : 'zenith-01',
-          firstName: isSuperEmail ? 'Super' : (user.displayName?.split(' ')[0] || 'Utilisateur'),
-          lastName: isSuperEmail ? 'Admin' : (user.displayName?.split(' ')[1] || 'PMS'),
+          firstName: isSuperEmail ? 'Super' : (isReceptionEmail ? 'Réception' : (user.displayName?.split(' ')[0] || 'Utilisateur')),
+          lastName: isSuperEmail ? 'Admin' : (isReceptionEmail ? 'Hôtel' : (user.displayName?.split(' ')[1] || 'Zenith')),
           email: user.email || 'user@zenith.com',
           phone: "+33 0 00 00 00 00",
-          password: isSuperEmail ? "admin123" : "staff123",
-          role: isSuperEmail ? 'super_admin' : 'staff',
+          password: "password123",
+          role: initialRole,
           isActive: true,
           createdAt: new Date().toISOString(),
         };
