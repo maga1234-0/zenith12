@@ -43,7 +43,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     const runProvisioning = async () => {
       if (user && db && !provisioningAttempted.current) {
         
-        // 1. Toujours vérifier si une invitation (par email) existe d'abord
+        // 1. Chercher d'abord une invitation (document identifié par email)
         if (user.email) {
           try {
             const emailDocRef = doc(db, 'users', user.email);
@@ -54,23 +54,24 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
               setIsProvisioning(true);
               const invitationData = emailDocSnap.data();
               
-              // Fusionner l'invitation (qui contient le rôle assigné) vers le document UID final
+              // Migrer les données d'invitation vers le document UID
               setDocumentNonBlocking(doc(db, 'users', user.uid), {
                 ...invitationData,
                 id: user.uid,
                 updatedAt: new Date().toISOString()
               }, { merge: true });
               
+              // Supprimer l'invitation temporaire
               deleteDocumentNonBlocking(emailDocRef);
               setTimeout(() => setIsProvisioning(false), 800);
               return;
             }
           } catch (e) {
-            // Ignorer
+            // Silence
           }
         }
         
-        // 2. Si aucun profil n'existe et aucune invitation n'a été trouvée, créer un profil par défaut
+        // 2. Si aucun profil UID n'existe après le chargement
         if (!isProfileLoading && !profile) {
           provisioningAttempted.current = true;
           setIsProvisioning(true);
@@ -93,6 +94,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
             role: initialRole,
             isActive: true,
             createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
           };
           
           setDocumentNonBlocking(doc(db, 'users', user.uid), userProfile, { merge: true });
@@ -128,7 +130,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     return <>{children}</>;
   }
 
-  const showLoading = isUserLoading || (user && (isProfileLoading || isProvisioning || !profile));
+  const showLoading = isUserLoading || (user && (isProfileLoading || isProvisioning || (!profile && !provisioningAttempted.current)));
 
   if (!mounted || showLoading) {
     return (

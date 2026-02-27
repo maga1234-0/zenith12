@@ -136,7 +136,9 @@ export default function StaffManagementPage() {
       return;
     }
 
-    const staffId = newStaff.email;
+    // Vérifier si un profil existe déjà pour cet email pour éviter les doublons
+    const existing = staff?.find(s => s.email?.toLowerCase() === newStaff.email.toLowerCase());
+    const staffId = existing ? existing.id : newStaff.email;
     const effectiveHotelId = isSuperAdmin ? newStaff.hotelId : (profile.hotelId || HOTEL_ID);
 
     const staffData = {
@@ -149,14 +151,15 @@ export default function StaffManagementPage() {
       password: newStaff.password,
       role: newStaff.role,
       isActive: true,
-      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      ...(existing ? {} : { createdAt: new Date().toISOString() })
     };
 
     setDocumentNonBlocking(doc(db, "users", staffId), staffData, { merge: true });
     
     // Log Activity
     addDocumentNonBlocking(collection(db, "hotels", hotelId, "notifications"), {
-      title: "Nouveau collaborateur",
+      title: "Profil configuré",
       message: `Rôle ${newStaff.role} assigné à ${newStaff.firstName}.`,
       severity: "info",
       type: "security",
@@ -168,8 +171,8 @@ export default function StaffManagementPage() {
     setNewStaff({ firstName: "", lastName: "", email: "", phone: "", password: "", role: "staff", hotelId: profile.hotelId || HOTEL_ID });
     setShowAddPassword(false);
     toast({ 
-      title: "Profil créé", 
-      description: `${newStaff.firstName} (${newStaff.role}) peut maintenant s'inscrire.` 
+      title: existing ? "Profil mis à jour" : "Profil créé", 
+      description: `${newStaff.firstName} a maintenant le rôle ${newStaff.role}.` 
     });
   };
 
@@ -346,7 +349,7 @@ export default function StaffManagementPage() {
         <DialogContent className="sm:max-w-[400px] bg-card border-muted text-card-foreground rounded-3xl">
           <DialogHeader>
             <DialogTitle className="font-headline font-bold text-xl uppercase tracking-tighter">Nouveau Profil</DialogTitle>
-            <DialogDescription>Créez le profil d'un employé. Le rôle sera sauvegardé et prioritaire.</DialogDescription>
+            <DialogDescription>Créez le profil d'un employé. Si l'email existe déjà, le profil existant sera mis à jour.</DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="grid grid-cols-2 gap-4">
@@ -404,7 +407,7 @@ export default function StaffManagementPage() {
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setIsAddStaffOpen(false)} className="rounded-xl">Annuler</Button>
-            <Button onClick={handleAddStaff} className="bg-primary px-8 rounded-xl shadow-lg shadow-primary/20">Créer & Sauvegarder</Button>
+            <Button onClick={handleAddStaff} className="bg-primary px-8 rounded-xl shadow-lg shadow-primary/20">Enregistrer Profil</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
