@@ -72,6 +72,7 @@ export default function StaffManagementPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [isMounted, setIsMounted] = useState(false);
   const [isDeleting, setIsDeleting] = useState<string | null>(null);
+  const [isSuspending, setIsSuspending] = useState<string | null>(null);
   
   const [showAddPassword, setShowAddPassword] = useState(false);
   const [showEditPassword, setShowEditPassword] = useState(false);
@@ -203,7 +204,6 @@ export default function StaffManagementPage() {
   const handleDeleteStaff = async (memberId: string, name: string) => {
     if (!db || isReadOnly || !canManageStaff) return;
     
-    // Si c'est un super_admin, on utilise la Cloud Function pour supprimer aussi l'Auth
     if (isSuperAdmin && functions) {
       setIsDeleting(memberId);
       const deleteFn = httpsCallable(functions, "deleteStaffUser");
@@ -212,34 +212,56 @@ export default function StaffManagementPage() {
         toast({ 
           variant: "destructive", 
           title: "Personnel supprimé", 
-          description: `${name} a été retiré définitivement du système (Auth + Firestore).` 
+          description: `${name} a été retiré définitivement du système.` 
         });
       } catch (error: any) {
         console.error("Cloud function deletion failed:", error);
-        // Fallback: suppression Firestore seulement si Auth échoue
         deleteDocumentNonBlocking(doc(db, "users", memberId));
         toast({ 
           variant: "destructive", 
           title: "Suppression partielle", 
-          description: "Le profil Firestore a été supprimé, mais le compte Auth n'a pu être retiré automatiquement." 
+          description: "Le profil Firestore a été supprimé, mais l'accès Auth a pu échouer." 
         });
       } finally {
         setIsDeleting(null);
       }
     } else {
-      // Pour les autres rôles autorisés, on supprime seulement le doc Firestore (l'AuthGate bloquera l'accès)
       deleteDocumentNonBlocking(doc(db, "users", memberId));
       toast({ variant: "destructive", title: "Personnel supprimé", description: `${name} a été retiré de la liste.` });
     }
   };
 
-  const handleToggleStatus = (member: any) => {
+  const handleToggleStatus = async (member: any) => {
     if (!db || isReadOnly || !canManageStaff) return;
-    updateDocumentNonBlocking(doc(db, "users", member.id), { isActive: !member.isActive });
-    toast({ 
-      title: member.isActive ? "Accès suspendu" : "Accès activé", 
-      description: `Le statut de ${member.firstName} a été mis à jour.` 
-    });
+    
+    const newActiveState = !member.isActive;
+
+    if (isSuperAdmin && functions) {
+      setIsSuspending(member.id);
+      const suspendFn = httpsCallable(functions, "suspendUser");
+      try {
+        await suspendFn({ uid: member.id, disabled: !newActiveState });
+        toast({ 
+          title: newActiveState ? "Accès réactivé" : "Accès suspendu", 
+          description: `Le système de sécurité a été mis à jour pour ${member.firstName}.` 
+        });
+      } catch (error: any) {
+        console.error("Cloud function suspension failed:", error);
+        updateDocumentNonBlocking(doc(db, "users", member.id), { isActive: newActiveState });
+        toast({ 
+          title: "Erreur synchronisation", 
+          description: "Le statut Firestore a été mis à jour, mais le verrouillage Auth a peut-être échoué." 
+        });
+      } finally {
+        setIsSuspending(null);
+      }
+    } else {
+      updateDocumentNonBlocking(doc(db, "users", member.id), { isActive: newActiveState });
+      toast({ 
+        title: newActiveState ? "Accès activé" : "Accès suspendu", 
+        description: `Le statut de ${member.firstName} a été mis à jour.` 
+      });
+    }
   };
 
   const getRoleBadge = (role: string) => {
@@ -345,13 +367,14 @@ export default function StaffManagementPage() {
                           <Button 
                             variant="outline" 
                             size="icon" 
+                            disabled={isSuspending === member.id}
                             className={cn(
-                              "rounded-xl h-9 w-9",
+                              "rounded-xl h-9 w-9 transition-all",
                               member.isActive ? "text-accent border-accent/30 hover:bg-accent/10" : "text-primary border-primary/30 hover:bg-primary/10"
                             )}
                             onClick={() => handleToggleStatus(member)}
                           >
-                            <Power className="w-4 h-4" />
+                            {isSuspending === member.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Power className="w-4 h-4" />}
                           </Button>
                           <Button 
                             variant="outline" 
