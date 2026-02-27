@@ -50,9 +50,9 @@ export default function GuestCRMPage() {
   const isReadOnly = role === 'auditor';
 
   const guestsQuery = useMemoFirebase(() => {
-    if (!db || !hotelId) return null;
+    if (!db || !user || !hotelId) return null;
     return query(collection(db, "hotels", hotelId, "guests"), orderBy("createdAt", "desc"));
-  }, [db, hotelId]);
+  }, [db, user, hotelId]);
 
   const { data: guests, isLoading } = useCollection(guestsQuery);
 

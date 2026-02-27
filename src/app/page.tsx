@@ -47,13 +47,13 @@ export default function Dashboard() {
 
   // Real-time notifications
   const notifQuery = useMemoFirebase(() => {
-    if (!db || !hotelId) return null;
+    if (!db || !user || !hotelId) return null;
     return query(
       collection(db, "hotels", hotelId, "notifications"),
       orderBy("createdAt", "desc"),
       limit(20)
     );
-  }, [db, hotelId]);
+  }, [db, user, hotelId]);
 
   const { data: notifications, isLoading: notifsLoading } = useCollection(notifQuery);
 
@@ -62,20 +62,20 @@ export default function Dashboard() {
   }, [notifications]);
 
   const roomsQuery = useMemoFirebase(() => {
-    if (!db || !profile) return null;
+    if (!db || !user || !profile) return null;
     if (profile.role === 'super_admin') {
       return query(collectionGroup(db, "rooms"));
     }
     return query(collection(db, "hotels", hotelId, "rooms"));
-  }, [db, profile, hotelId]);
+  }, [db, user, profile, hotelId]);
 
   const resQuery = useMemoFirebase(() => {
-    if (!db || !profile) return null;
+    if (!db || !user || !profile) return null;
     if (profile.role === 'super_admin') {
       return query(collectionGroup(db, "reservations"));
     }
     return query(collection(db, "hotels", hotelId, "reservations"));
-  }, [db, profile, hotelId]);
+  }, [db, user, profile, hotelId]);
 
   const { data: rooms, isLoading: roomsLoading } = useCollection(roomsQuery);
   const { data: reservations, isLoading: resLoading } = useCollection(resQuery);

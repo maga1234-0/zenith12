@@ -123,9 +123,9 @@ export default function InventoryPage() {
   const isOnlyStaff = role === 'staff';
 
   const roomsQuery = useMemoFirebase(() => {
-    if (!db || !hotelId) return null;
+    if (!db || !user || !hotelId) return null;
     return query(collection(db, "hotels", hotelId, "rooms"));
-  }, [db, hotelId]);
+  }, [db, user, hotelId]);
 
   const { data: rooms, isLoading } = useCollection(roomsQuery);
 
