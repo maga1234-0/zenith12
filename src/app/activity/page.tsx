@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Sidebar } from "@/components/layout/sidebar";
@@ -18,7 +19,9 @@ import {
   BedDouble, 
   User,
   Trash2,
-  AlertTriangle
+  AlertTriangle,
+  XCircle,
+  ChevronDown
 } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
@@ -38,14 +41,36 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 const HOTEL_ID = "zenith-01";
+
+const LOG_CATEGORIES = [
+  { label: "Toutes les activités", value: "all", icon: ListRestart },
+  { label: "Réservations", value: "res", icon: CalendarCheck },
+  { label: "Finance & Paiements", value: "finance", icon: CreditCard },
+  { label: "Sécurité & Accès", value: "auth", icon: ShieldAlert },
+  { label: "Inventaire & Chambres", value: "room", icon: BedDouble },
+  { label: "Système", value: "system", icon: SettingsIcon },
+];
+
+function SettingsIcon(props: any) {
+  return <Info {...props} />;
+}
 
 export default function ActivityLogPage() {
   const { user } = useUser();
   const db = useFirestore();
   const { toast } = useToast();
   const [searchQuery, setSearchQuery] = useState("");
+  const [activeFilter, setActiveFilter] = useState("all");
 
   const userDocRef = useMemoFirebase(() => {
     if (!db || !user) return null;
@@ -114,12 +139,17 @@ export default function ActivityLogPage() {
 
   const filteredLogs = useMemo(() => {
     if (!logs) return [];
-    return logs.filter(log => 
-      log.action?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      log.userId?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      String(log.payload)?.toLowerCase().includes(searchQuery.toLowerCase())
-    );
-  }, [logs, searchQuery]);
+    return logs.filter(log => {
+      const matchesSearch = 
+        log.action?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        log.userId?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        String(log.payload)?.toLowerCase().includes(searchQuery.toLowerCase());
+      
+      const matchesFilter = activeFilter === "all" || log.action?.toLowerCase().includes(activeFilter.toLowerCase());
+      
+      return matchesSearch && matchesFilter;
+    });
+  }, [logs, searchQuery, activeFilter]);
 
   const handleDeleteLog = (logId: string) => {
     if (!db || !hotelId) return;
@@ -141,11 +171,44 @@ export default function ActivityLogPage() {
     });
   };
 
+  const handleExportCSV = () => {
+    if (!filteredLogs.length) return;
+
+    const headers = ["ID", "Action", "Détails", "Utilisateur", "Date"];
+    const rows = filteredLogs.map(log => [
+      log.id,
+      log.action?.replace(/_/g, ' '),
+      formatPayload(log.payload).replace(/,/g, ';'),
+      log.userId,
+      formatDate(log.createdAt)
+    ]);
+
+    const csvContent = [
+      headers.join(","),
+      ...rows.map(r => r.join(","))
+    ].join("\n");
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.setAttribute("href", url);
+    link.setAttribute("download", `zenith-audit-log-${new Date().toISOString().split('T')[0]}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    toast({
+      title: "Export réussi",
+      description: `${filteredLogs.length} entrées exportées en CSV.`,
+    });
+  };
+
   return (
     <div className="flex min-h-screen bg-background">
       <Sidebar />
       <main className="flex-1 flex flex-col overflow-hidden">
-        <header className="h-16 border-b bg-card/30 backdrop-blur-md px-8 flex items-center justify-between">
+        <header className="h-16 border-b bg-card/30 backdrop-blur-md px-8 flex items-center justify-between sticky top-0 z-40">
           <div className="flex items-center gap-3">
             <ListRestart className="w-5 h-5 text-primary" />
             <h1 className="text-xl font-headline font-bold">Journal d'opérations en temps réel</h1>
@@ -177,20 +240,72 @@ export default function ActivityLogPage() {
                 </AlertDialogContent>
               </AlertDialog>
             )}
-            <Button variant="outline" size="sm" className="gap-2"><Download className="w-4 h-4" /> Exporter CSV</Button>
-            <Button size="sm" className="bg-primary gap-2"><Filter className="w-4 h-4" /> Filtrer</Button>
+            <Button 
+              variant="outline" 
+              size="sm" 
+              className="gap-2"
+              onClick={handleExportCSV}
+              disabled={filteredLogs.length === 0}
+            >
+              <Download className="w-4 h-4" /> Exporter CSV
+            </Button>
+            
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="sm" className={cn("bg-primary gap-2", activeFilter !== "all" && "ring-2 ring-accent")}>
+                  <Filter className="w-4 h-4" /> 
+                  {activeFilter === "all" ? "Filtrer" : LOG_CATEGORIES.find(c => c.value === activeFilter)?.label}
+                  <ChevronDown className="w-3 h-3 ml-1" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56 bg-card border-muted shadow-2xl">
+                <DropdownMenuLabel className="text-[10px] uppercase font-bold tracking-widest opacity-50">Catégories d'audit</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                {LOG_CATEGORIES.map((cat) => (
+                  <DropdownMenuItem 
+                    key={cat.value} 
+                    onClick={() => setActiveFilter(cat.value)}
+                    className="flex items-center gap-3 cursor-pointer py-2.5"
+                  >
+                    <cat.icon className={cn("w-4 h-4", activeFilter === cat.value ? "text-primary" : "text-muted-foreground")} />
+                    <span className={cn("text-xs", activeFilter === cat.value && "font-bold text-primary")}>{cat.label}</span>
+                    {activeFilter === cat.value && <div className="ml-auto w-1.5 h-1.5 rounded-full bg-primary" />}
+                  </DropdownMenuItem>
+                ))}
+                {activeFilter !== "all" && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem 
+                      onClick={() => setActiveFilter("all")}
+                      className="flex items-center gap-3 cursor-pointer py-2.5 text-destructive focus:text-destructive"
+                    >
+                      <XCircle className="w-4 h-4" />
+                      <span className="text-xs font-bold">Réinitialiser les filtres</span>
+                    </DropdownMenuItem>
+                  </>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </header>
 
         <div className="flex-1 p-8 space-y-6 overflow-y-auto no-scrollbar">
-          <div className="relative max-w-md">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <input 
-              placeholder="Rechercher une activité (action, utilisateur, détails)..." 
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-card border-muted rounded-xl pl-10 pr-4 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-primary shadow-sm"
-            />
+          <div className="flex items-center justify-between">
+            <div className="relative max-w-md w-full">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <input 
+                placeholder="Rechercher une activité (action, utilisateur, détails)..." 
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full bg-card border-muted rounded-xl pl-10 pr-4 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-primary shadow-sm"
+              />
+            </div>
+            {activeFilter !== "all" && (
+              <Badge variant="secondary" className="bg-accent/10 text-accent border-accent/20 gap-2 px-3 py-1.5 rounded-lg">
+                Filtre actif: {LOG_CATEGORIES.find(c => c.value === activeFilter)?.label}
+                <XCircle className="w-3 h-3 cursor-pointer hover:text-accent-foreground" onClick={() => setActiveFilter("all")} />
+              </Badge>
+            )}
           </div>
 
           <Card className="bg-card/30 border-muted">
@@ -261,7 +376,7 @@ export default function ActivityLogPage() {
                     ) : (
                       <TableRow>
                         <TableCell colSpan={6} className="h-48 text-center text-muted-foreground italic">
-                          Aucune opération enregistrée pour le moment.
+                          Aucune opération enregistrée pour le moment avec ces critères.
                         </TableCell>
                       </TableRow>
                     )}
