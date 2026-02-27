@@ -10,10 +10,11 @@ export const onUserCreate = functions.auth.user().onCreate(async (user) => {
   const db = getFirestore();
   const userRef = db.doc(`users/${user.uid}`);
   
-  // Vérifier si le document existe déjà (ex: invitation admin)
+  // Vérifier si le document existe déjà (ex: invitation admin créée via l'onglet Personnel)
   const userSnap = await userRef.get();
   
   if (!userSnap.exists) {
+    // Si aucune donnée n'existe, on crée un profil par défaut sécurisé
     await userRef.set({
       id: user.uid,
       role: "staff",
