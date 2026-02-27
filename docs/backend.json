@@ -1,133 +1,2525 @@
-
 {
   "entities": {
+    "HotelGroup": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "HotelGroup",
+      "type": "object",
+      "description": "Represents a group of hotels managed under a single organization.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the HotelGroup entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The official name of the hotel group."
+        },
+        "description": {
+          "type": "string",
+          "description": "A brief description of the hotel group."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "The timestamp when the hotel group record was created.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "createdAt"
+      ]
+    },
     "Hotel": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Hotel",
       "type": "object",
-      "description": "Represents an individual hotel property.",
+      "description": "Represents a single hotel establishment within the system.",
       "properties": {
-        "id": { "type": "string" },
-        "name": { "type": "string" },
-        "code": { "type": "string" },
-        "address": { "type": "string" },
-        "status": { "type": "string" },
-        "createdAt": { "type": "string", "format": "date-time" }
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Hotel entity."
+        },
+        "hotelGroupId": {
+          "type": "string",
+          "description": "Reference to HotelGroup if this hotel is part of a group. (Relationship: HotelGroup 1:N Hotel)"
+        },
+        "name": {
+          "type": "string",
+          "description": "The official name of the hotel."
+        },
+        "code": {
+          "type": "string",
+          "description": "A unique internal code for the hotel."
+        },
+        "address": {
+          "type": "string",
+          "description": "The street address of the hotel."
+        },
+        "city": {
+          "type": "string",
+          "description": "The city where the hotel is located."
+        },
+        "country": {
+          "type": "string",
+          "description": "The country where the hotel is located."
+        },
+        "phone": {
+          "type": "string",
+          "description": "The primary contact phone number for the hotel."
+        },
+        "email": {
+          "type": "string",
+          "description": "The primary contact email address for the hotel.",
+          "format": "email"
+        },
+        "currency": {
+          "type": "string",
+          "description": "The primary currency used by the hotel (e.g., 'EUR', 'USD')."
+        },
+        "timezone": {
+          "type": "string",
+          "description": "The IANA timezone identifier for the hotel (e.g., 'Europe/Paris')."
+        },
+        "status": {
+          "type": "string",
+          "description": "The operational status of the hotel (e.g., 'active', 'inactive', 'maintenance')."
+        },
+        "defaultLanguage": {
+          "type": "string",
+          "description": "The default language for the hotel's operations (e.g., 'en', 'fr')."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "The timestamp when the hotel record was created.",
+          "format": "date-time"
+        }
       },
-      "required": ["id", "name", "code", "status", "createdAt"]
+      "required": [
+        "id",
+        "name",
+        "code",
+        "address",
+        "city",
+        "country",
+        "currency",
+        "timezone",
+        "status",
+        "defaultLanguage",
+        "createdAt"
+      ]
     },
     "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "User",
       "type": "object",
-      "description": "Represents a staff member.",
+      "description": "Represents a user account within the system, typically an employee of a hotel.",
       "properties": {
-        "id": { "type": "string" },
-        "hotelId": { "type": "string" },
-        "firstName": { "type": "string" },
-        "lastName": { "type": "string" },
-        "email": { "type": "string", "format": "email" },
-        "phone": { "type": "string" },
-        "password": { "type": "string" },
-        "role": { 
+        "id": {
           "type": "string",
-          "enum": ["super_admin", "admin_hotel", "manager", "reception", "staff", "auditor"]
+          "description": "Unique identifier for the User entity."
         },
-        "isActive": { "type": "boolean" },
-        "createdAt": { "type": "string", "format": "date-time" }
+        "hotelId": {
+          "type": "string",
+          "description": "Reference to the Hotel this user belongs to. (Relationship: Hotel 1:N User)"
+        },
+        "fullName": {
+          "type": "string",
+          "description": "The full name of the user."
+        },
+        "email": {
+          "type": "string",
+          "description": "The user's email address, used for login.",
+          "format": "email"
+        },
+        "roleId": {
+          "type": "string",
+          "description": "Reference to the Role assigned to this user. (Relationship: Role 1:N User)"
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Indicates if the user account is currently active."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "The timestamp when the user account was created.",
+          "format": "date-time"
+        }
       },
-      "required": ["id", "hotelId", "firstName", "email", "phone", "password", "role", "isActive", "createdAt"]
+      "required": [
+        "id",
+        "hotelId",
+        "fullName",
+        "email",
+        "roleId",
+        "isActive",
+        "createdAt"
+      ]
     },
-    "Room": {
-      "title": "Room",
+    "Role": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Role",
       "type": "object",
-      "description": "Represents a physical room in a hotel.",
+      "description": "Defines a set of permissions and responsibilities within the system.",
       "properties": {
-        "id": { "type": "string" },
-        "num": { "type": "string" },
-        "type": { "type": "string" },
-        "status": { "type": "string", "enum": ["available", "occupied", "dirty", "maintenance"] },
-        "floor": { "type": "number" },
-        "price": { "type": "number" }
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Role entity."
+        },
+        "hotelId": {
+          "type": "string",
+          "description": "Reference to the Hotel this role is specific to, or null if it's a global role. (Relationship: Hotel 1:N Role)"
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the role (e.g., 'Admin', 'Receptionist', 'Housekeeper')."
+        },
+        "description": {
+          "type": "string",
+          "description": "A description of the role's responsibilities."
+        },
+        "permissions": {
+          "type": "array",
+          "description": "An array of strings representing the specific permissions granted to this role (e.g., 'reservations:read', 'housekeeping:manage').",
+          "items": {
+            "type": "string"
+          }
+        }
       },
-      "required": ["id", "num", "type", "status", "floor", "price"]
-    },
-    "Reservation": {
-      "title": "Reservation",
-      "type": "object",
-      "description": "Represents a guest booking.",
-      "properties": {
-        "id": { "type": "string" },
-        "guestName": { "type": "string" },
-        "guestPhone": { "type": "string" },
-        "roomNumber": { "type": "string" },
-        "roomId": { "type": "string" },
-        "roomType": { "type": "string" },
-        "status": { "type": "string" },
-        "amount": { "type": "number" },
-        "checkInDate": { "type": "string", "format": "date" },
-        "checkOutDate": { "type": "string", "format": "date" },
-        "createdAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["id", "guestName", "roomId", "status", "amount", "checkInDate", "checkOutDate"]
+      "required": [
+        "id",
+        "name",
+        "permissions"
+      ]
     },
     "Guest": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Guest",
       "type": "object",
-      "description": "Represents a guest profile in the CRM.",
+      "description": "Represents a guest profile, centralizing their information and stay history.",
       "properties": {
-        "id": { "type": "string" },
-        "name": { "type": "string" },
-        "email": { "type": "string", "format": "email" },
-        "phone": { "type": "string" },
-        "preferences": { "type": "string" },
-        "totalStays": { "type": "number" },
-        "lastVisit": { "type": "string", "format": "date" },
-        "createdAt": { "type": "string", "format": "date-time" }
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Guest entity."
+        },
+        "hotelId": {
+          "type": "string",
+          "description": "Reference to the Hotel where this guest profile was primarily created or last updated. (Relationship: Hotel 1:N Guest)"
+        },
+        "fullName": {
+          "type": "string",
+          "description": "The full name of the guest."
+        },
+        "email": {
+          "type": "string",
+          "description": "The guest's primary email address.",
+          "format": "email"
+        },
+        "phone": {
+          "type": "string",
+          "description": "The guest's primary phone number."
+        },
+        "nationality": {
+          "type": "string",
+          "description": "The guest's nationality."
+        },
+        "dateOfBirth": {
+          "type": "string",
+          "description": "The guest's date of birth.",
+          "format": "date"
+        },
+        "address": {
+          "type": "string",
+          "description": "The guest's postal address."
+        },
+        "preferences": {
+          "type": "string",
+          "description": "General preferences of the guest (e.g., 'non-smoking', 'high floor', 'extra pillow')."
+        },
+        "loyaltyStatus": {
+          "type": "string",
+          "description": "The guest's loyalty program status (e.g., 'Gold', 'Platinum')."
+        },
+        "isVip": {
+          "type": "boolean",
+          "description": "Indicates if the guest is marked as a VIP."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Internal notes about the guest."
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "description": "The guest's preferred language for communication (e.g., 'en', 'fr')."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "The timestamp when the guest profile was created.",
+          "format": "date-time"
+        }
       },
-      "required": ["id", "name", "phone", "createdAt"]
+      "required": [
+        "id",
+        "hotelId",
+        "fullName",
+        "email",
+        "createdAt"
+      ]
+    },
+    "RoomType": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "RoomType",
+      "type": "object",
+      "description": "Defines a category of rooms with similar characteristics and amenities.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the RoomType entity."
+        },
+        "hotelId": {
+          "type": "string",
+          "description": "Reference to the Hotel this room type belongs to. (Relationship: Hotel 1:N RoomType)"
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the room type (e.g., 'Deluxe King', 'Standard Twin')."
+        },
+        "description": {
+          "type": "string",
+          "description": "A detailed description of the room type."
+        },
+        "capacity": {
+          "type": "number",
+          "description": "The number of standard occupants this room type can accommodate."
+        },
+        "maxOccupancy": {
+          "type": "number",
+          "description": "The maximum number of occupants (including extra beds) this room type can accommodate."
+        },
+        "basePrice": {
+          "type": "number",
+          "description": "The base price for one night for this room type, before any adjustments (e.g., seasonal, rate plan)."
+        },
+        "amenities": {
+          "type": "array",
+          "description": "A list of amenities available in this room type (e.g., 'WiFi', 'Mini-bar', 'TV').",
+          "items": {
+            "type": "string"
+          }
+        },
+        "images": {
+          "type": "array",
+          "description": "An array of URLs to images of this room type.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "totalRooms": {
+          "type": "number",
+          "description": "The total number of physical rooms belonging to this room type in the hotel."
+        }
+      },
+      "required": [
+        "id",
+        "hotelId",
+        "name",
+        "capacity",
+        "maxOccupancy",
+        "basePrice",
+        "totalRooms"
+      ]
+    },
+    "Room": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Room",
+      "type": "object",
+      "description": "Represents an individual physical room in a hotel.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Room entity."
+        },
+        "hotelId": {
+          "type": "string",
+          "description": "Reference to the Hotel this room belongs to. (Relationship: Hotel 1:N Room)"
+        },
+        "roomNumber": {
+          "type": "string",
+          "description": "The unique identifying number or name of the room (e.g., '101', 'Penthouse Suite')."
+        },
+        "roomTypeId": {
+          "type": "string",
+          "description": "Reference to the RoomType this room belongs to. (Relationship: RoomType 1:N Room)"
+        },
+        "floor": {
+          "type": "string",
+          "description": "The floor on which the room is located (e.g., '1', 'Ground Floor')."
+        },
+        "status": {
+          "type": "string",
+          "description": "The current operational status of the room (e.g., 'available', 'occupied', 'dirty', 'maintenance')."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Internal notes specific to this room (e.g., 'near elevator', 'requires special cleaning')."
+        }
+      },
+      "required": [
+        "id",
+        "hotelId",
+        "roomNumber",
+        "roomTypeId",
+        "status"
+      ]
+    },
+    "Reservation": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Reservation",
+      "type": "object",
+      "description": "Details of a guest's booking, including dates, assigned rooms, and financial information.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Reservation entity."
+        },
+        "hotelId": {
+          "type": "string",
+          "description": "Reference to the Hotel where this reservation was made. (Relationship: Hotel 1:N Reservation)"
+        },
+        "guestId": {
+          "type": "string",
+          "description": "Reference to the Guest who made or is the primary guest for this reservation. (Relationship: Guest 1:N Reservation)"
+        },
+        "roomId": {
+          "type": "string",
+          "description": "Reference to the specific Room assigned to this reservation. Null if not yet assigned. (Relationship: Room 1:N Reservation)"
+        },
+        "roomTypeId": {
+          "type": "string",
+          "description": "Reference to the RoomType requested or assigned for this reservation. (Relationship: RoomType 1:N Reservation)"
+        },
+        "checkInDate": {
+          "type": "string",
+          "description": "The planned check-in date for the reservation.",
+          "format": "date"
+        },
+        "checkOutDate": {
+          "type": "string",
+          "description": "The planned check-out date for the reservation.",
+          "format": "date"
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the reservation (e.g., 'confirmed', 'checked_in', 'checked_out', 'cancelled', 'no_show', 'pending_confirmation')."
+        },
+        "totalAmount": {
+          "type": "number",
+          "description": "The total estimated or final amount for the reservation (room + services + taxes)."
+        },
+        "source": {
+          "type": "string",
+          "description": "The source of the reservation (e.g., 'direct', 'booking.com', 'expedia', 'walk-in')."
+        },
+        "bookingReference": {
+          "type": "string",
+          "description": "The booking reference number provided by the booking source (e.g., OTA confirmation number)."
+        },
+        "adults": {
+          "type": "number",
+          "description": "The number of adult guests for this reservation."
+        },
+        "children": {
+          "type": "number",
+          "description": "The number of children guests for this reservation."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Any specific notes related to the reservation (e.g., special requests)."
+        },
+        "promoCodeId": {
+          "type": "string",
+          "description": "Reference to the PromoCode used for this reservation, if any. (Relationship: PromoCode 1:N Reservation)"
+        },
+        "ratePlanId": {
+          "type": "string",
+          "description": "Reference to the RatePlan applied to this reservation. (Relationship: RatePlan 1:N Reservation)"
+        },
+        "groupId": {
+          "type": "string",
+          "description": "Identifier for a group booking, linking multiple reservations. (Relationship: GroupBooking 1:N Reservation)"
+        },
+        "estimatedCheckInTime": {
+          "type": "string",
+          "description": "The estimated check-in time specified by the guest.",
+          "format": "time"
+        },
+        "actualCheckInTime": {
+          "type": "string",
+          "description": "The actual timestamp when the guest checked in.",
+          "format": "date-time"
+        },
+        "actualCheckOutTime": {
+          "type": "string",
+          "description": "The actual timestamp when the guest checked out.",
+          "format": "date-time"
+        },
+        "depositAmount": {
+          "type": "number",
+          "description": "The amount of deposit paid for the reservation."
+        },
+        "balanceDue": {
+          "type": "number",
+          "description": "The remaining balance due for the reservation."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "The timestamp when the reservation was created.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "hotelId",
+        "guestId",
+        "roomTypeId",
+        "checkInDate",
+        "checkOutDate",
+        "status",
+        "totalAmount",
+        "source",
+        "adults",
+        "children",
+        "createdAt"
+      ]
+    },
+    "GroupBooking": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "GroupBooking",
+      "type": "object",
+      "description": "Represents a collective booking for multiple reservations, often for events or tours.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the GroupBooking entity."
+        },
+        "hotelId": {
+          "type": "string",
+          "description": "Reference to the Hotel where this group booking was made. (Relationship: Hotel 1:N GroupBooking)"
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the group (e.g., 'Conference XYZ', 'Wedding Smith')."
+        },
+        "contactPersonName": {
+          "type": "string",
+          "description": "The name of the primary contact person for the group."
+        },
+        "contactPersonEmail": {
+          "type": "string",
+          "description": "The email of the primary contact person.",
+          "format": "email"
+        },
+        "contactPersonPhone": {
+          "type": "string",
+          "description": "The phone number of the primary contact person."
+        },
+        "checkInDate": {
+          "type": "string",
+          "description": "The earliest check-in date for any reservation in this group.",
+          "format": "date"
+        },
+        "checkOutDate": {
+          "type": "string",
+          "description": "The latest check-out date for any reservation in this group.",
+          "format": "date"
+        },
+        "notes": {
+          "type": "string",
+          "description": "General notes for the group booking."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "The timestamp when the group booking was created.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "hotelId",
+        "name",
+        "contactPersonName",
+        "checkInDate",
+        "checkOutDate",
+        "createdAt"
+      ]
+    },
+    "RatePlan": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "RatePlan",
+      "type": "object",
+      "description": "Defines a pricing strategy or specific rate conditions for room types.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the RatePlan entity."
+        },
+        "hotelId": {
+          "type": "string",
+          "description": "Reference to the Hotel this rate plan belongs to. (Relationship: Hotel 1:N RatePlan)"
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the rate plan (e.g., 'Best Available Rate', 'Non-Refundable', 'Corporate Rate')."
+        },
+        "description": {
+          "type": "string",
+          "description": "A detailed description of the rate plan, including its conditions."
+        },
+        "type": {
+          "type": "string",
+          "description": "The type of rate plan (e.g., 'BAR', 'Promo', 'Corporate', 'Package')."
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Indicates if the rate plan is currently active and available for booking."
+        },
+        "minStayNights": {
+          "type": "number",
+          "description": "Minimum number of nights required for this rate plan."
+        },
+        "maxStayNights": {
+          "type": "number",
+          "description": "Maximum number of nights allowed for this rate plan."
+        },
+        "validFrom": {
+          "type": "string",
+          "description": "The date from which this rate plan is valid.",
+          "format": "date"
+        },
+        "validTo": {
+          "type": "string",
+          "description": "The date until which this rate plan is valid.",
+          "format": "date"
+        },
+        "dailyPriceAdjustments": {
+          "type": "array",
+          "description": "An array of objects specifying price adjustments per room type per day of week (e.g. [{'dayOfWeek': 'Mon', 'roomTypeId': 'abc', 'adjustment': 0.10, 'isPercentage': true}]).",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "hotelId",
+        "name",
+        "type",
+        "isActive"
+      ]
+    },
+    "Season": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Season",
+      "type": "object",
+      "description": "Defines specific date ranges (seasons) with associated pricing adjustments or rules.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Season entity."
+        },
+        "hotelId": {
+          "type": "string",
+          "description": "Reference to the Hotel this season applies to. (Relationship: Hotel 1:N Season)"
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the season (e.g., 'High Season', 'Winter Break')."
+        },
+        "description": {
+          "type": "string",
+          "description": "A brief description of the season."
+        },
+        "startDate": {
+          "type": "string",
+          "description": "The start date of the season.",
+          "format": "date"
+        },
+        "endDate": {
+          "type": "string",
+          "description": "The end date of the season.",
+          "format": "date"
+        },
+        "rateAdjustment": {
+          "type": "number",
+          "description": "The adjustment value applied to base rates during this season (e.g., 0.10 for 10% increase, -50 for a 50 currency unit discount)."
+        },
+        "isPercentage": {
+          "type": "boolean",
+          "description": "If true, rateAdjustment is a percentage; otherwise, it's a fixed amount."
+        }
+      },
+      "required": [
+        "id",
+        "hotelId",
+        "name",
+        "startDate",
+        "endDate",
+        "rateAdjustment",
+        "isPercentage"
+      ]
+    },
+    "PromoCode": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "PromoCode",
+      "type": "object",
+      "description": "Represents a promotional code offering discounts on bookings.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the PromoCode entity."
+        },
+        "hotelId": {
+          "type": "string",
+          "description": "Reference to the Hotel this promo code belongs to. (Relationship: Hotel 1:N PromoCode)"
+        },
+        "code": {
+          "type": "string",
+          "description": "The actual promo code string (e.g., 'SUMMER20', 'LOYALTY10')."
+        },
+        "description": {
+          "type": "string",
+          "description": "A description of the promotion."
+        },
+        "discountType": {
+          "type": "string",
+          "description": "The type of discount ('percentage' or 'fixed_amount')."
+        },
+        "discountValue": {
+          "type": "number",
+          "description": "The value of the discount (e.g., 10 for 10% or 10 currency units)."
+        },
+        "validFrom": {
+          "type": "string",
+          "description": "The date from which the promo code is valid.",
+          "format": "date"
+        },
+        "validTo": {
+          "type": "string",
+          "description": "The date until which the promo code is valid.",
+          "format": "date"
+        },
+        "minStayNights": {
+          "type": "number",
+          "description": "Minimum number of nights required to use this promo code."
+        },
+        "maxUsage": {
+          "type": "number",
+          "description": "Maximum number of times this promo code can be used in total across all bookings."
+        },
+        "currentUsage": {
+          "type": "number",
+          "description": "The current number of times this promo code has been used."
+        },
+        "appliesToRatePlanIds": {
+          "type": "array",
+          "description": "An array of RatePlan IDs to which this promo code can be applied. If empty, applies to all. (Relationship: RatePlan N:N PromoCode)",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "hotelId",
+        "code",
+        "discountType",
+        "discountValue",
+        "validFrom",
+        "validTo",
+        "maxUsage",
+        "currentUsage"
+      ]
+    },
+    "Channel": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Channel",
+      "type": "object",
+      "description": "Represents an external booking channel (Online Travel Agency - OTA) connected to the PMS.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Channel entity."
+        },
+        "hotelId": {
+          "type": "string",
+          "description": "Reference to the Hotel this channel integration belongs to. (Relationship: Hotel 1:N Channel)"
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the booking channel (e.g., 'Booking.com', 'Expedia', 'Airbnb')."
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Indicates if the channel integration is currently active."
+        },
+        "lastSyncDate": {
+          "type": "string",
+          "description": "The timestamp of the last successful synchronization with this channel.",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "The current connection status of the channel (e.g., 'connected', 'disconnected', 'error')."
+        }
+      },
+      "required": [
+        "id",
+        "hotelId",
+        "name",
+        "isActive",
+        "status"
+      ]
+    },
+    "ChannelRoomMapping": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ChannelRoomMapping",
+      "type": "object",
+      "description": "Maps a hotel's internal room type to a corresponding room type on an external booking channel.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the ChannelRoomMapping entity."
+        },
+        "hotelId": {
+          "type": "string",
+          "description": "Reference to the Hotel this mapping belongs to. (Relationship: Hotel 1:N ChannelRoomMapping)"
+        },
+        "channelId": {
+          "type": "string",
+          "description": "Reference to the Channel this mapping is for. (Relationship: Channel 1:N ChannelRoomMapping)"
+        },
+        "roomTypeId": {
+          "type": "string",
+          "description": "Reference to the internal RoomType being mapped. (Relationship: RoomType 1:N ChannelRoomMapping)"
+        },
+        "channelRoomTypeId": {
+          "type": "string",
+          "description": "The unique identifier for the room type on the external channel."
+        },
+        "channelRoomTypeName": {
+          "type": "string",
+          "description": "The name of the room type as displayed on the external channel."
+        }
+      },
+      "required": [
+        "id",
+        "hotelId",
+        "channelId",
+        "roomTypeId",
+        "channelRoomTypeId",
+        "channelRoomTypeName"
+      ]
+    },
+    "ChannelSyncLog": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ChannelSyncLog",
+      "type": "object",
+      "description": "Records the outcome and details of synchronization attempts with external channels.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the ChannelSyncLog entity."
+        },
+        "hotelId": {
+          "type": "string",
+          "description": "Reference to the Hotel this sync log entry belongs to. (Relationship: Hotel 1:N ChannelSyncLog)"
+        },
+        "channelId": {
+          "type": "string",
+          "description": "Reference to the Channel involved in this synchronization. (Relationship: Channel 1:N ChannelSyncLog)"
+        },
+        "syncDate": {
+          "type": "string",
+          "description": "The timestamp when the synchronization attempt occurred.",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "The outcome status of the synchronization (e.g., 'success', 'failure', 'partial_success')."
+        },
+        "message": {
+          "type": "string",
+          "description": "A descriptive message about the synchronization outcome."
+        },
+        "payloadSummary": {
+          "type": "string",
+          "description": "A summary or truncated version of the data payload sent/received during sync."
+        }
+      },
+      "required": [
+        "id",
+        "hotelId",
+        "channelId",
+        "syncDate",
+        "status"
+      ]
+    },
+    "RoomBlock": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "RoomBlock",
+      "type": "object",
+      "description": "Represents a temporary or permanent blocking of a room, making it unavailable for bookings.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the RoomBlock entity."
+        },
+        "hotelId": {
+          "type": "string",
+          "description": "Reference to the Hotel this room block applies to. (Relationship: Hotel 1:N RoomBlock)"
+        },
+        "roomId": {
+          "type": "string",
+          "description": "Reference to the specific Room being blocked. (Relationship: Room 1:N RoomBlock)"
+        },
+        "reason": {
+          "type": "string",
+          "description": "The reason for blocking the room (e.g., 'maintenance', 'owner use', 'renovation')."
+        },
+        "blockedByUserId": {
+          "type": "string",
+          "description": "Reference to the User who initiated the room block. (Relationship: User 1:N RoomBlock)"
+        },
+        "startDate": {
+          "type": "string",
+          "description": "The start date of the room block.",
+          "format": "date"
+        },
+        "endDate": {
+          "type": "string",
+          "description": "The end date of the room block. Can be far in the future for permanent blocks.",
+          "format": "date"
+        },
+        "isPermanent": {
+          "type": "boolean",
+          "description": "Indicates if the room block is considered permanent (e.g., for rooms taken out of inventory)."
+        }
+      },
+      "required": [
+        "id",
+        "hotelId",
+        "roomId",
+        "reason",
+        "blockedByUserId",
+        "startDate",
+        "endDate",
+        "isPermanent"
+      ]
+    },
+    "HousekeepingTask": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "HousekeepingTask",
+      "type": "object",
+      "description": "Schedules and tracks cleaning activities for individual rooms.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the HousekeepingTask entity."
+        },
+        "hotelId": {
+          "type": "string",
+          "description": "Reference to the Hotel this task belongs to. (Relationship: Hotel 1:N HousekeepingTask)"
+        },
+        "roomId": {
+          "type": "string",
+          "description": "Reference to the Room for which the task is scheduled. (Relationship: Room 1:N HousekeepingTask)"
+        },
+        "assignedToUserId": {
+          "type": "string",
+          "description": "Reference to the User (housekeeper) assigned to this task. (Relationship: User 1:N HousekeepingTask)"
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the task (e.g., 'pending', 'in_progress', 'done', 'skipped')."
+        },
+        "scheduledDate": {
+          "type": "string",
+          "description": "The date on which the housekeeping task is scheduled.",
+          "format": "date"
+        },
+        "taskType": {
+          "type": "string",
+          "description": "The type of cleaning task (e.g., 'daily_clean', 'departure_clean', 'deep_clean')."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Any specific notes or instructions for the task."
+        },
+        "checklistTemplateId": {
+          "type": "string",
+          "description": "Reference to the HousekeepingChecklistTemplate used for this task. (Relationship: HousekeepingChecklistTemplate 1:N HousekeepingTask)"
+        },
+        "completedAt": {
+          "type": "string",
+          "description": "The timestamp when the task was marked as completed.",
+          "format": "date-time"
+        },
+        "qualityCheckedByUserId": {
+          "type": "string",
+          "description": "Reference to the User who performed the quality check, if any. (Relationship: User 1:N HousekeepingTask)"
+        },
+        "qualityCheckNotes": {
+          "type": "string",
+          "description": "Notes from the quality check."
+        },
+        "startedAt": {
+          "type": "string",
+          "description": "The timestamp when the task was marked as started.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "hotelId",
+        "roomId",
+        "assignedToUserId",
+        "status",
+        "scheduledDate",
+        "taskType"
+      ]
+    },
+    "HousekeepingChecklistTemplate": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "HousekeepingChecklistTemplate",
+      "type": "object",
+      "description": "Defines a template for a list of items to be checked or cleaned during a housekeeping task.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the HousekeepingChecklistTemplate entity."
+        },
+        "hotelId": {
+          "type": "string",
+          "description": "Reference to the Hotel this checklist template belongs to. (Relationship: Hotel 1:N HousekeepingChecklistTemplate)"
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the checklist template (e.g., 'Standard Room Clean', 'Deep Clean')."
+        },
+        "description": {
+          "type": "string",
+          "description": "A brief description of when this checklist should be used."
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Indicates if this checklist template is currently active."
+        }
+      },
+      "required": [
+        "id",
+        "hotelId",
+        "name",
+        "isActive"
+      ]
+    },
+    "HousekeepingChecklistItem": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "HousekeepingChecklistItem",
+      "type": "object",
+      "description": "Represents an individual item within a housekeeping checklist template.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the HousekeepingChecklistItem entity."
+        },
+        "checklistTemplateId": {
+          "type": "string",
+          "description": "Reference to the HousekeepingChecklistTemplate this item belongs to. (Relationship: HousekeepingChecklistTemplate 1:N HousekeepingChecklistItem)"
+        },
+        "description": {
+          "type": "string",
+          "description": "The description of the item to be checked or cleaned (e.g., 'Vacuum carpet', 'Check minibar')."
+        },
+        "order": {
+          "type": "number",
+          "description": "The display order of the item within the checklist."
+        },
+        "isMandatory": {
+          "type": "boolean",
+          "description": "Indicates if this item is mandatory for completion."
+        }
+      },
+      "required": [
+        "id",
+        "checklistTemplateId",
+        "description",
+        "order",
+        "isMandatory"
+      ]
+    },
+    "MaintenanceTicket": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "MaintenanceTicket",
+      "type": "object",
+      "description": "Tracks reported issues and repairs needed for rooms or hotel facilities.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the MaintenanceTicket entity."
+        },
+        "hotelId": {
+          "type": "string",
+          "description": "Reference to the Hotel this ticket belongs to. (Relationship: Hotel 1:N MaintenanceTicket)"
+        },
+        "roomId": {
+          "type": "string",
+          "description": "Reference to the Room where the issue was reported, if applicable. (Relationship: Room 1:N MaintenanceTicket)"
+        },
+        "area": {
+          "type": "string",
+          "description": "The general area where the issue occurred (e.g., 'room', 'lobby', 'restaurant')."
+        },
+        "issue": {
+          "type": "string",
+          "description": "A concise summary of the reported issue."
+        },
+        "description": {
+          "type": "string",
+          "description": "A detailed description of the problem."
+        },
+        "priority": {
+          "type": "string",
+          "description": "The priority level of the ticket (e.g., 'low', 'medium', 'high', 'critical')."
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the ticket (e.g., 'open', 'in_progress', 'resolved', 'closed')."
+        },
+        "reportedByUserId": {
+          "type": "string",
+          "description": "Reference to the User who reported the issue. (Relationship: User 1:N MaintenanceTicket)"
+        },
+        "assignedToUserId": {
+          "type": "string",
+          "description": "Reference to the User (maintenance staff) assigned to resolve the issue. (Relationship: User 1:N MaintenanceTicket)"
+        },
+        "resolutionNotes": {
+          "type": "string",
+          "description": "Notes detailing the steps taken to resolve the issue."
+        },
+        "resolvedAt": {
+          "type": "string",
+          "description": "The timestamp when the ticket was marked as resolved.",
+          "format": "date-time"
+        },
+        "expectedSlaDate": {
+          "type": "string",
+          "description": "The expected service level agreement (SLA) resolution date.",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "The timestamp when the maintenance ticket was created.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "hotelId",
+        "issue",
+        "priority",
+        "status",
+        "reportedByUserId",
+        "createdAt"
+      ]
+    },
+    "GuestDocument": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "GuestDocument",
+      "type": "object",
+      "description": "Stores references to scanned guest documents, such as passports or signed forms.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the GuestDocument entity."
+        },
+        "hotelId": {
+          "type": "string",
+          "description": "Reference to the Hotel where this document was uploaded. (Relationship: Hotel 1:N GuestDocument)"
+        },
+        "guestId": {
+          "type": "string",
+          "description": "Reference to the Guest this document belongs to. (Relationship: Guest 1:N GuestDocument)"
+        },
+        "documentType": {
+          "type": "string",
+          "description": "The type of document (e.g., 'passport', 'id_card', 'e_signature_registration', 'visa')."
+        },
+        "documentUrl": {
+          "type": "string",
+          "description": "A URL pointing to the securely stored document file.",
+          "format": "uri"
+        },
+        "uploadedByUserId": {
+          "type": "string",
+          "description": "Reference to the User who uploaded this document. (Relationship: User 1:N GuestDocument)"
+        },
+        "uploadedAt": {
+          "type": "string",
+          "description": "The timestamp when the document was uploaded.",
+          "format": "date-time"
+        },
+        "extractedData": {
+          "type": "string",
+          "description": "JSON string of data extracted from the document (e.g., '{\"firstName\": \"John\", \"lastName\": \"Doe\"}')."
+        }
+      },
+      "required": [
+        "id",
+        "hotelId",
+        "guestId",
+        "documentType",
+        "documentUrl",
+        "uploadedByUserId",
+        "uploadedAt"
+      ]
+    },
+    "CommunicationLog": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "CommunicationLog",
+      "type": "object",
+      "description": "Records interactions and communications with guests for CRM purposes.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the CommunicationLog entity."
+        },
+        "hotelId": {
+          "type": "string",
+          "description": "Reference to the Hotel this communication originated from or is relevant to. (Relationship: Hotel 1:N CommunicationLog)"
+        },
+        "guestId": {
+          "type": "string",
+          "description": "Reference to the Guest involved in this communication. (Relationship: Guest 1:N CommunicationLog)"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User who logged or initiated this communication. (Relationship: User 1:N CommunicationLog)"
+        },
+        "type": {
+          "type": "string",
+          "description": "The type of communication (e.g., 'email', 'phone_call', 'in_person_note', 'chat')."
+        },
+        "subject": {
+          "type": "string",
+          "description": "A brief subject or topic of the communication."
+        },
+        "message": {
+          "type": "string",
+          "description": "The content or summary of the communication."
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "The timestamp when the communication occurred.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "hotelId",
+        "guestId",
+        "userId",
+        "type",
+        "subject",
+        "message",
+        "timestamp"
+      ]
+    },
+    "Service": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Service",
+      "type": "object",
+      "description": "Defines an additional service offered by the hotel (e.g., spa, restaurant, transfer).",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Service entity."
+        },
+        "hotelId": {
+          "type": "string",
+          "description": "Reference to the Hotel offering this service. (Relationship: Hotel 1:N Service)"
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the service (e.g., 'Spa Treatment', 'Airport Transfer', 'Dinner Buffet')."
+        },
+        "description": {
+          "type": "string",
+          "description": "A detailed description of the service."
+        },
+        "price": {
+          "type": "number",
+          "description": "The base price of the service per unit (e.g., per person, per hour, per item)."
+        },
+        "currency": {
+          "type": "string",
+          "description": "The currency of the service price."
+        },
+        "category": {
+          "type": "string",
+          "description": "The category of the service (e.g., 'Restaurant', 'Wellness', 'Transportation', 'Laundry')."
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Indicates if the service is currently available."
+        }
+      },
+      "required": [
+        "id",
+        "hotelId",
+        "name",
+        "price",
+        "currency",
+        "category",
+        "isActive"
+      ]
+    },
+    "ServiceBooking": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ServiceBooking",
+      "type": "object",
+      "description": "Records an instance where a guest books or consumes an additional service.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the ServiceBooking entity."
+        },
+        "hotelId": {
+          "type": "string",
+          "description": "Reference to the Hotel where the service was booked. (Relationship: Hotel 1:N ServiceBooking)"
+        },
+        "reservationId": {
+          "type": "string",
+          "description": "Reference to the Reservation this service booking is associated with, if any. (Relationship: Reservation 1:N ServiceBooking)"
+        },
+        "guestId": {
+          "type": "string",
+          "description": "Reference to the Guest who booked the service. (Relationship: Guest 1:N ServiceBooking)"
+        },
+        "serviceId": {
+          "type": "string",
+          "description": "Reference to the Service being booked. (Relationship: Service 1:N ServiceBooking)"
+        },
+        "quantity": {
+          "type": "number",
+          "description": "The quantity of the service booked (e.g., 2 for 2 spa treatments, 1 for a transfer)."
+        },
+        "unitPrice": {
+          "type": "number",
+          "description": "The price of one unit of the service at the time of booking."
+        },
+        "totalAmount": {
+          "type": "number",
+          "description": "The total amount for this service booking (quantity * unitPrice)."
+        },
+        "status": {
+          "type": "string",
+          "description": "The status of the service booking (e.g., 'booked', 'fulfilled', 'cancelled', 'pending')."
+        },
+        "bookedAt": {
+          "type": "string",
+          "description": "The timestamp when the service was booked.",
+          "format": "date-time"
+        },
+        "fulfilledAt": {
+          "type": "string",
+          "description": "The timestamp when the service was rendered or fulfilled.",
+          "format": "date-time"
+        },
+        "notes": {
+          "type": "string",
+          "description": "Any special notes or requests for this service booking."
+        }
+      },
+      "required": [
+        "id",
+        "hotelId",
+        "guestId",
+        "serviceId",
+        "quantity",
+        "unitPrice",
+        "totalAmount",
+        "status",
+        "bookedAt"
+      ]
+    },
+    "TaxRate": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "TaxRate",
+      "type": "object",
+      "description": "Defines various tax rates applicable to rooms and services.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the TaxRate entity."
+        },
+        "hotelId": {
+          "type": "string",
+          "description": "Reference to the Hotel this tax rate applies to. (Relationship: Hotel 1:N TaxRate)"
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the tax (e.g., 'VAT 20%', 'City Tourist Tax')."
+        },
+        "description": {
+          "type": "string",
+          "description": "A description of the tax."
+        },
+        "rate": {
+          "type": "number",
+          "description": "The tax rate as a decimal (e.g., 0.20 for 20% or a fixed amount)."
+        },
+        "type": {
+          "type": "string",
+          "description": "The type of tax ('percentage' or 'fixed_amount_per_person_per_night')."
+        },
+        "appliesTo": {
+          "type": "array",
+          "description": "An array of strings indicating what this tax applies to (e.g., ['room', 'food', 'services']).",
+          "items": {
+            "type": "string"
+          }
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Indicates if the tax rate is currently active."
+        }
+      },
+      "required": [
+        "id",
+        "hotelId",
+        "name",
+        "rate",
+        "type",
+        "appliesTo",
+        "isActive"
+      ]
+    },
+    "Invoice": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Invoice",
+      "type": "object",
+      "description": "A formal bill detailing charges for a guest's stay and services.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Invoice entity."
+        },
+        "hotelId": {
+          "type": "string",
+          "description": "Reference to the Hotel that issued this invoice. (Relationship: Hotel 1:N Invoice)"
+        },
+        "reservationId": {
+          "type": "string",
+          "description": "Reference to the primary Reservation associated with this invoice. (Relationship: Reservation 1:N Invoice)"
+        },
+        "guestId": {
+          "type": "string",
+          "description": "Reference to the Guest to whom the invoice is issued. (Relationship: Guest 1:N Invoice)"
+        },
+        "issueDate": {
+          "type": "string",
+          "description": "The date when the invoice was issued.",
+          "format": "date"
+        },
+        "dueDate": {
+          "type": "string",
+          "description": "The date by which the invoice is due.",
+          "format": "date"
+        },
+        "totalAmount": {
+          "type": "number",
+          "description": "The total amount of the invoice, including taxes."
+        },
+        "taxAmount": {
+          "type": "number",
+          "description": "The total tax amount on the invoice."
+        },
+        "currency": {
+          "type": "string",
+          "description": "The currency of the invoice."
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the invoice (e.g., 'draft', 'issued', 'paid', 'partially_paid', 'cancelled')."
+        },
+        "pdfUrl": {
+          "type": "string",
+          "description": "A URL to the generated PDF document of the invoice, if available.",
+          "format": "uri"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "The timestamp when the invoice record was created.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "hotelId",
+        "reservationId",
+        "guestId",
+        "issueDate",
+        "totalAmount",
+        "taxAmount",
+        "currency",
+        "status",
+        "createdAt"
+      ]
+    },
+    "LineItem": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "LineItem",
+      "type": "object",
+      "description": "Represents a single item or charge detail within an invoice.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the LineItem entity."
+        },
+        "invoiceId": {
+          "type": "string",
+          "description": "Reference to the Invoice this line item belongs to. (Relationship: Invoice 1:N LineItem)"
+        },
+        "description": {
+          "type": "string",
+          "description": "A description of the item or charge (e.g., 'Room Charge (3 nights)', 'Spa Treatment')."
+        },
+        "quantity": {
+          "type": "number",
+          "description": "The quantity of the item."
+        },
+        "unitPrice": {
+          "type": "number",
+          "description": "The price per unit of the item."
+        },
+        "totalPrice": {
+          "type": "number",
+          "description": "The total price for this line item (quantity * unitPrice)."
+        },
+        "taxRateId": {
+          "type": "string",
+          "description": "Reference to the TaxRate applied to this line item, if any. (Relationship: TaxRate 1:N LineItem)"
+        },
+        "sourceEntityId": {
+          "type": "string",
+          "description": "Reference to the source entity (e.g., Reservation ID, ServiceBooking ID) that generated this charge."
+        },
+        "sourceEntityType": {
+          "type": "string",
+          "description": "The type of the source entity ('Reservation', 'ServiceBooking')."
+        }
+      },
+      "required": [
+        "id",
+        "invoiceId",
+        "description",
+        "quantity",
+        "unitPrice",
+        "totalPrice"
+      ]
+    },
+    "Payment": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Payment",
+      "type": "object",
+      "description": "Records a financial transaction for a payment made towards an invoice or reservation.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Payment entity."
+        },
+        "hotelId": {
+          "type": "string",
+          "description": "Reference to the Hotel where this payment was processed. (Relationship: Hotel 1:N Payment)"
+        },
+        "reservationId": {
+          "type": "string",
+          "description": "Reference to the Reservation this payment is for. (Relationship: Reservation 1:N Payment)"
+        },
+        "invoiceId": {
+          "type": "string",
+          "description": "Reference to the Invoice this payment is applied to. (Relationship: Invoice 1:N Payment)"
+        },
+        "amount": {
+          "type": "number",
+          "description": "The amount of the payment."
+        },
+        "currency": {
+          "type": "string",
+          "description": "The currency of the payment."
+        },
+        "method": {
+          "type": "string",
+          "description": "The payment method used (e.g., 'cash', 'credit_card', 'mobile_payment', 'bank_transfer')."
+        },
+        "type": {
+          "type": "string",
+          "description": "The type of payment (e.g., 'deposit', 'full_payment', 'partial_payment', 'refund', 'extra_charge_payment')."
+        },
+        "status": {
+          "type": "string",
+          "description": "The status of the payment (e.g., 'successful', 'failed', 'pending', 'refunded')."
+        },
+        "transactionId": {
+          "type": "string",
+          "description": "The transaction ID provided by the payment gateway or system."
+        },
+        "paymentGatewayResponse": {
+          "type": "string",
+          "description": "A summary or reference to the response from the payment gateway."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "The timestamp when the payment record was created.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "hotelId",
+        "reservationId",
+        "amount",
+        "currency",
+        "method",
+        "type",
+        "status",
+        "createdAt"
+      ]
+    },
+    "StaffShift": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "StaffShift",
+      "type": "object",
+      "description": "Records the work shifts for hotel personnel, enabling scheduling and management.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the StaffShift entity."
+        },
+        "hotelId": {
+          "type": "string",
+          "description": "Reference to the Hotel where this shift takes place. (Relationship: Hotel 1:N StaffShift)"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User assigned to this shift. (Relationship: User 1:N StaffShift)"
+        },
+        "shiftDate": {
+          "type": "string",
+          "description": "The date of the scheduled shift.",
+          "format": "date"
+        },
+        "startTime": {
+          "type": "string",
+          "description": "The scheduled start time of the shift.",
+          "format": "time"
+        },
+        "endTime": {
+          "type": "string",
+          "description": "The scheduled end time of the shift.",
+          "format": "time"
+        },
+        "roleDuringShift": {
+          "type": "string",
+          "description": "The role the user performs during this specific shift (e.g., 'receptionist', 'night auditor')."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Any specific notes or instructions for the shift."
+        }
+      },
+      "required": [
+        "id",
+        "hotelId",
+        "userId",
+        "shiftDate",
+        "startTime",
+        "endTime",
+        "roleDuringShift"
+      ]
+    },
+    "AuditLog": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "AuditLog",
+      "type": "object",
+      "description": "Tracks significant actions and changes within the system for auditability and compliance.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the AuditLog entity."
+        },
+        "hotelId": {
+          "type": "string",
+          "description": "Reference to the Hotel where the action occurred. (Relationship: Hotel 1:N AuditLog)"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User who performed the action. (Relationship: User 1:N AuditLog)"
+        },
+        "action": {
+          "type": "string",
+          "description": "A description of the action performed (e.g., 'created_reservation', 'updated_room_status', 'cancelled_invoice')."
+        },
+        "entityType": {
+          "type": "string",
+          "description": "The type of entity affected by the action (e.g., 'Reservation', 'Room', 'Guest')."
+        },
+        "entityId": {
+          "type": "string",
+          "description": "The unique identifier of the entity affected by the action."
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "The timestamp when the action occurred.",
+          "format": "date-time"
+        },
+        "details": {
+          "type": "string",
+          "description": "A JSON string containing detailed changes or parameters of the action (e.g., '{\"oldValue\": \"pending\", \"newValue\": \"confirmed\"}')."
+        }
+      },
+      "required": [
+        "id",
+        "hotelId",
+        "userId",
+        "action",
+        "entityType",
+        "entityId",
+        "timestamp"
+      ]
+    },
+    "AutomationRule": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "AutomationRule",
+      "type": "object",
+      "description": "Defines automated rules for system behavior, such as dynamic pricing adjustments or notifications.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the AutomationRule entity."
+        },
+        "hotelId": {
+          "type": "string",
+          "description": "Reference to the Hotel this automation rule applies to. (Relationship: Hotel 1:N AutomationRule)"
+        },
+        "name": {
+          "type": "string",
+          "description": "A descriptive name for the automation rule."
+        },
+        "description": {
+          "type": "string",
+          "description": "A detailed explanation of what the rule does."
+        },
+        "triggerEvent": {
+          "type": "string",
+          "description": "The event that triggers the rule (e.g., 'reservation_checked_out', 'room_status_dirty', 'occupancy_below_threshold')."
+        },
+        "condition": {
+          "type": "string",
+          "description": "A JSON string or expression defining the conditions under which the action is executed (e.g., '{\"roomType\": \"Deluxe\", \"daysBeforeCheckIn\": 7}')."
+        },
+        "actionType": {
+          "type": "string",
+          "description": "The type of action to perform (e.g., 'update_price', 'send_notification', 'create_housekeeping_task')."
+        },
+        "actionConfig": {
+          "type": "string",
+          "description": "A JSON string containing configuration parameters for the action (e.g., '{\"priceAdjustment\": 0.05, \"isPercentage\": true}', '{\"templateId\": \"welcomeEmail\"}')."
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Indicates if the automation rule is currently active."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "The timestamp when the automation rule was created.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "hotelId",
+        "name",
+        "triggerEvent",
+        "actionType",
+        "isActive",
+        "createdAt"
+      ]
+    },
+    "Report": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Report",
+      "type": "object",
+      "description": "Stores generated reports and analytics data for financial and operational insights.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Report entity."
+        },
+        "hotelId": {
+          "type": "string",
+          "description": "Reference to the Hotel this report belongs to. (Relationship: Hotel 1:N Report)"
+        },
+        "type": {
+          "type": "string",
+          "description": "The type of report (e.g., 'daily_summary', 'monthly_revenue', 'occupancy_forecast')."
+        },
+        "title": {
+          "type": "string",
+          "description": "The title of the report."
+        },
+        "periodStart": {
+          "type": "string",
+          "description": "The start date of the reporting period.",
+          "format": "date"
+        },
+        "periodEnd": {
+          "type": "string",
+          "description": "The end date of the reporting period.",
+          "format": "date"
+        },
+        "generatedByUserId": {
+          "type": "string",
+          "description": "Reference to the User who generated the report, or null if automated. (Relationship: User 1:N Report)"
+        },
+        "generatedAt": {
+          "type": "string",
+          "description": "The timestamp when the report was generated.",
+          "format": "date-time"
+        },
+        "dataUrl": {
+          "type": "string",
+          "description": "A URL pointing to the raw data of the report (e.g., CSV, JSON), if stored separately.",
+          "format": "uri"
+        },
+        "pdfUrl": {
+          "type": "string",
+          "description": "A URL pointing to the PDF version of the report, if generated.",
+          "format": "uri"
+        }
+      },
+      "required": [
+        "id",
+        "hotelId",
+        "type",
+        "title",
+        "periodStart",
+        "periodEnd",
+        "generatedAt"
+      ]
     },
     "Notification": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Notification",
       "type": "object",
-      "description": "System alert or notification.",
+      "description": "System-generated notifications to inform users about important events or actions.",
       "properties": {
-        "id": { "type": "string" },
-        "title": { "type": "string" },
-        "message": { "type": "string" },
-        "type": { "type": "string" },
-        "severity": { "type": "string", "enum": ["info", "warning", "error"] },
-        "read": { "type": "boolean" },
-        "createdAt": { "type": "string", "format": "date-time" }
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Notification entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User for whom this notification is intended. (Relationship: User 1:N Notification)"
+        },
+        "hotelId": {
+          "type": "string",
+          "description": "Reference to the Hotel related to this notification, if applicable. (Relationship: Hotel 1:N Notification)"
+        },
+        "title": {
+          "type": "string",
+          "description": "The title or subject of the notification."
+        },
+        "message": {
+          "type": "string",
+          "description": "The full message content of the notification."
+        },
+        "isRead": {
+          "type": "boolean",
+          "description": "Indicates if the user has read the notification."
+        },
+        "targetEntityType": {
+          "type": "string",
+          "description": "The type of entity related to this notification (e.g., 'Reservation', 'Room', 'MaintenanceTicket')."
+        },
+        "targetEntityId": {
+          "type": "string",
+          "description": "The unique identifier of the entity related to this notification."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "The timestamp when the notification was created.",
+          "format": "date-time"
+        }
       },
-      "required": ["id", "title", "message", "severity", "read", "createdAt"]
+      "required": [
+        "id",
+        "userId",
+        "title",
+        "message",
+        "isRead",
+        "createdAt"
+      ]
     }
   },
   "auth": {
-    "providers": ["password", "anonymous"]
+    "providers": [
+      "password",
+      "anonymous"
+    ]
   },
   "firestore": {
-    "/hotels/{hotelId}": {
-      "schema": { "$ref": "#/entities/Hotel" },
-      "description": "Hotel properties."
-    },
-    "/hotels/{hotelId}/rooms/{roomId}": {
-      "schema": { "$ref": "#/entities/Room" },
-      "description": "Rooms within a hotel."
-    },
-    "/hotels/{hotelId}/reservations/{resId}": {
-      "schema": { "$ref": "#/entities/Reservation" },
-      "description": "Bookings for a hotel."
-    },
-    "/hotels/{hotelId}/guests/{guestId}": {
-      "schema": { "$ref": "#/entities/Guest" },
-      "description": "Guest profiles in the CRM."
-    },
-    "/hotels/{hotelId}/notifications/{notifId}": {
-      "schema": { "$ref": "#/entities/Notification" },
-      "description": "Real-time alerts for staff."
-    },
-    "/users/{userId}": {
-      "schema": { "$ref": "#/entities/User" },
-      "description": "User profiles."
-    }
+    "structure": [
+      {
+        "path": "/hotel_groups/{hotelGroupId}",
+        "definition": {
+          "entityName": "HotelGroup",
+          "schema": {
+            "$ref": "#/backend/entities/HotelGroup"
+          },
+          "description": "Top-level collection for managing hotel groups. Access restricted to global administrators or specific hotel group managers identified by their roles in the '/users' collection. Does not include specific owner/member fields as per schema."
+        }
+      },
+      {
+        "path": "/hotels/{hotelId}",
+        "definition": {
+          "entityName": "Hotel",
+          "schema": {
+            "$ref": "#/backend/entities/Hotel"
+          },
+          "description": "Primary collection for individual hotel establishments. All hotel-specific data is nested under this path. Each document explicitly contains 'id' (which is also the document ID) and 'hotelGroupId' (if part of a group)."
+        }
+      },
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Collection for user profiles. Contains user's 'hotelId' and 'roleId' for authorization checks against hotel-scoped data. Access is typically restricted to the user themselves for reading their own profile, and to specific hotel administrators for managing users within their 'hotelId'."
+        }
+      },
+      {
+        "path": "/hotels/{hotelId}/roles/{roleId}",
+        "definition": {
+          "entityName": "Role",
+          "schema": {
+            "$ref": "#/backend/entities/Role"
+          },
+          "description": "Hotel-specific roles defining permissions for users within that hotel. Includes denormalized 'hotelId' for authorization independence.",
+          "params": [
+            {
+              "name": "hotelId",
+              "description": "The unique identifier of the hotel."
+            },
+            {
+              "name": "roleId",
+              "description": "The unique identifier of the role."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/hotels/{hotelId}/guests/{guestId}",
+        "definition": {
+          "entityName": "Guest",
+          "schema": {
+            "$ref": "#/backend/entities/Guest"
+          },
+          "description": "Profiles of guests who have stayed or booked at a specific hotel. Includes denormalized 'hotelId' for authorization independence.",
+          "params": [
+            {
+              "name": "hotelId",
+              "description": "The unique identifier of the hotel."
+            },
+            {
+              "name": "guestId",
+              "description": "The unique identifier of the guest."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/hotels/{hotelId}/room_types/{roomTypeId}",
+        "definition": {
+          "entityName": "RoomType",
+          "schema": {
+            "$ref": "#/backend/entities/RoomType"
+          },
+          "description": "Defines categories of rooms for a specific hotel. Includes denormalized 'hotelId' for authorization independence.",
+          "params": [
+            {
+              "name": "hotelId",
+              "description": "The unique identifier of the hotel."
+            },
+            {
+              "name": "roomTypeId",
+              "description": "The unique identifier of the room type."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/hotels/{hotelId}/rooms/{roomId}",
+        "definition": {
+          "entityName": "Room",
+          "schema": {
+            "$ref": "#/backend/entities/Room"
+          },
+          "description": "Represents individual physical rooms within a hotel. Includes denormalized 'hotelId' for authorization independence.",
+          "params": [
+            {
+              "name": "hotelId",
+              "description": "The unique identifier of the hotel."
+            },
+            {
+              "name": "roomId",
+              "description": "The unique identifier of the room."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/hotels/{hotelId}/reservations/{reservationId}",
+        "definition": {
+          "entityName": "Reservation",
+          "schema": {
+            "$ref": "#/backend/entities/Reservation"
+          },
+          "description": "Records booking details for guests at a specific hotel. Includes denormalized 'hotelId' for authorization independence.",
+          "params": [
+            {
+              "name": "hotelId",
+              "description": "The unique identifier of the hotel."
+            },
+            {
+              "name": "reservationId",
+              "description": "The unique identifier of the reservation."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/hotels/{hotelId}/group_bookings/{groupBookingId}",
+        "definition": {
+          "entityName": "GroupBooking",
+          "schema": {
+            "$ref": "#/backend/entities/GroupBooking"
+          },
+          "description": "Manages collective bookings for events or groups at a specific hotel. Includes denormalized 'hotelId' for authorization independence.",
+          "params": [
+            {
+              "name": "hotelId",
+              "description": "The unique identifier of the hotel."
+            },
+            {
+              "name": "groupBookingId",
+              "description": "The unique identifier of the group booking."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/hotels/{hotelId}/rate_plans/{ratePlanId}",
+        "definition": {
+          "entityName": "RatePlan",
+          "schema": {
+            "$ref": "#/backend/entities/RatePlan"
+          },
+          "description": "Defines pricing strategies and conditions for room types at a specific hotel. Includes denormalized 'hotelId' for authorization independence.",
+          "params": [
+            {
+              "name": "hotelId",
+              "description": "The unique identifier of the hotel."
+            },
+            {
+              "name": "ratePlanId",
+              "description": "The unique identifier of the rate plan."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/hotels/{hotelId}/seasons/{seasonId}",
+        "definition": {
+          "entityName": "Season",
+          "schema": {
+            "$ref": "#/backend/entities/Season"
+          },
+          "description": "Defines date ranges with pricing adjustments for a specific hotel. Includes denormalized 'hotelId' for authorization independence.",
+          "params": [
+            {
+              "name": "hotelId",
+              "description": "The unique identifier of the hotel."
+            },
+            {
+              "name": "seasonId",
+              "description": "The unique identifier of the season."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/hotels/{hotelId}/promo_codes/{promoCodeId}",
+        "definition": {
+          "entityName": "PromoCode",
+          "schema": {
+            "$ref": "#/backend/entities/PromoCode"
+          },
+          "description": "Manages promotional codes and discounts for a specific hotel. Includes denormalized 'hotelId' for authorization independence.",
+          "params": [
+            {
+              "name": "hotelId",
+              "description": "The unique identifier of the hotel."
+            },
+            {
+              "name": "promoCodeId",
+              "description": "The unique identifier of the promo code."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/hotels/{hotelId}/channels/{channelId}",
+        "definition": {
+          "entityName": "Channel",
+          "schema": {
+            "$ref": "#/backend/entities/Channel"
+          },
+          "description": "Configures external booking channels (OTAs) integrated with a specific hotel. Includes denormalized 'hotelId' for authorization independence.",
+          "params": [
+            {
+              "name": "hotelId",
+              "description": "The unique identifier of the hotel."
+            },
+            {
+              "name": "channelId",
+              "description": "The unique identifier of the channel."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/hotels/{hotelId}/channel_room_mappings/{channelRoomMappingId}",
+        "definition": {
+          "entityName": "ChannelRoomMapping",
+          "schema": {
+            "$ref": "#/backend/entities/ChannelRoomMapping"
+          },
+          "description": "Maps internal room types to external channel room types for a specific hotel. Includes denormalized 'hotelId' for authorization independence.",
+          "params": [
+            {
+              "name": "hotelId",
+              "description": "The unique identifier of the hotel."
+            },
+            {
+              "name": "channelRoomMappingId",
+              "description": "The unique identifier for the channel room mapping."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/hotels/{hotelId}/channel_sync_logs/{channelSyncLogId}",
+        "definition": {
+          "entityName": "ChannelSyncLog",
+          "schema": {
+            "$ref": "#/backend/entities/ChannelSyncLog"
+          },
+          "description": "Logs synchronization attempts and outcomes with external channels for a specific hotel. Includes denormalized 'hotelId' for authorization independence.",
+          "params": [
+            {
+              "name": "hotelId",
+              "description": "The unique identifier of the hotel."
+            },
+            {
+              "name": "channelSyncLogId",
+              "description": "The unique identifier of the channel sync log entry."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/hotels/{hotelId}/room_blocks/{roomBlockId}",
+        "definition": {
+          "entityName": "RoomBlock",
+          "schema": {
+            "$ref": "#/backend/entities/RoomBlock"
+          },
+          "description": "Records temporary or permanent blocks on rooms, making them unavailable for booking at a specific hotel. Includes denormalized 'hotelId' for authorization independence.",
+          "params": [
+            {
+              "name": "hotelId",
+              "description": "The unique identifier of the hotel."
+            },
+            {
+              "name": "roomBlockId",
+              "description": "The unique identifier of the room block."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/hotels/{hotelId}/housekeeping_checklist_templates/{checklistTemplateId}",
+        "definition": {
+          "entityName": "HousekeepingChecklistTemplate",
+          "schema": {
+            "$ref": "#/backend/entities/HousekeepingChecklistTemplate"
+          },
+          "description": "Defines templates for housekeeping checklists for a specific hotel. Includes denormalized 'hotelId' for authorization independence.",
+          "params": [
+            {
+              "name": "hotelId",
+              "description": "The unique identifier of the hotel."
+            },
+            {
+              "name": "checklistTemplateId",
+              "description": "The unique identifier of the checklist template."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/hotels/{hotelId}/housekeeping_checklist_templates/{checklistTemplateId}/items/{checklistItemId}",
+        "definition": {
+          "entityName": "HousekeepingChecklistItem",
+          "schema": {
+            "$ref": "#/backend/entities/HousekeepingChecklistItem"
+          },
+          "description": "Individual items within a housekeeping checklist template. This document MUST include a denormalized 'hotelId' field for authorization independence, alongside 'checklistTemplateId'.",
+          "params": [
+            {
+              "name": "hotelId",
+              "description": "The unique identifier of the hotel."
+            },
+            {
+              "name": "checklistTemplateId",
+              "description": "The unique identifier of the checklist template."
+            },
+            {
+              "name": "checklistItemId",
+              "description": "The unique identifier of the checklist item."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/hotels/{hotelId}/housekeeping_tasks/{housekeepingTaskId}",
+        "definition": {
+          "entityName": "HousekeepingTask",
+          "schema": {
+            "$ref": "#/backend/entities/HousekeepingTask"
+          },
+          "description": "Schedules and tracks cleaning activities for rooms at a specific hotel. Includes denormalized 'hotelId' for authorization independence.",
+          "params": [
+            {
+              "name": "hotelId",
+              "description": "The unique identifier of the hotel."
+            },
+            {
+              "name": "housekeepingTaskId",
+              "description": "The unique identifier of the housekeeping task."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/hotels/{hotelId}/maintenance_tickets/{maintenanceTicketId}",
+        "definition": {
+          "entityName": "MaintenanceTicket",
+          "schema": {
+            "$ref": "#/backend/entities/MaintenanceTicket"
+          },
+          "description": "Tracks reported issues and repairs needed for rooms or facilities at a specific hotel. Includes denormalized 'hotelId' for authorization independence.",
+          "params": [
+            {
+              "name": "hotelId",
+              "description": "The unique identifier of the hotel."
+            },
+            {
+              "name": "maintenanceTicketId",
+              "description": "The unique identifier of the maintenance ticket."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/hotels/{hotelId}/guest_documents/{guestDocumentId}",
+        "definition": {
+          "entityName": "GuestDocument",
+          "schema": {
+            "$ref": "#/backend/entities/GuestDocument"
+          },
+          "description": "Stores references to scanned guest documents for a specific hotel. Includes denormalized 'hotelId' for authorization independence.",
+          "params": [
+            {
+              "name": "hotelId",
+              "description": "The unique identifier of the hotel."
+            },
+            {
+              "name": "guestDocumentId",
+              "description": "The unique identifier of the guest document."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/hotels/{hotelId}/communication_logs/{communicationLogId}",
+        "definition": {
+          "entityName": "CommunicationLog",
+          "schema": {
+            "$ref": "#/backend/entities/CommunicationLog"
+          },
+          "description": "Records interactions and communications with guests for CRM purposes at a specific hotel. Includes denormalized 'hotelId' for authorization independence.",
+          "params": [
+            {
+              "name": "hotelId",
+              "description": "The unique identifier of the hotel."
+            },
+            {
+              "name": "communicationLogId",
+              "description": "The unique identifier of the communication log entry."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/hotels/{hotelId}/services/{serviceId}",
+        "definition": {
+          "entityName": "Service",
+          "schema": {
+            "$ref": "#/backend/entities/Service"
+          },
+          "description": "Defines additional services offered by a specific hotel. Includes denormalized 'hotelId' for authorization independence.",
+          "params": [
+            {
+              "name": "hotelId",
+              "description": "The unique identifier of the hotel."
+            },
+            {
+              "name": "serviceId",
+              "description": "The unique identifier of the service."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/hotels/{hotelId}/service_bookings/{serviceBookingId}",
+        "definition": {
+          "entityName": "ServiceBooking",
+          "schema": {
+            "$ref": "#/backend/entities/ServiceBooking"
+          },
+          "description": "Records instances of guests booking or consuming services at a specific hotel. Includes denormalized 'hotelId' for authorization independence.",
+          "params": [
+            {
+              "name": "hotelId",
+              "description": "The unique identifier of the hotel."
+            },
+            {
+              "name": "serviceBookingId",
+              "description": "The unique identifier of the service booking."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/hotels/{hotelId}/tax_rates/{taxRateId}",
+        "definition": {
+          "entityName": "TaxRate",
+          "schema": {
+            "$ref": "#/backend/entities/TaxRate"
+          },
+          "description": "Defines tax rates applicable to rooms and services for a specific hotel. Includes denormalized 'hotelId' for authorization independence.",
+          "params": [
+            {
+              "name": "hotelId",
+              "description": "The unique identifier of the hotel."
+            },
+            {
+              "name": "taxRateId",
+              "description": "The unique identifier of the tax rate."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/hotels/{hotelId}/invoices/{invoiceId}",
+        "definition": {
+          "entityName": "Invoice",
+          "schema": {
+            "$ref": "#/backend/entities/Invoice"
+          },
+          "description": "Formal bills detailing charges for a guest's stay and services at a specific hotel. Includes denormalized 'hotelId' for authorization independence.",
+          "params": [
+            {
+              "name": "hotelId",
+              "description": "The unique identifier of the hotel."
+            },
+            {
+              "name": "invoiceId",
+              "description": "The unique identifier of the invoice."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/hotels/{hotelId}/invoices/{invoiceId}/line_items/{lineItemId}",
+        "definition": {
+          "entityName": "LineItem",
+          "schema": {
+            "$ref": "#/backend/entities/LineItem"
+          },
+          "description": "Individual items or charge details within an invoice. This document MUST include a denormalized 'hotelId' field for authorization independence, alongside 'invoiceId'.",
+          "params": [
+            {
+              "name": "hotelId",
+              "description": "The unique identifier of the hotel."
+            },
+            {
+              "name": "invoiceId",
+              "description": "The unique identifier of the invoice."
+            },
+            {
+              "name": "lineItemId",
+              "description": "The unique identifier of the line item."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/hotels/{hotelId}/payments/{paymentId}",
+        "definition": {
+          "entityName": "Payment",
+          "schema": {
+            "$ref": "#/backend/entities/Payment"
+          },
+          "description": "Records financial transactions for payments made towards invoices or reservations at a specific hotel. Includes denormalized 'hotelId' for authorization independence.",
+          "params": [
+            {
+              "name": "hotelId",
+              "description": "The unique identifier of the hotel."
+            },
+            {
+              "name": "paymentId",
+              "description": "The unique identifier of the payment."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/hotels/{hotelId}/staff_shifts/{staffShiftId}",
+        "definition": {
+          "entityName": "StaffShift",
+          "schema": {
+            "$ref": "#/backend/entities/StaffShift"
+          },
+          "description": "Records work shifts for hotel personnel at a specific hotel. Includes denormalized 'hotelId' for authorization independence.",
+          "params": [
+            {
+              "name": "hotelId",
+              "description": "The unique identifier of the hotel."
+            },
+            {
+              "name": "staffShiftId",
+              "description": "The unique identifier of the staff shift."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/hotels/{hotelId}/audit_logs/{auditLogId}",
+        "definition": {
+          "entityName": "AuditLog",
+          "schema": {
+            "$ref": "#/backend/entities/AuditLog"
+          },
+          "description": "Tracks significant actions and changes within the system for auditability and compliance at a specific hotel. Includes denormalized 'hotelId' for authorization independence.",
+          "params": [
+            {
+              "name": "hotelId",
+              "description": "The unique identifier of the hotel."
+            },
+            {
+              "name": "auditLogId",
+              "description": "The unique identifier of the audit log entry."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/hotels/{hotelId}/automation_rules/{automationRuleId}",
+        "definition": {
+          "entityName": "AutomationRule",
+          "schema": {
+            "$ref": "#/backend/entities/AutomationRule"
+          },
+          "description": "Defines automated rules for system behavior specific to a hotel. Includes denormalized 'hotelId' for authorization independence.",
+          "params": [
+            {
+              "name": "hotelId",
+              "description": "The unique identifier of the hotel."
+            },
+            {
+              "name": "automationRuleId",
+              "description": "The unique identifier of the automation rule."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/hotels/{hotelId}/reports/{reportId}",
+        "definition": {
+          "entityName": "Report",
+          "schema": {
+            "$ref": "#/backend/entities/Report"
+          },
+          "description": "Stores generated reports and analytics data for financial and operational insights at a specific hotel. Includes denormalized 'hotelId' for authorization independence.",
+          "params": [
+            {
+              "name": "hotelId",
+              "description": "The unique identifier of the hotel."
+            },
+            {
+              "name": "reportId",
+              "description": "The unique identifier of the report."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/notifications/{notificationId}",
+        "definition": {
+          "entityName": "Notification",
+          "schema": {
+            "$ref": "#/backend/entities/Notification"
+          },
+          "description": "System-generated notifications specific to a user. Stored under the user's path for private access. The 'hotelId' field within the notification document serves as contextual data.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user who receives the notification."
+            },
+            {
+              "name": "notificationId",
+              "description": "The unique identifier of the notification."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The recommended Firestore structure for Zenith Stay PMS is designed to be highly secure, scalable, and easily debuggable, prioritizing authorization independence and structural clarity as mandated. The core principle is a multi-tenant architecture where data is primarily scoped under a top-level '/hotels/{hotelId}' collection.\n\n**Authorization Independence:** Every document related to a specific hotel (which is nearly all entities) will contain a denormalized 'hotelId' field. This design choice is critical as it eliminates the need for expensive and complex 'get()' calls in security rules to check parent document ownership. For example, to check if a user can access a 'Reservation' document, the security rule can directly compare the 'hotelId' within the 'Reservation' document (resource.data.hotelId) with the 'hotelId' stored in the requesting user's profile (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.hotelId). This makes rules atomic, predictable, and robust against race conditions, fully adhering to Mandate A.\n\nSpecifically, for entities like `HousekeepingChecklistItem` and `LineItem` which are nested subcollections and whose schemas do not explicitly include `hotelId`, this design mandates that `hotelId` *must* be denormalized into their documents. This ensures that their access control can also be evaluated atomically without requiring a `get()` call to their respective parent documents (`HousekeepingChecklistTemplate` and `Invoice`).\n\n**QAPs (Rules are not Filters):** The structural segregation strategy ensures that read operations (including 'list' queries) are inherently secure and efficient. Since all hotel-specific data lives under '/hotels/{hotelId}/...', a user querying for, say, reservations will implicitly only be able to query within their assigned hotel's path. Firebase security rules can then easily enforce that `request.path[1]` (which is `hotelId`) matches the `hotelId` from the authenticated user's profile. This allows for simple 'allow list' rules that effectively prevent unauthorized access to data from other hotels without requiring complex, performance-impacting database queries or `where` clauses in rules themselves. For instance, a user belonging to 'hotelA' can only 'list' documents under '/hotels/hotelA/...'.\n\n**Structural Segregation:** All entities are grouped logically. Top-level collections are `hotel_groups` (for global administration), `hotels` (for individual hotel configuration), and `users` (for user profiles, including their assigned hotel and role). All operational data for a hotel is placed in subcollections under `/hotels/{hotelId}/...`. User-specific data like `notifications` is directly under `/users/{userId}/notifications` for clear, private access.\n\n**Access Modeling:**\n*   **Private Data:** User notifications are stored under `/users/{userId}/notifications`, directly leveraging path-based ownership (`request.auth.uid == userId`).\n*   **Hierarchical Paths for User-Owned Data:** The `/users/{userId}` collection itself stores the `hotelId` and `roleId` for the user, allowing for direct comparison in rules for hotel-scoped data.\n*   **Continue Hierarchy for Nested Data:** For hotel-scoped data, the structure continues hierarchically, e.g., `/hotels/{hotelId}/reservations/{reservationId}`, facilitating clear ownership and access patterns.\n*   **Global Roles (DBAC):** User roles are stored in the `/hotels/{hotelId}/roles` collection, with `roleId` referenced from the user's document. This allows for fine-grained, DB-backed access control. Hotel group management is assumed to be handled by users with special global roles defined via `user.roleId` or potentially through a dedicated top-level admin collection (e.g., `/app_admins/{uid}` if 'existence over content' is strictly applied for system-level access).\n\nThis design leverages Firestore's hierarchical nature to simplify security rules, improve performance, and ensure a scalable foundation for the PMS."
   }
 }
