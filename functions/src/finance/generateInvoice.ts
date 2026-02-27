@@ -22,14 +22,8 @@ export const generateInvoice = onCall(async (request) => {
     status: "Générée"
   };
 
-  // Simule l'enregistrement en base
+  // Enregistrement de la facture
   await db.collection("hotels").doc(hotelId).collection("invoices").doc(invoiceId).set(invoice);
 
   return { invoiceId, invoice };
-});
-
-export const createPayment = onCall(async (request) => {
-  checkAuth(request);
-  // Logique de traitement de paiement simplifiée
-  return { success: true, transactionId: `TXN-${Math.random().toString(36).substr(2, 9)}` };
 });
