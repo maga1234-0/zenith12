@@ -27,3 +27,7 @@ export async function getUserContext(uid: string) {
 
   return userSnap.data();
 }
+
+export function hasPermission(role: string, allowed: string[]) {
+  return allowed.includes(role);
+}
