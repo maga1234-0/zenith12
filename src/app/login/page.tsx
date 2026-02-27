@@ -2,13 +2,13 @@
 "use client";
 
 import { useState } from "react";
-import { useAuth, initiateEmailSignIn, initiateEmailSignUp, initiateAnonymousSignIn } from "@/firebase";
+import { useAuth, initiateEmailSignIn, initiateEmailSignUp } from "@/firebase";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Building2, Loader2, LogIn, ShieldCheck, ShieldAlert, Eye, EyeOff, UserPlus } from "lucide-react";
+import { Building2, Loader2, LogIn, ShieldCheck, Eye, EyeOff, UserPlus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 export default function LoginPage() {
@@ -80,26 +80,6 @@ export default function LoginPage() {
           variant: "destructive",
           title: "Échec d'inscription",
           description: message,
-        });
-      }
-    });
-  };
-
-  const handleSuperAdminDemo = () => {
-    setIsLoading(true);
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('zenith_super_admin_demo', 'true');
-    }
-    initiateAnonymousSignIn(auth, {
-      onError: (error) => {
-        setIsLoading(false);
-        if (typeof window !== 'undefined') {
-          localStorage.removeItem('zenith_super_admin_demo');
-        }
-        toast({
-          variant: "destructive",
-          title: "Erreur de configuration",
-          description: "La connexion anonyme n'est pas activée sur ce projet.",
         });
       }
     });
@@ -230,23 +210,6 @@ export default function LoginPage() {
                 </form>
               </TabsContent>
             </Tabs>
-
-            <div className="relative my-8">
-              <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-muted" /></div>
-              <div className="relative flex justify-center text-[10px] uppercase font-bold tracking-widest">
-                <span className="bg-[#1e1e1a] px-2 text-muted-foreground">Accès rapide</span>
-              </div>
-            </div>
-
-            <Button 
-              onClick={handleSuperAdminDemo}
-              variant="outline"
-              className="w-full border-accent/30 hover:bg-accent/10 text-accent h-12 rounded-xl transition-all font-bold gap-2" 
-              disabled={isLoading}
-            >
-              <ShieldAlert className="w-5 h-5" />
-              Accès Super Admin (Démo)
-            </Button>
           </CardContent>
         </Card>
 
