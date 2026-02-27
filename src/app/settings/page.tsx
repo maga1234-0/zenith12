@@ -25,7 +25,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useSettings } from "@/context/settings-context";
 import { useUser, useFirestore, useDoc, useMemoFirebase, updateDocumentNonBlocking, useAuth } from "@/firebase";
 import { doc } from "firebase/firestore";
-import { updatePassword, updateEmail } from "firebase/auth";
+import { updatePassword, verifyBeforeUpdateEmail } from "firebase/auth";
 
 export default function SettingsPage() {
   const { user } = useUser();
@@ -152,26 +152,21 @@ export default function SettingsPage() {
 
     setIsUpdatingEmail(true);
     try {
-      // 1. Update in Firebase Auth
-      await updateEmail(auth.currentUser, profileForm.email);
+      // Use the modern verifyBeforeUpdateEmail instead of updateEmail
+      // This sends a verification email to the new address
+      await verifyBeforeUpdateEmail(auth.currentUser, profileForm.email);
       
-      // 2. Sync in Firestore User Document
-      if (db && user) {
-        updateDocumentNonBlocking(doc(db, 'users', user.uid), {
-          email: profileForm.email,
-          updatedAt: new Date().toISOString()
-        });
-      }
-
       toast({
-        title: "Email mis à jour",
-        description: "Votre adresse de connexion a été modifiée avec succès.",
+        title: "Vérification envoyée",
+        description: `Un e-mail de confirmation a été envoyé à ${profileForm.email}. Le changement sera effectif après validation.`,
       });
     } catch (error: any) {
       console.error(error);
-      let message = "Impossible de mettre à jour l'email.";
+      let message = "Impossible de lancer la procédure de changement d'email.";
       if (error.code === 'auth/requires-recent-login') {
         message = "Cette action sensible nécessite une connexion récente. Veuillez vous reconnecter puis réessayer.";
+      } else if (error.code === 'auth/operation-not-allowed') {
+        message = "La modification d'e-mail nécessite une configuration de vérification dans la console Firebase.";
       }
       toast({
         variant: "destructive",
@@ -345,7 +340,7 @@ export default function SettingsPage() {
                       Mettre à jour l'email
                     </Button>
                   </div>
-                  <p className="text-[10px] text-muted-foreground italic">Note: Changer votre e-mail modifiera votre identifiant pour votre prochaine connexion.</p>
+                  <p className="text-[10px] text-muted-foreground italic">Note: Une vérification par e-mail sera nécessaire pour confirmer le changement.</p>
                 </div>
               </CardContent>
             </Card>
