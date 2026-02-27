@@ -2,14 +2,14 @@
 "use client";
 
 import { useState, useEffect, Suspense } from "react";
-import { useAuth, initiateEmailSignIn } from "@/firebase";
+import { useAuth, initiateEmailSignIn, useUser } from "@/firebase";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Building2, Loader2, LogIn, ShieldCheck, Eye, EyeOff, ShieldAlert } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 
 function LoginContent() {
   const [email, setEmail] = useState("");
@@ -17,24 +17,37 @@ function LoginContent() {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const auth = useAuth();
+  const { user, isUserLoading } = useUser();
   const { toast } = useToast();
   const searchParams = useSearchParams();
+  const router = useRouter();
 
-  // Gestion des erreurs de redirection (Compte supprimé ou suspendu)
+  // Redirection si déjà connecté
+  useEffect(() => {
+    if (user && !isUserLoading) {
+      router.push('/');
+    }
+  }, [user, isUserLoading, router]);
+
+  // Gestion des erreurs de redirection
   useEffect(() => {
     const errorType = searchParams.get('error');
-    if (errorType === 'unauthorized') {
-      toast({
-        variant: "destructive",
-        title: "Accès refusé",
-        description: "Votre compte n'est plus autorisé ou a été supprimé du système.",
-      });
-    } else if (errorType === 'suspended') {
-      toast({
-        variant: "destructive",
-        title: "Compte suspendu",
-        description: "Votre accès a été temporairement désactivé par la direction.",
-      });
+    if (errorType) {
+      setIsLoading(false); // On arrête le chargement si on revient ici avec une erreur
+      
+      if (errorType === 'unauthorized') {
+        toast({
+          variant: "destructive",
+          title: "Accès refusé",
+          description: "Votre compte n'est plus autorisé ou a été supprimé du système.",
+        });
+      } else if (errorType === 'suspended') {
+        toast({
+          variant: "destructive",
+          title: "Compte suspendu",
+          description: "Votre accès a été temporairement désactivé par la direction.",
+        });
+      }
     }
   }, [searchParams, toast]);
 

@@ -72,7 +72,6 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
           }
 
           // 3. Rafraîchissement des Claims si nécessaire
-          // On ne bloque pas si Firestore confirme le rôle mais que le jeton est en retard
           if (!tokenResult.claims.role && profile?.role) {
             console.warn("AuthGate: Rafraîchissement forcé du jeton...");
             await user.getIdToken(true);
@@ -88,6 +87,11 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
           }
 
           setLoading(false);
+
+          // REDIRECTION : Si l'utilisateur est sur /login mais qu'il est validé, on l'envoie au dashboard
+          if (pathname === '/login') {
+            router.push('/');
+          }
         } catch (e: any) {
           console.error("AuthGate error:", e);
           if (e.code === 'permission-denied') {
@@ -107,6 +111,8 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     }
   }, [user, db, auth, router, pathname, isUserLoading, mounted]);
 
+  // Si on est sur /login, on laisse le composant Login s'afficher (il gérera son propre état)
+  // sauf si AuthGate décide de rediriger.
   if (pathname === '/login') return <>{children}</>;
 
   if (!mounted || isUserLoading || (user && loading)) {
@@ -120,7 +126,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
           <div className="space-y-3">
             <h2 className="text-lg font-headline font-bold uppercase tracking-[0.4em]">Zenith Stay</h2>
             <p className="text-[10px] uppercase tracking-widest text-muted-foreground animate-pulse">
-              Validation des habilitations sécurisées...
+              Vérification des habilitations sécurisées...
             </p>
           </div>
         </div>
