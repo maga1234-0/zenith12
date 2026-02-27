@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -23,20 +22,22 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [mounted, setMounted] = useState(false);
 
+  // Étape 1 : On marque le composant comme monté pour stabiliser l'hydratation
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  // Redirection vers login si non connecté
+  // Étape 2 : Redirection vers login si non connecté (uniquement après montage)
   useEffect(() => {
-    if (!isUserLoading && !user && pathname !== '/login') {
+    if (mounted && !isUserLoading && !user && pathname !== '/login') {
       router.push('/login');
     }
-  }, [user, isUserLoading, pathname, router]);
+  }, [user, isUserLoading, pathname, router, mounted]);
 
+  // Étape 3 : Vérification approfondie (Custom Claims + Firestore)
   useEffect(() => {
     async function verifyAccess() {
-      if (user && db) {
+      if (mounted && user && db && auth) {
         setLoading(true);
         try {
           // --- CHECK AU LOGIN (Custom Claims) ---
@@ -76,20 +77,21 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
           console.error("AuthGate verifyAccess error:", e);
           setLoading(false);
         }
-      } else if (!user && !isUserLoading) {
+      } else if (mounted && !user && !isUserLoading) {
         setLoading(false);
       }
     }
 
-    if (!isUserLoading) {
+    if (mounted && !isUserLoading) {
       verifyAccess();
     }
-  }, [user, db, auth, router, pathname, isUserLoading]);
+  }, [user, db, auth, router, pathname, isUserLoading, mounted]);
 
   // Rendu de la page de login sans barrière
   if (pathname === '/login') return <>{children}</>;
 
   // Écran de verrouillage pendant la vérification de sécurité
+  // Le texte "Vérification des habilitations sécurisées..." est désormais constant pour éviter les mismatches
   if (!mounted || isUserLoading || loading) {
     return (
       <div className="flex h-screen w-full flex-col items-center justify-center bg-background text-foreground p-6">
