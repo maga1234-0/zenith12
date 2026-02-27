@@ -50,7 +50,6 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
         const isSuper = isSuperDemo || isSuperEmail;
 
         // Pattern de liaison pour le personnel : on cherche par e-mail
-        // Dans ce prototype, on vérifie s'il y a un document temporaire avec l'ID = e-mail
         if (user.email) {
           try {
             const emailDocRef = doc(db, 'users', user.email);
@@ -82,6 +81,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
           lastName: isSuperDemo ? 'Admin' : (user.isAnonymous ? 'Collaborateur' : (user.displayName?.split(' ')[1] || 'PMS')),
           email: user.email || (isSuperDemo ? 'super-admin@zenith.com' : 'invite@zenith.com'),
           phone: "+33 0 00 00 00 00",
+          password: isSuper ? "admin123" : "staff123", // Mot de passe par défaut pour le provisionnement
           role: isSuper ? 'super_admin' : 'staff',
           isActive: true,
           createdAt: new Date().toISOString(),
